@@ -1,6 +1,6 @@
 @font-face { font-family: Gabarito; src: url(gabarito.woff2) format("woff2"); font-weight: 400 900; font-display: swap }
 :root {
-  --orange: #f2742e; --ink: #2a1007; --paper: #fff; --yellow: #ffc53d; --blue: #1c5fb4; --night: #20130e;
+  --orange: #f2742e; --ink: #2a1007; --paper: #fff; --yellow: #ffc53d; --night: #20130e; --sheet: #c9dfe8;
   --out: cubic-bezier(.16, 1, .3, 1); --pad: clamp(20px, 5vw, 80px);
 }
 * { box-sizing: border-box; margin: 0 }
@@ -37,8 +37,6 @@ img { max-width: 100%; height: auto }
 .hero nav a { text-decoration: none }
 .hero nav a:not(.brand):hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .3em }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; margin-right: auto }
-.brand img { transition: transform .5s var(--out); filter: drop-shadow(0 2px 3px #2a100766) }
-.brand:hover img { transform: translateY(-5px) rotate(-8deg) }
 #lang { position: relative; z-index: 2 }
 #lang button { font: inherit; color: inherit; background: none; border: 0; padding: 8px 0; cursor: pointer; display: flex; align-items: center; gap: 8px; white-space: nowrap }
 #lang svg { transition: transform .35s var(--out) }
@@ -66,60 +64,59 @@ img { max-width: 100%; height: auto }
 #tip b { display: block; font-size: 1.1rem }
 #tip span { font-size: .95rem; color: #ffd9bf }
 
-/* The studs of a brick along the top of a section */
-.studs { position: relative }
-.studs::before {
-  content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 15px; background: inherit;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='15'%3E%3Cpath d='M16 15V5a5 5 0 0 1 5-5h34a5 5 0 0 1 5 5v10z'/%3E%3C/svg%3E") repeat-x center / 76px 15px
-}
+.mascot { overflow: visible; pointer-events: none }
+#logo { flex: none }
+#stowaway { position: absolute; left: 0; top: 0 }
 
-main > section { padding: clamp(72px, 10vw, 140px) var(--pad) }
-.tour { background: var(--night); color: #ffeee2; display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr); gap: 32px clamp(32px, 5vw, 80px); align-items: center }
-.tour img { border-radius: 14px; display: block }
-.tour h2 { font-size: clamp(2rem, 3.4vw, 3.1rem) }
-.tour h2 span { display: block }
-.tour p { margin-top: 20px }
+/* A building manual: the three steps, the parts and the back cover */
+.manual { background: var(--sheet); padding: clamp(56px, 8vw, 120px) var(--pad) }
+#memory { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); --wall: min(56vw, 860px) }
+.step { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(18px, 2.4vw, 40px); align-content: start }
+.step > * { grid-column: 2 }
+.n { grid-column: 1; grid-row: 1 / span 9; font-size: clamp(5.5rem, 11vw, 11rem); font-weight: 900; line-height: .74; letter-spacing: -.04em }
+.step h2 { font-size: clamp(2rem, 3.6vw, 3.4rem) }
+.step p { margin-top: 14px; max-width: 40ch }
+.close { padding: 0 clamp(20px, 3vw, 56px) clamp(36px, 5vw, 72px) 0 }
+.open { padding: 0 0 clamp(36px, 5vw, 72px) clamp(20px, 3vw, 56px); border-left: 3px solid #fff }
+.done { grid-column: 1 / -1; border-top: 3px solid #fff; padding-top: clamp(48px, 6vw, 88px) }
+.done p { max-width: 62ch }
+.step .part { justify-self: start; display: flex; align-items: center; gap: 12px; margin-top: 20px; padding: 8px 20px 9px 10px; background: #fff; border-radius: 12px; font-size: 1.35rem; line-height: 1 }
+.part svg { width: 46px; height: 46px }
+.part b { font-weight: 900 }
+.step #wall { grid-column: 1 / -1; width: 100%; max-width: var(--wall); height: auto; overflow: visible; margin-top: 28px }
+#wall use { transition: transform .5s var(--out) }
+#wall use:hover { transform: translateY(-34px); transition-duration: .08s }
+.drop use { animation: drop .7s var(--out) backwards; animation-delay: calc(var(--i) * 14ms) }
+@keyframes drop { from { transform: translateY(-520px); opacity: 0 } }
+/* On the scale of the wall: that is the point of the picture */
+.step .put { width: calc(var(--wall) * .269); height: auto; margin: 26px 0 14px; justify-self: center; overflow: visible }
+.window { position: relative; margin-top: clamp(130px, 15vw, 210px) }
+.done .window { grid-column: 1 / -1 }
+.window img { display: block; width: 100%; border-radius: 14px }
+#guide { position: absolute; width: clamp(104px, 13vw, 184px); aspect-ratio: 1; right: 12%; bottom: calc(100% - clamp(6px, .8vw, 11px)) }
 
-/* Memory */
-.memory { background: var(--paper); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 56px clamp(32px, 6vw, 100px); align-items: end }
-.words p { margin-top: 20px }
-.piles { display: flex; align-items: flex-end; gap: clamp(24px, 4vw, 64px); --w: clamp(30px, 4.1vw, 62px) }
-.piles b { display: block; margin-top: 14px; font-size: 1.25rem; font-weight: 700 }
-.b { display: block; flex: none; position: relative; width: var(--w); height: calc(var(--w) * .46); border-radius: 3px; background: #c9bdb6; box-shadow: inset 0 calc(var(--w) * -.07) 0 #0000001f, inset 0 0 0 1px #00000012 }
-.b::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: 100%; height: calc(var(--w) * .1); background: linear-gradient(90deg, currentColor 0 38%, #0000 38% 62%, currentColor 62%); color: #b8aaa2 }
-.one .b { background: var(--orange); transition: transform .4s var(--out) }
-.one .b::before { color: #d95f1c }
-.one:hover .b { transform: translateY(-14px) rotate(-5deg) }
-#wall { display: flex; flex-wrap: wrap-reverse; gap: calc(var(--w) * .1) 2px; width: calc((var(--w) + 2px) * 8) }
-#wall .b { transition: transform .5s var(--out), background .3s }
-#wall .b:hover { transform: translateY(-6px); background: var(--yellow); transition-duration: .08s }
-.drop .b { animation: drop .7s var(--out) backwards; animation-delay: calc(var(--i) * 16ms) }
-@keyframes drop { from { transform: translateY(-420px); opacity: 0 } }
+.parts { padding-top: 0 }
+.parts > h2 { border-top: 3px solid #fff; padding-top: clamp(48px, 6vw, 88px) }
+.group { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(0, 4.6fr); gap: 20px clamp(24px, 3vw, 52px); margin-top: clamp(44px, 5vw, 76px) }
+.group p { margin-top: 8px; max-width: 30ch }
+.group ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 30px 16px }
+.group a { display: block; text-decoration: none; line-height: 1.25 }
+.group a svg { display: block; width: 96px; height: 70px; margin-bottom: 8px; overflow: visible }
+.group a svg g { transition: transform .4s var(--out) }
+.group a:hover svg g { transform: translateY(-9px) }
+.group a svg ellipse { fill: #a9c6d3; transition: transform .4s var(--out); transform-origin: 48px 60px }
+.group a:hover svg ellipse { transform: scale(.8) }
+.group a b { display: block; font-size: 1.08rem }
+.group a:hover b { text-decoration: underline; text-decoration-thickness: 2px }
+.group a span { font-size: 1rem; color: #4d3a31 }
 
-/* Utilities */
-.tools { background: var(--yellow) }
-.shelf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 40px clamp(32px, 5vw, 80px); margin-top: 44px }
-.group { padding: 24px 0 28px; border-top: 2px solid #2a100733 }
-.group p { margin: 6px 0 16px }
-.group ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px }
-.group li a { display: flex; align-items: center; gap: 8px; padding: 7px 13px 7px 9px; border-radius: 8px; background: #fff; font-size: 1rem; font-weight: 500; text-decoration: none; transition: transform .3s var(--out), box-shadow .3s var(--out) }
-.group li a:hover { transform: translateY(-4px); box-shadow: 0 10px 16px -8px #2a100780 }
-.group li img { width: 22px; height: 22px }
-#stage { position: sticky; top: max(24px, calc(50vh - 260px)); align-self: start; aspect-ratio: 1280 / 800 }
-#stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; clip-path: inset(100% 0 0 0 round 14px); transition: clip-path 0s .6s; z-index: 0 }
-#stage img.on { clip-path: inset(0 round 14px); transition: clip-path .6s var(--out); z-index: 1 }
-
-/* When PowerToys is better */
-
-.install { background: var(--blue); color: #fff; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px clamp(32px, 5vw, 80px); align-items: center }
-.install img { border-radius: 14px; display: block }
-.install ol { padding-left: 1.3em; margin: 28px 0 34px; font-size: 1.25rem }
+.install { background: var(--orange); padding: clamp(64px, 8vw, 120px) var(--pad); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 48px clamp(32px, 5vw, 80px); align-items: end }
+.install ol { padding-left: 1.3em; margin: 28px 0 34px; font-size: 1.25rem; font-weight: 500 }
 .install li { padding: 5px 0 5px 6px }
-.install li::marker { font-weight: 800; color: var(--yellow) }
+.install li::marker { font-weight: 900 }
 .install code { font-size: .9em; overflow-wrap: anywhere }
-.install .button { background: var(--yellow); color: var(--ink) }
-.install .button:hover { background: #ffd468 }
-.install .note { margin-top: 28px; color: #dcebff }
+.install .note { margin-top: 28px }
+#host { width: min(100%, 380px); aspect-ratio: 1; justify-self: center; margin-bottom: 12px }
 
 footer { background: var(--night); color: #ffeee2; padding: 48px var(--pad); display: flex; flex-wrap: wrap; gap: 14px 32px; font-weight: 600 }
 footer a { text-decoration: none }
@@ -132,9 +129,15 @@ footer p { flex-basis: 100%; max-width: none; padding-right: max(0px, calc(100% 
   .wide { display: none }
   .hero nav { gap: 20px }
   #langs { right: 0 }
-  .tour, .memory, .shelf, .install { grid-template-columns: minmax(0, 1fr) }
-  .piles { --w: calc((100vw - 2 * var(--pad) - 60px) / 10) }
-  #stage { position: relative; top: 0; order: -1 }
+  #memory, .group, .install { grid-template-columns: minmax(0, 1fr) }
+  #memory { --wall: min(100vw - 2 * var(--pad), 560px) }
+  .step { grid-template-columns: minmax(0, 1fr) }
+  .step > * { grid-column: 1 }
+  .n { grid-row: auto; margin-bottom: 20px }
+  .close { padding: 0 0 48px }
+  .open { padding: 48px 0; border-left: 0; border-top: 3px solid #fff }
+  .group ul { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)) }
+  #host { width: 200px; margin-top: 60px; order: -1 }
 }
 @media (max-width: 380px) { .hero nav > a:not(.brand) { display: none } }
 @media (prefers-reduced-motion: reduce) {

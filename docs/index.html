@@ -15,15 +15,20 @@
 <link rel="canonical" href="https://iagoestevez.com/toysRust/">
 <link rel="icon" href="site/logo.svg" type="image/svg+xml">
 <link rel="preload" href="site/gabarito.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site/style.css?v=4">
+<link rel="stylesheet" href="site/style.css?v=5">
 </head>
 <body>
-<a class="skip" href="#tour" data-t="skip">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="brick"><g stroke-linejoin="round" stroke-width="12"><path d="M128 62 226 112 128 162 30 112Z" fill="#ffb066" stroke="#ffb066"/><path d="M30 126 122 173V240L30 193Z" fill="#e8622f" stroke="#e8622f"/><path d="M226 126 134 173V240L226 193Z" fill="#a83a17" stroke="#a83a17"/></g><path d="M82 78V104A46 23 0 0 0 174 104V78Z" fill="#d9793c"/><ellipse cx="128" cy="78" rx="46" ry="23" fill="#ffd3a1"/></g>
+  <g id="grey"><g stroke-linejoin="round" stroke-width="12"><path d="M128 62 226 112 128 162 30 112Z" fill="#f4f1ee" stroke="#f4f1ee"/><path d="M30 126 122 173V240L30 193Z" fill="#c3bab4" stroke="#c3bab4"/><path d="M226 126 134 173V240L226 193Z" fill="#8f847d" stroke="#8f847d"/></g><path d="M82 78V104A46 23 0 0 0 174 104V78Z" fill="#cfc6c0"/><ellipse cx="128" cy="78" rx="46" ry="23" fill="#fff"/></g>
+  <g id="tile"><path d="M4 31 48 8 92 31 48 54Z" fill="#fff"/><path d="M4 31 48 54V66L4 43Z" fill="#dbe4e8"/><path d="M92 31 48 54V66L92 43Z" fill="#b4c5cd"/></g>
+</defs></svg>
+<a class="skip" href="#memory" data-t="skip">Skip to content</a>
 
 <header class="hero">
   <canvas id="field" aria-hidden="true"></canvas>
   <nav>
-    <a class="brand" href="./"><img src="site/logo.svg" alt="" width="34" height="34">ToysRust</a>
+    <a class="brand" href="./"><svg class="mascot" id="logo" viewBox="20 43 216 216" width="34" height="34" aria-hidden="true"><use href="#brick"/></svg>ToysRust</a>
     <a class="wide" href="#memory" data-t="nav_memory">Memory</a>
     <a class="wide" href="#tools" data-t="nav_tools">Utilities</a>
     <a class="wide" href="#install" data-t="nav_install">Install</a>
@@ -42,6 +47,7 @@
       </div>
     </div>
   </nav>
+  <svg class="mascot" id="stowaway" aria-hidden="true"></svg>
   <div class="pitch">
     <h1 data-t="h1">37 Windows tools. One&nbsp;tiny process.</h1>
     <p data-t="pitch">ToysRust is PowerToys rewritten in Rust. It keeps your settings and shortcuts, and uses 3.6&nbsp;MB of memory.</p>
@@ -55,36 +61,44 @@
 </header>
 
 <main>
-<section id="tour" class="tour">
-  <picture><source media="(prefers-reduced-motion: reduce)" srcset="site/tour-still.webp"><img src="readme/tour.webp" width="1280" height="840" alt="The settings window of ToysRust: turning on a utility, opening FancyZones and searching for mouse" data-t-alt="tour_alt"></picture>
-  <div>
-    <h2 data-t="tour_h"><span>Close PowerToys.</span> <span>Open ToysRust.</span> <span>Done.</span></h2>
-    <p data-t="tour_p">It reads and writes the same settings files. Your zones, shortcuts and remapped keys are there from the first minute, and still there if you decide to go back.</p>
+<section id="memory" class="manual">
+  <div class="step close">
+    <b class="n" aria-hidden="true">1</b>
+    <h2 data-t="s1">Close PowerToys.</h2>
+    <p class="part"><svg viewBox="20 43 216 216" aria-hidden="true"><use href="#grey"/></svg><b>71×</b><span data-t="mb_71">255&nbsp;MB</span></p>
+    <p data-t="mem_wall">The wall is PowerToys: 255&nbsp;MB, 71 bricks just like it.</p>
+    <svg id="wall" viewBox="24 -372 1396 1230" role="img" aria-label="ToysRust: 1 brick. PowerToys: 71 bricks." data-t-label="piles"></svg>
   </div>
-</section>
-
-<section id="memory" class="memory studs">
-  <div class="words">
-    <h2 data-t="mem_h">This brick is 3.6&nbsp;MB.</h2>
-    <p data-t="mem_1">It is all the private memory ToysRust uses with 15 utilities on. The wall is PowerToys: 255&nbsp;MB, 71 bricks just like it.</p>
-    <p data-t="mem_2">On disk it is 6&nbsp;MB against 1,062. In processor time there is no real difference: both are close to zero when idle.</p>
+  <div class="step open">
+    <b class="n" aria-hidden="true">2</b>
+    <h2 data-t="s2">Open ToysRust.</h2>
+    <p class="part"><svg viewBox="20 43 216 216" aria-hidden="true"><use href="#brick"/></svg><b>1×</b><span data-t="mb_1">3.6&nbsp;MB</span></p>
+    <p data-t="mem_1">It is all the private memory ToysRust uses with 15 utilities on.</p>
+    <svg class="put" viewBox="-60 -260 376 540" aria-hidden="true">
+      <ellipse cx="128" cy="236" rx="118" ry="44" fill="#a9c6d3"/>
+      <path d="M128 -240V-60M84 -100 128 -52 172 -100" fill="none" stroke="#d8392b" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+      <use href="#brick"/>
+    </svg>
+    <p class="note" data-t="mem_2">On disk it is 6&nbsp;MB against 1,062. In processor time there is no real difference: both are close to zero when idle.</p>
     <p class="note" data-t="mem_note">Measured on one PC, on different days and without the same utilities on. <a href="https://github.com/iagoesteevezz/toysRust#how-light">Every measurement</a>.</p>
   </div>
-  <div class="piles" role="img" aria-label="ToysRust: 1 brick. PowerToys: 71 bricks." data-t-label="piles">
-    <div class="one"><i class="b"></i><b>ToysRust</b></div>
-    <div class="many"><div id="wall"></div><b>PowerToys</b></div>
+  <div class="step done" id="tour">
+    <b class="n" aria-hidden="true">3</b>
+    <h2 data-t="s3">Done.</h2>
+    <p data-t="tour_p">It reads and writes the same settings files. Your zones, shortcuts and remapped keys are there from the first minute, and still there if you decide to go back.</p>
+    <div class="window">
+      <svg class="mascot" id="guide" aria-hidden="true"></svg>
+      <picture><source media="(prefers-reduced-motion: reduce)" srcset="site/tour-still.webp"><img src="readme/tour.webp" width="1280" height="840" loading="lazy" alt="The settings window of ToysRust: turning on a utility, opening FancyZones and searching for mouse" data-t-alt="tour_alt"></picture>
+    </div>
   </div>
 </section>
 
-<section id="tools" class="tools studs">
+<section id="tools" class="manual parts">
   <h2 data-t="tools_h">All 37 utilities</h2>
-  <div class="shelf">
-    <div id="groups"></div>
-    <div id="stage" aria-hidden="true"></div>
-  </div>
+  <div id="groups"></div>
 </section>
 
-<section id="install" class="install studs">
+<section id="install" class="install">
   <div>
     <h2 data-t="install_h">One file, three steps</h2>
     <ol>
@@ -95,7 +109,7 @@
     <a class="button get" href="https://github.com/iagoesteevezz/toysRust/releases/latest" data-t="download">Download for Windows</a>
     <p class="note" data-t="warn">Windows may warn you about a new download: <b>More info › Run anyway</b>. No account, no ads, no telemetry; the installed copy checks GitHub for updates once a day.</p>
   </div>
-  <picture><source media="(prefers-reduced-motion: reduce)" srcset="site/welcome-still.webp"><img src="readme/welcome.webp" width="960" height="630" loading="lazy" alt="The welcome window of ToysRust, with a pile of toy bricks" data-t-alt="welcome_alt"></picture>
+  <svg class="mascot" id="host" aria-hidden="true"></svg>
 </section>
 </main>
 
@@ -107,6 +121,7 @@
   <p data-t="legal">MIT license. ToysRust is an independent project, not affiliated with Microsoft. The utilities' icons and parts of the code come from PowerToys, © Microsoft Corporation, MIT license.</p>
   <p><a href="https://github.com/iagoesteevezz/toysRust#code-signing-policy">Free code signing provided by SignPath.io, certificate by SignPath Foundation</a>.</p>
 </footer>
-<script src="site/main.js?v=4"></script>
+<script src="site/mascot.js?v=5"></script>
+<script src="site/main.js?v=5"></script>
 </body>
 </html>

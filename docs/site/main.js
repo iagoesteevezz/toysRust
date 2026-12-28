@@ -1,27 +1,27 @@
 "use strict";
 const GUIDE = "https://github.com/iagoesteevezz/toysRust/blob/main/docs/utilities.md#";
-// [title, text, picture, [icon, name, what to press or do]]. The translations are in lang/.
+// [title, text, [icon, name, what to press or do]]. The translations are in lang/.
 const GROUPS = [
-  ["Windows", "Snap them into zones, keep one on top, or open a whole desk at once.", "zones", [
+  ["Windows", "Snap them into zones, keep one on top, or open a whole desk at once.", [
     ["AlwaysOnTop", "Always On Top", "Win + Ctrl + T"], ["FancyZones", "FancyZones", "Hold Shift while dragging"], ["Workspaces", "Workspaces", "Win + Ctrl + `"],
     ["WindowHopper", "Window Hopper", "Alt + `"], ["GrabAndMove", "Grab And Move", "Hold Alt and drag"], ["CropAndLock", "Crop And Lock", "Win + Ctrl + Shift + T"]]],
-  ["Tools", "Launch anything, pick a color, copy text off the screen, measure, zoom and record.", "colors", [
+  ["Tools", "Launch anything, pick a color, copy text off the screen, measure, zoom and record.", [
     ["CmdPal", "Command Palette", "Win + Alt + Space"], ["PowerToysRun", "PowerToys Run", "Alt + Space"], ["ColorPicker", "Color Picker", "Win + Shift + C"], ["TextExtractor", "Text Extractor", "Win + Shift + T"],
     ["ScreenRuler", "Screen Ruler", "Win + Ctrl + Shift + M"], ["ZoomIt", "ZoomIt", "Ctrl + 1"], ["ShortcutGuide", "Shortcut Guide", "Win + Shift + /"], ["Awake", "Awake", "From the tray icon"],
     ["LightSwitch", "Light Switch", "Win + Ctrl + Shift + D"], ["PowerDisplay", "Power Display", "Win + Ctrl + Shift + P"]]],
-  ["Keyboard and mouse", "Remap keys, type accents, find the pointer, or run several PCs with one mouse.", "keys", [
+  ["Keyboard and mouse", "Remap keys, type accents, find the pointer, or run several PCs with one mouse.", [
     ["KeyboardManager", "Keyboard Manager", "Win + Shift + Q"], ["QuickAccent", "Quick Accent", "Hold a letter, press Space"], ["AdvancedPaste", "Advanced Paste", "Win + Shift + V"],
     ["MouseWithoutBorders", "Mouse Without Borders", "One mouse, several PCs"], ["FindMyMouse", "Find My Mouse", "Press Ctrl twice"], ["MouseHighlighter", "Mouse Highlighter", "Win + Shift + H"],
     ["MouseCrosshairs", "Mouse Pointer Crosshairs", "Win + Alt + P"], ["CursorWrap", "Cursor Wrap", "Win + Alt + U"], ["MouseButtonLock", "Mouse Button Lock", "Drag without holding"],
     ["CursorHide", "Auto Hide Cursor", "Hides while you type"], ["MouseJump", "Mouse Jump", "Win + Shift + D"]]],
-  ["Files", "Preview with one key, rename or resize in bulk, and see who has a file open.", "files", [
+  ["Files", "Preview with one key, rename or resize in bulk, and see who has a file open.", [
     ["Peek", "Peek", "Space, in Explorer"], ["PowerRename", "PowerRename", "Right-click your files"], ["ImageResizer", "Image Resizer", "Right-click your pictures"],
     ["FileLocksmith", "File Locksmith", "Right-click a file"], ["NewPlus", "New+", "Right-click a folder"], ["FileExplorerPreview", "File Explorer add-ons", "Previews and thumbnails"]]],
-  ["System", "Editors for what Windows hides away.", "home-dark", [
+  ["System", "Editors for what Windows hides away.", [
     ["Hosts", "Hosts File Editor", "Open it from Settings"], ["EnvironmentVariables", "Environment Variables", "Open it from Settings"],
     ["RegistryPreview", "Registry Preview", "Open it from Settings"], ["CommandNotFound", "Command Not Found", "In PowerShell"]]],
 ];
-const TOOLS = GROUPS.flatMap(g => g[3]);
+const TOOLS = GROUPS.flatMap(g => g[2]);
 const link = name => GUIDE + name.toLowerCase().replace(/[^a-z0-9 -]/g, "").replaceAll(" ", "-");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 let words = null;
@@ -29,7 +29,7 @@ let words = null;
 /* Language: the one of the link (?lang=fr), the one chosen before, the one of the system, or English */
 const picker = document.getElementById("lang"), langs = [...document.querySelectorAll("#langs button")];
 async function speak(code) {
-  try { words = code === "en" ? null : await (await fetch(`site/lang/${code}.json?v=4`)).json() } catch { code = "en"; words = null }
+  try { words = code === "en" ? null : await (await fetch(`site/lang/${code}.json?v=5`)).json() } catch { code = "en"; words = null }
   document.documentElement.lang = code;
   for (const b of langs) {
     b.hidden = b.lang === code;
@@ -74,32 +74,31 @@ async function speak(code) {
   });
 }
 
-/* Utilities */
-const groups = document.getElementById("groups"), stage = document.getElementById("stage");
-GROUPS.forEach(([title, text, picture, tools], i) => {
-  const g = document.createElement("div");
-  g.className = "group";
-  g.innerHTML = `<h3 data-t="groups.${i}.0">${title}</h3><p data-t="groups.${i}.1">${text}</p><ul>${tools.map(([icon, name]) => `<li><a href="${link(name)}"><img src="site/icons/${icon}.png" alt="" loading="lazy">${name}</a></li>`).join("")}</ul>`;
-  groups.append(g);
-  const im = new Image(1280, 800);
-  im.loading = "lazy";
-  im.alt = "";
-  im.src = `readme/${picture}.webp`;
-  im.classList.toggle("on", !i);
-  stage.append(im);
-  const show = () => [...stage.children].forEach(e => e.classList.toggle("on", e === im));
-  g.addEventListener("pointerenter", show);
-  g.addEventListener("focusin", show);
-  new IntersectionObserver(([e]) => e.isIntersecting && innerWidth > 860 && show(), { rootMargin: "-45% 0px -50% 0px" }).observe(g);
-});
+/* Utilities: each is a flat brick with its icon printed on it, as those of the cover */
+document.getElementById("groups").innerHTML = GROUPS.map(([title, , tools], i) => `<div class="group"><div><h3 data-t="groups.${i}.0">${title}</h3><p data-t="groups.${i}.1">${GROUPS[i][1]}</p></div><ul>${tools.map(([icon, name, how]) =>
+  `<li><a href="${link(name)}"><svg viewBox="0 0 96 70" aria-hidden="true"><ellipse cx="48" cy="60" rx="42" ry="9"/><g><use href="#tile"/><image href="site/icons/${icon}.png" width="36" height="36" transform="matrix(.98 .512 -.98 .512 48 12.6)"/></g></svg><b>${name}</b><span${/ \+ |^Win/.test(how) ? "" : ` data-t="hints.${how}"`}>${how}</span></a></li>`).join("")}</ul></div>`).join("");
 
-/* The wall of 71 bricks: 255 MB / 3.6 MB */
+/* The wall of 71 bricks: 255 MB / 3.6 MB. Twelve long and six high, less the last one */
 const wall = document.getElementById("wall");
-wall.innerHTML = Array.from({ length: 71 }, (_, i) => `<i class="b" style="--i:${i}"></i>`).join("");
+wall.innerHTML = Array.from({ length: 72 }, (_, n) => [Math.floor(n / 6), n % 6]).filter(([x, y]) => x < 11 || y < 5).map(([x, y]) => `<g transform="translate(${x * 108} ${x * 55 - y * 84})"><use href="#grey" style="--i:${y * 12 + x}"/></g>`).join("");
 new IntersectionObserver(([e], seen) => {
   if (e.isIntersecting) { wall.classList.add("drop"); seen.disconnect() }
 }, { threshold: .15 }).observe(wall);
 
+/* The brick of the logo: in the title it wakes up under the pointer, on the window it shows it, and at the end it waits for you */
+const brick = (id, view) => new Mascot(document.getElementById(id), view);
+{
+  const logo = brick("logo", "iso"), brand = document.querySelector(".brand");
+  let bye = 0;
+  brand.addEventListener("pointerenter", () => { clearTimeout(bye); logo.wake() });
+  brand.addEventListener("pointerleave", () => bye = setTimeout(() => logo.hide(), 900));
+  const guide = brick("guide"), host = brick("host");
+  new IntersectionObserver(([e]) => e.isIntersecting ? guide.act("point", -1, -34) : guide.hide(), { threshold: .9 }).observe(guide.svg);
+  new IntersectionObserver(([e]) => e.isIntersecting ? host.wake() : host.hide(), { threshold: .6 }).observe(host.svg);
+  const get = document.querySelector(".install .get");
+  get.addEventListener("pointerenter", () => host.act("joy"));
+  get.addEventListener("focus", () => host.act("joy"));
+}
 
 /* The field of bricks */
 {
@@ -111,7 +110,8 @@ new IntersectionObserver(([e], seen) => {
   const icons = TOOLS.map(([name]) => { const im = new Image(); im.src = `site/icons/${name}.png`; return im });
   const hash = (i, j, k = 0) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v) };
   const back = t => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
-  let W, H, A, B, scale, cells = [], sprites, waves = [], pointer = null, over = null, frame = 0, last = 0, born = 0, seen = true;
+  const stowaway = brick("stowaway", "iso");
+  let home = null, met = 0, W, H, A, B, scale, cells = [], sprites, waves = [], pointer = null, over = null, frame = 0, last = 0, born = 0, seen = true;
 
   function sprite(colors, icon) {
     const s = document.createElement("canvas"), deep = 230, head = B * .5;
@@ -174,6 +174,14 @@ new IntersectionObserver(([e], seen) => {
       e.tool = taken.length;
       taken.push(e);
     }
+    // One of the bricks is not just a brick: it stands on another in the middle of the field
+    const middle = narrow ? [W / 2, H * (1 + under) / 2] : [W * .8, H * .5], far = e => Math.hypot(e.x - middle[0], e.y - e.base - middle[1]);
+    home = cells.filter(e => e.tool === null).sort((a, b) => far(a) - far(b))[0] ?? null;
+    if (home) {
+      taken.push(home);
+      home.always = false;
+      stowaway.svg.style.width = stowaway.svg.style.height = `${A * 216 / 98 * 1.25}px`;
+    }
     // Nothing taller stands in front of a utility
     for (const t of taken) for (const e of cells) {
       const di = e.i - t.i, dj = e.j - t.j;
@@ -204,11 +212,11 @@ new IntersectionObserver(([e], seen) => {
         near = Math.exp(-(dx * dx + dy * dy) / (2 * (A * 2.3) ** 2));
         to += near * A * 1.35;
       }
-      let glow = near > .16 + hash(e.i, e.j, 5) * .22 ? 1 : 0;
+      let glow = near > .16 + hash(e.i, e.j, 5) * .22 && e !== home ? 1 : 0;
       for (const w of waves) {
         const t = (now - w.at) / 1000, r = Math.hypot(e.x - w.x, (e.y - w.y) / .52) - t * 780, up = Math.exp(-r * r / 9000) * Math.max(0, 1 - t / 1.7) * w.size;
         to += up * A * 1.1;
-        if (up > .2 + hash(e.i, e.j, 5) * .3) glow = 1;
+        if (up > .2 + hash(e.i, e.j, 5) * .3 && e !== home) glow = 1;
       }
       if (calm) { e.z = to; e.hue = glow; e.v = 0 } else {
         e.v = (e.v + (to - e.z) * .11 * step) * .76 ** step;
@@ -229,6 +237,15 @@ new IntersectionObserver(([e], seen) => {
       else { put(sprites.ground, 1); if (e.hue) put(sprites.toys[e.toy], e.hue) }
     }
     c.globalAlpha = 1;
+    if (home) {
+      const size = A * 216 / 98 * 1.25, landed = calm || age > home.late + 800;
+      stowaway.svg.style.transform = `translate(${home.x - size / 2}px, ${home.y - home.z - size * .875}px)`;
+      stowaway.svg.style.opacity = landed ? 1 : 0;
+      // It says hello once, and again whenever the pointer comes near
+      const close = pointer && Math.hypot(pointer.x - home.x, pointer.y - home.y + home.z + size / 2) < size * 1.5;
+      if (landed && !met) met = setTimeout(() => { stowaway.wake(); met = setTimeout(() => stowaway.look || stowaway.hide(), 6500) }, 500);
+      if (close) { clearTimeout(met); stowaway.wake() } else if (pointer && stowaway.mode === "wake" && stowaway.t > 4) stowaway.hide();
+    }
     if (over) label();
     if (busy || waves.length) wake();
   }
