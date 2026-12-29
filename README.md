@@ -259,7 +259,12 @@ All 42 utilities are there, with more than 400 automated tests, some of them aga
 
 Found a problem or want something? [Tell us](https://github.com/iagoesteevezz/toysRust/issues/new/choose).
 
-## Origin and privacy
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- **Committers and reviewers:** [iagoesteevezz](https://github.com/iagoesteevezz)
+- **Approvers:** [iagoesteevezz](https://github.com/iagoesteevezz)
 
 Every release is built from this repository by [GitHub Actions](.github/workflows/release.yml), from a tagged commit of the main branch, with a build provenance attestation, and scanned on VirusTotal before it is offered.
 
