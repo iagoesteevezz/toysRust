@@ -1293,5 +1293,8 @@
   "ToysRust is free and open source. A star helps more people find it." : "O ToysRust é gratuito e de código aberto. Uma estrela ajuda mais pessoas a descobri-lo.",
   "Give a star" : "Dar uma estrela",
   "Don't show again" : "Não mostrar novamente",
-  "Name of the folder: $PARENT_FOLDER_NAME." : "Nome da pasta: $PARENT_FOLDER_NAME."
+  "Name of the folder: $PARENT_FOLDER_NAME." : "Nome da pasta: $PARENT_FOLDER_NAME.",
+  "Brightness up" : "Aumentar o brilho",
+  "Brightness down" : "Diminuir o brilho",
+  "By the step above, on the monitors of the mouse wheel, or on all of them if it is off" : "Pelo passo acima, nos monitores da roda do rato, ou em todos se estiver desativada"
 }

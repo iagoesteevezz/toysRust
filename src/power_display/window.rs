@@ -2,7 +2,7 @@
 //! monitors, so the window never waits for them.
 use super::{
     caps,
-    data::{self, Profile, Settings},
+    data::{self, Profile, Settings, WheelMode},
     engine::{self, Feature, Monitor},
 };
 use crate::{
@@ -270,10 +270,19 @@ impl Flyout {
         }
     }
 
+    /// The shortcuts of the brightness: on the monitors of the wheel, or on all if it is off.
+    pub fn keys(&mut self, up: bool, primary: &str) {
+        self.dim(up, primary, if self.settings.wheel_mode == WheelMode::Off { WheelMode::All } else { self.settings.wheel_mode });
+    }
+
     /// The wheel over the tray icon.
     pub fn wheel(&mut self, up: bool, primary: &str) {
+        self.dim(up, primary, self.settings.wheel_mode);
+    }
+
+    fn dim(&mut self, up: bool, primary: &str, mode: WheelMode) {
         let delta = if up { self.settings.wheel_step } else { -self.settings.wheel_step };
-        let changes = engine::wheel_changes(&self.monitors, &self.settings, primary, delta);
+        let changes = engine::wheel_changes(&self.monitors, &self.settings, mode, primary, delta);
         self.apply(changes);
         if let Some(seed) = engine::linked_seed(&self.monitors, &self.settings) {
             self.linked_at = seed;
@@ -824,6 +833,14 @@ mod tests {
         let level = view.monitors[0].brightness;
         assert!(view.monitors.iter().all(|m| m.brightness == level));
         assert_eq!(sets(&sent), 2);
+        // The shortcuts work with the wheel off, on every monitor.
+        assert!(view.settings.wheel_mode == WheelMode::Off);
+        view.wheel(false, "");
+        assert_eq!(sets(&sent), 0);
+        view.keys(false, "");
+        assert!(sets(&sent) > 0 && view.monitors.iter().all(|m| m.brightness == level - 5));
+        view.keys(true, "");
+        sets(&sent);
         // A profile gives each its own again.
         click(&mut ui, &mut view, tr("Profiles", "Perfiles"));
         click(&mut ui, &mut view, "Night");

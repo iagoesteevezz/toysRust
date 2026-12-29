@@ -1293,5 +1293,8 @@
   "ToysRust is free and open source. A star helps more people find it." : "ToysRust は無料のオープンソースです。スターを付けると、より多くの人に見つけてもらえます。",
   "Give a star" : "スターを付ける",
   "Don't show again" : "今後表示しない",
-  "Name of the folder: $PARENT_FOLDER_NAME." : "フォルダーの名前: $PARENT_FOLDER_NAME"
+  "Name of the folder: $PARENT_FOLDER_NAME." : "フォルダーの名前: $PARENT_FOLDER_NAME",
+  "Brightness up" : "明るくする",
+  "Brightness down" : "暗くする",
+  "By the step above, on the monitors of the mouse wheel, or on all of them if it is off" : "上のステップで、マウス ホイールの対象のモニター、オフのときはすべてのモニターを変えます"
 }

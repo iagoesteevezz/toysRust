@@ -1293,5 +1293,8 @@
   "ToysRust is free and open source. A star helps more people find it." : "ToysRust 免费且开源。一颗星标能帮助更多人发现它。",
   "Give a star" : "加星标",
   "Don't show again" : "不再显示",
-  "Name of the folder: $PARENT_FOLDER_NAME." : "文件夹名称：$PARENT_FOLDER_NAME"
+  "Name of the folder: $PARENT_FOLDER_NAME." : "文件夹名称：$PARENT_FOLDER_NAME",
+  "Brightness up" : "提高亮度",
+  "Brightness down" : "降低亮度",
+  "By the step above, on the monitors of the mouse wheel, or on all of them if it is off" : "按上面的步长，调整鼠标滚轮所选的显示器；滚轮关闭时调整全部显示器"
 }

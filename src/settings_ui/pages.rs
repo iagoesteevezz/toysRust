@@ -643,6 +643,8 @@ pub const PAGES: &[Page] = &[
                 res("PowerDisplay_MouseWheelControlMode_AllDisplays.Content"),
             ] })),
             sub(card("mouse_wheel_increment", res("PowerDisplay_MouseWheelIncrement.Header"), res("PowerDisplay_MouseWheelIncrement.Description"), Kind::Numbers { default: 5, options: &[(1, ("1", "1")), (2, ("2", "2")), (5, ("5", "5")), (10, ("10", "10")), (15, ("15", "15")), (20, ("20", "20")), (25, ("25", "25"))] })),
+            sub(card("brightness_up_shortcut", ("Brightness up", "Subir el brillo"), ("By the step above, on the monitors of the mouse wheel, or on all of them if it is off", "Lo que diga el paso de arriba, en los monitores de la rueda del ratón, o en todos si está desactivada"), Kind::Keys(NO_KEYS))),
+            sub(field("brightness_down_shortcut", ("Brightness down", "Bajar el brillo"), Kind::Keys(NO_KEYS))),
             sub(field("restore_settings_on_startup", res("PowerDisplay_RestoreSettingsOnStartup.Content"), Kind::Check(false))),
             sub(field("show_system_tray_icon", res("PowerDisplay_ShowSystemTrayIcon.Content"), Kind::Check(true))),
             sub(field("show_profile_switcher", res("PowerDisplay_ShowProfileSwitcher.Content"), Kind::Check(true))),
