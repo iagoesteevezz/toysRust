@@ -7,14 +7,12 @@ use windows::{
         Foundation::*,
         Storage::FileSystem::*,
         System::{Com::*, Console::*, RemoteDesktop::*, Threading::*},
-        UI::{HiDpi::*, Input::KeyboardAndMouse::GetDoubleClickTime, Shell::*, WindowsAndMessaging::*},
+        UI::{HiDpi::*, Shell::*, WindowsAndMessaging::*},
     },
     core::*,
 };
 
 const T_RELOAD: usize = 0xFF00;
-/// Waits out a double click on the tray icon.
-const T_CLICK: usize = 0xFF01;
 /// Looks whether the daily check for updates is due.
 const T_UPDATE: usize = 0xFF02;
 const MENU_EXIT: usize = 1;
@@ -104,8 +102,36 @@ struct App {
 struct Click {
     /// The flyout was up when the button went down: that press only closes it.
     closing: bool,
-    waiting: bool,
     double: bool,
+}
+
+#[derive(Debug, PartialEq)]
+enum Opens {
+    Nothing,
+    Panel,
+    Settings,
+}
+
+impl Click {
+    /// One click shows the flyout and a double one the settings. PowerToys waits to know which it is, half a second in which
+    /// nothing seems to happen: here the flyout comes at once, and goes by itself when the settings take its place.
+    fn opens(&mut self, msg: u32, quick_access: bool, panel_open: impl FnOnce() -> bool) -> Opens {
+        match msg {
+            WM_LBUTTONDOWN => (self.closing, self.double) = (panel_open(), false),
+            WM_LBUTTONUP if self.double => {}
+            WM_LBUTTONUP if !quick_access => return Opens::Settings,
+            WM_LBUTTONUP if !self.closing => return Opens::Panel,
+            WM_LBUTTONDBLCLK => {
+                self.double = true;
+                // Without the flyout, the first click has already opened them.
+                if quick_access {
+                    return Opens::Settings;
+                }
+            }
+            _ => {}
+        }
+        Opens::Nothing
+    }
 }
 
 impl App {
@@ -259,24 +285,12 @@ impl App {
         }
         match ev {
             Event::Quit => return false,
-            // As PowerToys: one click shows the flyout once it cannot be a double one, which opens the settings.
-            Event::Tray(WM_LBUTTONDOWN) => self.click.closing = settings_ui::panel_open(self.private),
-            Event::Tray(WM_LBUTTONUP) if !self.click.waiting => {
-                (self.click.waiting, self.click.double) = (true, false);
-                sys::set_timer(T_CLICK, unsafe { GetDoubleClickTime() });
-            }
-            Event::Tray(WM_LBUTTONDBLCLK) => {
-                self.click.double = true;
-                settings_ui::open(&self.store.root, self.private, sys::host());
-            }
-            Event::Timer(T_CLICK) => {
-                sys::kill_timer(T_CLICK);
-                self.click.waiting = false;
-                match (self.click.double, self.quick_access()) {
-                    (true, _) => {}
-                    (false, false) => settings_ui::open(&self.store.root, self.private, sys::host()),
-                    (false, true) if !self.click.closing => self.panel(),
-                    (false, true) => {}
+            Event::Tray(msg @ (WM_LBUTTONDOWN | WM_LBUTTONUP | WM_LBUTTONDBLCLK)) => {
+                let (quick_access, private) = (self.quick_access(), self.private);
+                match self.click.opens(msg, quick_access, || settings_ui::panel_open(private)) {
+                    Opens::Panel => self.panel(),
+                    Opens::Settings => settings_ui::open(&self.store.root, private, sys::host()),
+                    Opens::Nothing => {}
                 }
             }
             Event::Tray(WM_RBUTTONUP | WM_CONTEXTMENU) => return self.menu(),
@@ -633,5 +647,22 @@ pub fn run() {
     if let Err(e) = result {
         log_err("startup", Err::<(), _>(&e));
         message(&format!("ToysRust: {e}"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_click_opens_the_flyout_at_once_and_two_the_settings() {
+        const TWO: [u32; 4] = [WM_LBUTTONDOWN, WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_LBUTTONUP];
+        let mut click = Click::default();
+        let mut does = |quick, up| TWO.map(|m| click.opens(m, quick, || up));
+        assert_eq!(does(true, false), [Opens::Nothing, Opens::Panel, Opens::Settings, Opens::Nothing]);
+        // The press that closes the flyout does not open it again.
+        assert_eq!(does(true, true), [Opens::Nothing, Opens::Nothing, Opens::Settings, Opens::Nothing]);
+        // Without the flyout, the settings are opened once.
+        assert_eq!(does(false, false), [Opens::Nothing, Opens::Settings, Opens::Nothing, Opens::Nothing]);
     }
 }
