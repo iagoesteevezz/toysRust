@@ -25,6 +25,7 @@ pub(crate) mod run_plugins;
 mod search;
 mod shell;
 mod special;
+mod star;
 mod tour;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -283,12 +284,14 @@ pub struct Settings {
     mwb: mwb::Form,
     /// The tour, while it is being taken.
     tour: Option<tour::Tour>,
+    /// The card that asks for a star is in view.
+    star: bool,
 }
 
 impl Settings {
     pub fn new(data: Data, host: HWND) -> Self {
         let mode = (host::mode_of(&data.general), crate::prefs::accent_of(&data.own));
-        Self { data, host, monitor: Default::default(), startup: None, host_page: Default::default(), page: Page::Home, groups: Default::default(), search: Default::default(), target: None, mode, undo: None, opened: Default::default(), dialog: None, picking: None, fonting: None, pending: None, mwb: Default::default(), tour: None }
+        Self { data, host, monitor: Default::default(), startup: None, host_page: Default::default(), page: Page::Home, groups: Default::default(), search: Default::default(), target: None, mode, undo: None, opened: Default::default(), dialog: None, picking: None, fonting: None, pending: None, mwb: Default::default(), tour: None, star: false }
     }
     fn flush(&mut self) {
         if let Some((i, f, text)) = self.pending.take()
@@ -368,6 +371,7 @@ impl View for Settings {
             }
             c.y + 24.
         });
+        self.star_card(ui);
         self.title_bar(ui, narrow);
         ui.caption_buttons();
         self.show_tour(ui, side, (x, cw));
@@ -555,6 +559,8 @@ pub fn run(which: Window, root: PathBuf, private: bool, icon: HICON, host: HWND,
             view.page = page.or(last).and_then(|p| Page::named(&p)).unwrap_or(view.page);
             if let Window::Tour = which {
                 view.start_tour();
+            } else {
+                view.remind_star(host::now_seconds());
             }
             (options, Box::new(view))
         }

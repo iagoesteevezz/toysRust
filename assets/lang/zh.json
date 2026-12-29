@@ -1288,5 +1288,9 @@
   "In its settings you choose the thickness and color of the border, how dark the rest of the screen gets and which apps are left out." : "可在设置中选择边框的粗细和颜色、屏幕其余部分的暗度以及要排除的应用。",
   "Shows the shortcuts you press in large letters, so everybody can follow a presentation, a class or a recording." : "用大号文字显示你按下的快捷键，让大家在演示、课堂或录屏中都能跟上。",
   "to start showing your shortcuts, or stop." : "开始或停止显示快捷键。",
-  "What you type is not shown, only shortcuts and keys such as Enter or F5. There is an option to show the letters too: then passwords are seen as well." : "不会显示你输入的内容，只显示快捷键以及 Enter、F5 等按键。可以选择同时显示字母，但这样密码也会被看到。"
+  "What you type is not shown, only shortcuts and keys such as Enter or F5. There is an option to show the letters too: then passwords are seen as well." : "不会显示你输入的内容，只显示快捷键以及 Enter、F5 等按键。可以选择同时显示字母，但这样密码也会被看到。",
+  "Star ToysRust on GitHub" : "在 GitHub 上为 ToysRust 加星标",
+  "ToysRust is free and open source. A star helps more people find it." : "ToysRust 免费且开源。一颗星标能帮助更多人发现它。",
+  "Give a star" : "加星标",
+  "Don't show again" : "不再显示"
 }

@@ -1288,5 +1288,9 @@
   "In its settings you choose the thickness and color of the border, how dark the rest of the screen gets and which apps are left out." : "枠の太さと色、画面の残りを暗くする度合い、除外するアプリは設定で選べます。",
   "Shows the shortcuts you press in large letters, so everybody can follow a presentation, a class or a recording." : "押したショートカットを大きな文字で表示するので、プレゼン、授業、録画で誰もが操作を追えます。",
   "to start showing your shortcuts, or stop." : "ショートカットの表示を開始または停止します。",
-  "What you type is not shown, only shortcuts and keys such as Enter or F5. There is an option to show the letters too: then passwords are seen as well." : "入力した文字は表示されず、ショートカットと Enter や F5 などのキーだけが表示されます。文字も表示するオプションがありますが、その場合はパスワードも見えます。"
+  "What you type is not shown, only shortcuts and keys such as Enter or F5. There is an option to show the letters too: then passwords are seen as well." : "入力した文字は表示されず、ショートカットと Enter や F5 などのキーだけが表示されます。文字も表示するオプションがありますが、その場合はパスワードも見えます。",
+  "Star ToysRust on GitHub" : "GitHub で ToysRust にスターを付ける",
+  "ToysRust is free and open source. A star helps more people find it." : "ToysRust は無料のオープンソースです。スターを付けると、より多くの人に見つけてもらえます。",
+  "Give a star" : "スターを付ける",
+  "Don't show again" : "今後表示しない"
 }
