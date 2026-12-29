@@ -273,6 +273,8 @@ pub(super) fn message(view: &mut Flyout, ui: &mut Ui, text: &str) {
                 tray(&view.settings);
             }
         }
+        "brighter" => view.keys(true, &primary()),
+        "darker" => view.keys(false, &primary()),
         "wheel up" => view.wheel(true, &primary()),
         "wheel down" => view.wheel(false, &primary()),
         "exit" => ui.after.push(Box::new(|| unsafe {

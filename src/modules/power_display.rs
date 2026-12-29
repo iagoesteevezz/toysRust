@@ -12,10 +12,14 @@ pub const SIGNALS: &[&str] = &[
     "PowerToysPowerDisplay-RescanMonitorsEvent-7f3e8c5a-1d4b-4a9e-bc6f-5d8a2b9e3c4f",
 ];
 const SHORTCUT: u8 = 5;
+const BRIGHTER: u8 = 6;
+const DARKER: u8 = 7;
 
 pub struct PowerDisplay {
     cx: Cx,
     hotkey: Hotkey,
+    /// Brightness up and down. Not set until the user does.
+    steps: [Hotkey; 2],
     started: bool,
     /// A change of theme that came before the process was ready, and how many times to try again.
     theme: Option<(&'static str, u8)>,
@@ -23,7 +27,7 @@ pub struct PowerDisplay {
 
 impl PowerDisplay {
     pub fn new(cx: Cx) -> Self {
-        Self { cx, hotkey: data::DEFAULT_HOTKEY, started: false, theme: None }
+        Self { cx, hotkey: data::DEFAULT_HOTKEY, steps: Default::default(), started: false, theme: None }
     }
     /// When Windows starts, the theme may change before the process exists.
     fn tell_theme(&mut self, theme: &'static str, tries: u8) {
@@ -43,6 +47,7 @@ impl PowerDisplay {
 impl Module for PowerDisplay {
     fn configure(&mut self, p: &Props) {
         self.hotkey = p.hotkey("activation_shortcut", data::DEFAULT_HOTKEY);
+        self.steps = ["brightness_up_shortcut", "brightness_down_shortcut"].map(|key| p.hotkey(key, Hotkey::default()));
         if std::mem::replace(&mut self.started, true) {
             process::send(self.cx.private, "settings");
         } else {
@@ -51,7 +56,7 @@ impl Module for PowerDisplay {
     }
 
     fn hotkeys(&self) -> Vec<(u8, Hotkey, bool)> {
-        vec![(SHORTCUT, self.hotkey, false)]
+        vec![(SHORTCUT, self.hotkey, false), (BRIGHTER, self.steps[0], true), (DARKER, self.steps[1], true)]
     }
 
     fn event(&mut self, ev: &Event) {
@@ -65,6 +70,8 @@ impl Module for PowerDisplay {
                 }
                 return;
             }
+            Event::Hotkey { id: BRIGHTER, .. } => "brighter",
+            Event::Hotkey { id: DARKER, .. } => "darker",
             Event::Hotkey { id: 3, .. } => "settings",
             // A monitor was plugged in or out, or the machine woke up.
             Event::Hotkey { id: 4, .. } | Event::DisplayChange | Event::PowerResume => "rescan",
