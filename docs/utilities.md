@@ -1,5 +1,7 @@
 # ToysRust utilities
 
+Besides the utilities of PowerToys, ToysRust has five of its own: [Hot Corners](#hot-corners), [Mute Microphone](#mute-microphone), [Audio Switch](#audio-switch), [Active Window](#active-window) and [Keys On Screen](#keys-on-screen).
+
 One section per utility: what it does, its default shortcut, and its main options. Every option is on the utility's page in ToysRust's Settings, where the shortcuts can be changed.
 
 ToysRust reads and writes the same settings as PowerToys (`%LOCALAPPDATA%\Microsoft\PowerToys`), and does not start while PowerToys is running.

@@ -41,7 +41,7 @@ The shortcut lists in `assets/shortcuts` are the ones PowerToys installs for Sho
 
 The icons in `assets/icons` (and their copies in `docs/site/icons`) are those of the settings window of Microsoft PowerToys, and the ones in
 `assets/modules` are its pictures of the utilities, made smaller. Copyright (c) Microsoft
-Corporation, used under the MIT License above.
+Corporation, used under the MIT License above. `HotCorners`, `MicMute`, `AudioSwitch`, `ActiveWindow` and `KeysOnScreen` are ToysRust's own.
 
 ## Command Palette extension SDK
 

@@ -15,6 +15,7 @@ body:
         - Settings, Quick Access or the notification area
         - Installing or updating
         - Always On Top
+        - Active Window
         - Awake
         - Color Picker
         - FancyZones
@@ -22,6 +23,9 @@ body:
         - Window Hopper
         - Workspaces
         - Grab And Move
+        - Hot Corners
+        - Mute Microphone
+        - Audio Switch
         - Mouse Without Borders
         - Light Switch
         - Text Extractor
@@ -29,6 +33,7 @@ body:
         - Crop And Lock
         - Advanced Paste
         - Keyboard Manager
+        - Keys On Screen
         - Quick Accent
         - Screen Ruler
         - Shortcut Guide

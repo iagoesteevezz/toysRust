@@ -1,6 +1,6 @@
 [package]
 name = "toysrust"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 license = "MIT"
 description = "PowerToys-compatible Windows utilities in a single small Rust process"

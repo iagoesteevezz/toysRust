@@ -3,6 +3,36 @@
 The "What's new" window shows this file. Newest first, each release headed `## version - yyyy-mm-dd`;
 `###` headings, `-` lists and `**bold**` are understood.
 
+## 0.5.0 - 2026-12-29
+
+### New
+
+- **Hot Corners:** rest the pointer in a corner of the screen to show the desktop, open Task View, lock the computer and more.
+- **Mute Microphone:** `Win+Shift+A` turns off every microphone, whatever app is using it, with a sign on the screen while they are off.
+- **Audio Switch:** `Ctrl+Alt+F11` sends the sound to the next device, from the speakers to the headphones and back, and `Ctrl+Alt+F7` changes the microphone. Keep `Ctrl+Alt` down and press again to go on to the next.
+- **Active Window:** a border around the window in use and, if you like, the rest of the screen darker (`Win+Ctrl+Shift+F`).
+- **Keys On Screen:** the shortcuts you press, in large letters, for presentations and recordings (`Win+Shift+K`). What you type stays out unless you ask for it.
+- **Told apart:** the utilities that only ToysRust has carry a mark, and the Welcome window presents them.
+- **Shortcut Guide:** drag it by its title and it stays where you leave it. It is shorter, and has a tab with the shortcuts of ToysRust, as you have set them.
+- **PowerToys Run:** the letters that match are in bold, the programs of the desktop and the commands of the PATH are found, and a program can be given arguments (`code --new-window`).
+- **Command Palette:** files are found by name, the clipboard history shows its pictures, and the calculator remembers its results. Drag it, resize it, give it its own theme, open a result with `Alt+1` to `Alt+9`, and set the options of each extension.
+- **ARM64:** a version of its own for computers with an ARM processor.
+
+### Fixes
+
+- **Shortcuts** work again and again without letting go of `Ctrl`, `Alt`, `Shift` or `Win`.
+- **Light Switch** tells every window again once Windows has renewed its colors, and the open windows of ToysRust follow the theme at once.
+- **Shortcuts** come back by themselves when Windows stops sending keys to ToysRust.
+- **Peek:** a space typed while looking for a file by its name no longer opens the preview.
+- **PowerRename** follows the files it has just renamed, to rename them again.
+- **Image Resizer** never loses the original if something goes wrong while saving.
+- **Command Palette:** what is pinned from inside a page shows at home and in the dock, the dock goes behind full-screen apps, and deleting a bookmark asks first.
+- **Run as administrator** keeps the arguments of the shortcut, and new environment variables reach what ToysRust opens.
+- **Menus** are dark when Windows is, also the one of the icon by the clock.
+- **The numbers over the taskbar** show with Shortcut Guide only while its taskbar shortcuts are in view.
+- **Function keys** and those of the number pad are written with their name in every shortcut.
+- **Escape** closes Advanced Paste and the Color Picker editor, and Keyboard Manager asks before deleting.
+
 ## 0.4.0 - 2026-12-28
 
 ### New

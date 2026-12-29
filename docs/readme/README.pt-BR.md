@@ -13,7 +13,7 @@
 
 <p align="center">
   <b>Os utilitários do PowerToys, reescritos em Rust para usar uma fração da memória.</b><br>
-  37 utilitários, os mesmos arquivos de configuração e os mesmos atalhos, em um único processo pequeno.<br>
+  42 utilitários, os mesmos arquivos de configuração e os mesmos atalhos, em um único processo pequeno.<br>
   Feche o PowerToys, abra o ToysRust e continue de onde parou.
 </p>
 
@@ -22,14 +22,14 @@
     <td align="center" width="25%"><h3>3,6 MB</h3>de memória com 15 utilitários ativos<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>processo em segundo plano<br><sub>PowerToys: 4 na medição</sub></td>
     <td align="center" width="25%"><h3>6 MB</h3>em disco<br><sub>PowerToys: 1.062 MB</sub></td>
-    <td align="center" width="25%"><h3>37</h3>utilitários<br><sub>em 8 idiomas</sub></td>
+    <td align="center" width="25%"><h3>42</h3>utilitários<br><sub>em 8 idiomas</sub></td>
   </tr>
 </table>
 
 <p align="center">
   <a href="https://github.com/iagoesteevezz/toysRust/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/iagoesteevezz/toysRust?label=version&labelColor=232326&color=f2742e"></a>
   <a href="https://github.com/iagoesteevezz/toysRust/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/iagoesteevezz/toysRust/total?labelColor=232326&color=3d3d44"></a>
-  <img alt="Windows 11 x64" src="https://img.shields.io/badge/Windows_11-x64-3d3d44?labelColor=232326">
+  <img alt="Windows 11 x64 and ARM64" src="https://img.shields.io/badge/Windows_11-x64_|_ARM64-3d3d44?labelColor=232326">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written_in-Rust-3d3d44?labelColor=232326&logo=rust">
   <a href="https://github.com/iagoesteevezz/toysRust/releases/latest"><img alt="Every release is scanned on VirusTotal: the reports are at the end of its notes" src="https://img.shields.io/badge/VirusTotal-every_release_scanned-3d3d44?labelColor=232326"></a>
   <a href="../../LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-3d3d44?labelColor=232326"></a>
@@ -113,22 +113,27 @@ PC: AMD Ryzen 5 7600X, 32 GB de memória, Windows 11 Pro. Dezembro de 2026.
 | Arquivos de configuração | Os mesmos | Os mesmos |
 | Janelas de vidro e acrílico | **Sim, ajustáveis** | Não |
 | Telemetria | **Nenhuma** | Opcional |
+| Utilitários novos próprios | **5** | — |
 
 ## O que faz
 
 Cada utilitário tem sua seção no [guia](../utilities.md) (em inglês): atalho, opções e diferenças em relação ao PowerToys.
 
+**Só no ToysRust** — cinco utilitários que o PowerToys não tem: ações nos cantos da tela, um atalho que silencia todos os microfones, outro que troca os alto-falantes, uma borda na janela que você está usando e seus atalhos em letras grandes.
+
+<sub><a href="../utilities.md#hot-corners">Hot Corners</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a></sub>
+
 **Janelas** — encaixe-as em zonas, mantenha uma sempre visível, recorte-as ou abra uma mesa de trabalho inteira de uma vez.
 
-<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a></sub>
+<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a></sub>
 
 **Ferramentas** — encontre e abra qualquer coisa, capture uma cor, copie texto da tela, meça, amplie e grave.
 
-<sub><a href="../utilities.md#command-palette">Command Palette</a> · <a href="../utilities.md#powertoys-run">PowerToys Run</a> · <a href="../utilities.md#color-picker">Color Picker</a> · <a href="../utilities.md#text-extractor">Text Extractor</a> · <a href="../utilities.md#screen-ruler">Screen Ruler</a> · <a href="../utilities.md#zoomit">ZoomIt</a> · <a href="../utilities.md#shortcut-guide">Shortcut Guide</a> · <a href="../utilities.md#awake">Awake</a> · <a href="../utilities.md#light-switch">Light Switch</a> · <a href="../utilities.md#power-display">Power Display</a></sub>
+<sub><a href="../utilities.md#command-palette">Command Palette</a> · <a href="../utilities.md#powertoys-run">PowerToys Run</a> · <a href="../utilities.md#color-picker">Color Picker</a> · <a href="../utilities.md#text-extractor">Text Extractor</a> · <a href="../utilities.md#screen-ruler">Screen Ruler</a> · <a href="../utilities.md#zoomit">ZoomIt</a> · <a href="../utilities.md#shortcut-guide">Shortcut Guide</a> · <a href="../utilities.md#awake">Awake</a> · <a href="../utilities.md#light-switch">Light Switch</a> · <a href="../utilities.md#power-display">Power Display</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a></sub>
 
 **Teclado e mouse** — remapeie teclas, digite acentos, encontre o ponteiro ou controle vários PCs com um só mouse.
 
-<sub><a href="../utilities.md#keyboard-manager">Keyboard Manager</a> · <a href="../utilities.md#quick-accent">Quick Accent</a> · <a href="../utilities.md#advanced-paste">Advanced Paste</a> · <a href="../utilities.md#mouse-without-borders">Mouse Without Borders</a> · <a href="../utilities.md#find-my-mouse">Find My Mouse</a> · <a href="../utilities.md#mouse-highlighter">Mouse Highlighter</a> · <a href="../utilities.md#mouse-pointer-crosshairs">Mouse Pointer Crosshairs</a> · <a href="../utilities.md#cursor-wrap">Cursor Wrap</a> · <a href="../utilities.md#mouse-button-lock">Mouse Button Lock</a> · <a href="../utilities.md#auto-hide-cursor">Auto Hide Cursor</a> · <a href="../utilities.md#mouse-jump">Mouse Jump</a></sub>
+<sub><a href="../utilities.md#keyboard-manager">Keyboard Manager</a> · <a href="../utilities.md#quick-accent">Quick Accent</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a> · <a href="../utilities.md#advanced-paste">Advanced Paste</a> · <a href="../utilities.md#mouse-without-borders">Mouse Without Borders</a> · <a href="../utilities.md#find-my-mouse">Find My Mouse</a> · <a href="../utilities.md#mouse-highlighter">Mouse Highlighter</a> · <a href="../utilities.md#mouse-pointer-crosshairs">Mouse Pointer Crosshairs</a> · <a href="../utilities.md#cursor-wrap">Cursor Wrap</a> · <a href="../utilities.md#mouse-button-lock">Mouse Button Lock</a> · <a href="../utilities.md#auto-hide-cursor">Auto Hide Cursor</a> · <a href="../utilities.md#mouse-jump">Mouse Jump</a> · <a href="../utilities.md#hot-corners">Hot Corners</a></sub>
 
 **Arquivos** — visualize com uma tecla, renomeie ou redimensione em lote e veja quem está com um arquivo aberto.
 
@@ -151,7 +156,7 @@ Cada utilitário tem sua seção no [guia](../utilities.md) (em inglês): atalho
 
 ## Instalar
 
-1. Baixe `toysrust-…-x64.exe` da [versão mais recente](https://github.com/iagoesteevezz/toysRust/releases/latest).
+1. Baixe `toysrust-…-x64.exe` (`-arm64` para um PC com processador ARM) da [versão mais recente](https://github.com/iagoesteevezz/toysRust/releases/latest).
 2. Feche o PowerToys pelo ícone na área de notificação, se você o tiver. Os dois não funcionam juntos.
 3. Abra o arquivo. Para mantê-lo, escolha **Install on this computer** em Settings › General (a interface começa em inglês).
 
@@ -174,7 +179,7 @@ O idioma, inglês no início, é trocado em Settings › General, assim como o m
 
 ## Situação
 
-Os 37 utilitários estão aí, com quase 400 testes automáticos, alguns contra respostas gravadas do próprio PowerToys. Como cada um funciona, em detalhe, está no [guia](../utilities.md).
+Os 42 utilitários estão aí, com mais de 400 testes automáticos, alguns contra respostas gravadas do próprio PowerToys. Como cada um funciona, em detalhe, está no [guia](../utilities.md).
 
 Achou um problema ou sente falta de algo? [Conte para nós](https://github.com/iagoesteevezz/toysRust/issues/new/choose). Para compilar, veja o [README em inglês](../../README.md#build-from-source).
 

@@ -13,7 +13,7 @@
 
 <p align="center">
   <b>PowerToys のユーティリティを Rust で書き直し、メモリ使用量をごくわずかに。</b><br>
-  37 のユーティリティ、同じ設定ファイル、同じショートカットを、小さな 1 つのプロセスで。<br>
+  42 のユーティリティ、同じ設定ファイル、同じショートカットを、小さな 1 つのプロセスで。<br>
   PowerToys を閉じて ToysRust を開けば、そのまま続けられます。
 </p>
 
@@ -22,14 +22,14 @@
     <td align="center" width="25%"><h3>3.6 MB</h3>15 個のユーティリティ有効時のメモリ<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>バックグラウンドのプロセス<br><sub>PowerToys: 測定時 4</sub></td>
     <td align="center" width="25%"><h3>6 MB</h3>ディスク使用量<br><sub>PowerToys: 1,062 MB</sub></td>
-    <td align="center" width="25%"><h3>37</h3>ユーティリティ<br><sub>8 言語に対応</sub></td>
+    <td align="center" width="25%"><h3>42</h3>ユーティリティ<br><sub>8 言語に対応</sub></td>
   </tr>
 </table>
 
 <p align="center">
   <a href="https://github.com/iagoesteevezz/toysRust/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/iagoesteevezz/toysRust?label=version&labelColor=232326&color=f2742e"></a>
   <a href="https://github.com/iagoesteevezz/toysRust/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/iagoesteevezz/toysRust/total?labelColor=232326&color=3d3d44"></a>
-  <img alt="Windows 11 x64" src="https://img.shields.io/badge/Windows_11-x64-3d3d44?labelColor=232326">
+  <img alt="Windows 11 x64 and ARM64" src="https://img.shields.io/badge/Windows_11-x64_|_ARM64-3d3d44?labelColor=232326">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written_in-Rust-3d3d44?labelColor=232326&logo=rust">
   <a href="https://github.com/iagoesteevezz/toysRust/releases/latest"><img alt="Every release is scanned on VirusTotal: the reports are at the end of its notes" src="https://img.shields.io/badge/VirusTotal-every_release_scanned-3d3d44?labelColor=232326"></a>
   <a href="../../LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-3d3d44?labelColor=232326"></a>
@@ -113,22 +113,27 @@ PC: AMD Ryzen 5 7600X、メモリ 32 GB、Windows 11 Pro。2026 年 12 月。
 | 設定ファイル | 同じ | 同じ |
 | ガラスとアクリルのウィンドウ | **あり(調整可能)** | なし |
 | テレメトリ | **なし** | 任意 |
+| 独自の新しいユーティリティ | **5** | — |
 
 ## できること
 
 各ユーティリティのショートカット、オプション、PowerToys との違いは[ガイド](../utilities.md)(英語)にあります。
 
+**ToysRust だけの機能** — PowerToys にはない 5 つのユーティリティ:画面の四隅への操作の割り当て、すべてのマイクをミュートするショートカット、スピーカーを切り替えるショートカット、使用中のウィンドウを囲む枠、押したショートカットの大きな文字表示。
+
+<sub><a href="../utilities.md#hot-corners">Hot Corners</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a></sub>
+
 **ウィンドウ** — ゾーンに並べる、常に手前に表示する、切り抜く、作業環境をまとめて開く。
 
-<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a></sub>
+<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a></sub>
 
 **ツール** — 何でも検索して起動、色の取得、画面の文字のコピー、計測、拡大、録画。
 
-<sub><a href="../utilities.md#command-palette">Command Palette</a> · <a href="../utilities.md#powertoys-run">PowerToys Run</a> · <a href="../utilities.md#color-picker">Color Picker</a> · <a href="../utilities.md#text-extractor">Text Extractor</a> · <a href="../utilities.md#screen-ruler">Screen Ruler</a> · <a href="../utilities.md#zoomit">ZoomIt</a> · <a href="../utilities.md#shortcut-guide">Shortcut Guide</a> · <a href="../utilities.md#awake">Awake</a> · <a href="../utilities.md#light-switch">Light Switch</a> · <a href="../utilities.md#power-display">Power Display</a></sub>
+<sub><a href="../utilities.md#command-palette">Command Palette</a> · <a href="../utilities.md#powertoys-run">PowerToys Run</a> · <a href="../utilities.md#color-picker">Color Picker</a> · <a href="../utilities.md#text-extractor">Text Extractor</a> · <a href="../utilities.md#screen-ruler">Screen Ruler</a> · <a href="../utilities.md#zoomit">ZoomIt</a> · <a href="../utilities.md#shortcut-guide">Shortcut Guide</a> · <a href="../utilities.md#awake">Awake</a> · <a href="../utilities.md#light-switch">Light Switch</a> · <a href="../utilities.md#power-display">Power Display</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a></sub>
 
 **キーボードとマウス** — キーの再割り当て、アクセント記号の入力、ポインターの発見、1 つのマウスで複数の PC を操作。
 
-<sub><a href="../utilities.md#keyboard-manager">Keyboard Manager</a> · <a href="../utilities.md#quick-accent">Quick Accent</a> · <a href="../utilities.md#advanced-paste">Advanced Paste</a> · <a href="../utilities.md#mouse-without-borders">Mouse Without Borders</a> · <a href="../utilities.md#find-my-mouse">Find My Mouse</a> · <a href="../utilities.md#mouse-highlighter">Mouse Highlighter</a> · <a href="../utilities.md#mouse-pointer-crosshairs">Mouse Pointer Crosshairs</a> · <a href="../utilities.md#cursor-wrap">Cursor Wrap</a> · <a href="../utilities.md#mouse-button-lock">Mouse Button Lock</a> · <a href="../utilities.md#auto-hide-cursor">Auto Hide Cursor</a> · <a href="../utilities.md#mouse-jump">Mouse Jump</a></sub>
+<sub><a href="../utilities.md#keyboard-manager">Keyboard Manager</a> · <a href="../utilities.md#quick-accent">Quick Accent</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a> · <a href="../utilities.md#advanced-paste">Advanced Paste</a> · <a href="../utilities.md#mouse-without-borders">Mouse Without Borders</a> · <a href="../utilities.md#find-my-mouse">Find My Mouse</a> · <a href="../utilities.md#mouse-highlighter">Mouse Highlighter</a> · <a href="../utilities.md#mouse-pointer-crosshairs">Mouse Pointer Crosshairs</a> · <a href="../utilities.md#cursor-wrap">Cursor Wrap</a> · <a href="../utilities.md#mouse-button-lock">Mouse Button Lock</a> · <a href="../utilities.md#auto-hide-cursor">Auto Hide Cursor</a> · <a href="../utilities.md#mouse-jump">Mouse Jump</a> · <a href="../utilities.md#hot-corners">Hot Corners</a></sub>
 
 **ファイル** — キー 1 つでプレビュー、一括での名前変更やサイズ変更、ファイルを開いているプロセスの確認。
 
@@ -151,7 +156,7 @@ PC: AMD Ryzen 5 7600X、メモリ 32 GB、Windows 11 Pro。2026 年 12 月。
 
 ## インストール
 
-1. [最新リリース](https://github.com/iagoesteevezz/toysRust/releases/latest)から `toysrust-…-x64.exe` をダウンロードします。
+1. [最新リリース](https://github.com/iagoesteevezz/toysRust/releases/latest)から `toysrust-…-x64.exe`(ARM プロセッサの PC では `-arm64`) をダウンロードします。
 2. PowerToys を使っている場合は、通知領域のアイコンから終了します。2 つは同時に動きません。
 3. ファイルを開きます。インストールするには Settings › General の **Install on this computer** を選びます(最初の表示は英語です)。
 
@@ -174,7 +179,7 @@ ToysRust は通知領域に常駐します。アイコンをクリックする�
 
 ## 現状
 
-37 のユーティリティはすべて揃っており、400 近い自動テストがあります。一部は PowerToys 自体から記録した結果と照合しています。各ユーティリティの詳しい動作は[ガイド](../utilities.md)にあります。
+42 のユーティリティはすべて揃っており、400 を超える自動テストがあります。一部は PowerToys 自体から記録した結果と照合しています。各ユーティリティの詳しい動作は[ガイド](../utilities.md)にあります。
 
 問題や要望があれば[お知らせください](https://github.com/iagoesteevezz/toysRust/issues/new/choose)。自分でビルドする方法は[英語の README](../../README.md#build-from-source) を参照してください。
 

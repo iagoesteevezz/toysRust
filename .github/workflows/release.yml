@@ -1,5 +1,6 @@
 # Builds the release on GitHub, so anyone can check where the .exe came from (build provenance).
-# A tag `vX.Y.Z` publishes it with the CHANGELOG's notes; run by hand, it only builds.
+# Run by hand, it builds the files and scans them. A tag `vX.Y.Z` on that same commit publishes those very files,
+# the ones no engine flagged, with the CHANGELOG's notes.
 name: Release
 
 on:
@@ -14,6 +15,7 @@ permissions:
 
 jobs:
   build:
+    if: github.ref_type != 'tag'
     runs-on: windows-latest
     defaults:
       run:
@@ -36,16 +38,12 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           echo "VERSION=$version" >> "$GITHUB_ENV"
-          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml's $version"; exit 1
-          fi
 
       # The program carries the File Explorer DLL inside, so the release is one file per processor.
-      # A tag publishes x64; a build by hand makes the ARM64 one too.
       - name: Build
         run: |
           mkdir -p dist
-          for arch in x86_64:x64 $([ "$GITHUB_REF_TYPE" = tag ] || echo aarch64:arm64); do
+          for arch in x86_64:x64 aarch64:arm64; do
             target="${arch%:*}-pc-windows-gnullvm"
             cargo build --release --locked --target "$target" -p toysrust-explorer
             TOYSRUST_EXPLORER_DLL="$(cygpath -w "$PWD/target/$target/release/toysrust_explorer.dll")" cargo build --release --locked --target "$target" -p toysrust
@@ -62,26 +60,37 @@ jobs:
           name: toysrust-${{ env.VERSION }}
           path: dist/*.exe
 
-      - name: Publish
-        if: github.ref_type == 'tag'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          awk -v v="$VERSION" '$0 ~ "^## " v " " {f=1; next} /^## /{f=0} f' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" dist/*.exe --title "ToysRust $VERSION" --notes-file notes.md
+  publish:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::Tag $GITHUB_REF_NAME does not match Cargo.toml's $version"; exit 1; }
+          run=$(gh run list --workflow release.yml --event workflow_dispatch --commit "$GITHUB_SHA" --json databaseId --jq '.[0].databaseId')
+          [ -n "$run" ] || { echo "::error::Run this workflow by hand on commit $GITHUB_SHA first"; exit 1; }
+          gh run download "$run" --name clean --dir dist
+          sha256sum "dist/toysrust-$version-x64.exe"
+          awk -v v="$version" '$0 ~ "^## " v " " {f=1; next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/*.exe --title "ToysRust $version" --notes-file notes.md
 
   virustotal:
-    needs: build
+    needs: publish
     if: github.ref_type == 'tag'
     uses: ./.github/workflows/virustotal.yml
     with:
       tag: ${{ github.ref_name }}
     secrets: inherit
 
-  # A build by hand says what the antivirus engines think of it before anything is published.
-  trial-scan:
+  # What the antivirus engines think, before anything is published. If one was wrong and has mended it, run this job again.
+  scan:
     needs: build
-    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -98,3 +107,9 @@ jobs:
         env:
           ANALYSIS: ${{ steps.vt.outputs.analysis }}
           VT_API_KEY: ${{ secrets.VT_API_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clean
+          path: clean/*.exe
+          overwrite: true

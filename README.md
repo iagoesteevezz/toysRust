@@ -13,7 +13,7 @@
 
 <p align="center">
   <b>The PowerToys utilities, rewritten in Rust to use a fraction of the memory.</b><br>
-  37 utilities, the same settings files and the same shortcuts, in one small process.<br>
+  42 utilities, the same settings files and the same shortcuts, in one small process.<br>
   Close PowerToys, open ToysRust, and carry on where you were.
 </p>
 
@@ -22,14 +22,14 @@
     <td align="center" width="25%"><h3>3.6 MB</h3>of memory with 15 utilities on<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>process in the background<br><sub>PowerToys: 4 when measured</sub></td>
     <td align="center" width="25%"><h3>6 MB</h3>on disk<br><sub>PowerToys: 1,062 MB</sub></td>
-    <td align="center" width="25%"><h3>37</h3>utilities<br><sub>in 8 languages</sub></td>
+    <td align="center" width="25%"><h3>42</h3>utilities<br><sub>in 8 languages</sub></td>
   </tr>
 </table>
 
 <p align="center">
   <a href="https://github.com/iagoesteevezz/toysRust/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/iagoesteevezz/toysRust?label=version&labelColor=232326&color=f2742e"></a>
   <a href="https://github.com/iagoesteevezz/toysRust/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/iagoesteevezz/toysRust/total?labelColor=232326&color=3d3d44"></a>
-  <img alt="Windows 11 x64" src="https://img.shields.io/badge/Windows_11-x64-3d3d44?labelColor=232326">
+  <img alt="Windows 11 x64 and ARM64" src="https://img.shields.io/badge/Windows_11-x64_|_ARM64-3d3d44?labelColor=232326">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written_in-Rust-3d3d44?labelColor=232326&logo=rust">
   <a href="https://github.com/iagoesteevezz/toysRust/releases/latest"><img alt="Every release is scanned on VirusTotal: the reports are at the end of its notes" src="https://img.shields.io/badge/VirusTotal-every_release_scanned-3d3d44?labelColor=232326"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-3d3d44?labelColor=232326"></a>
@@ -113,22 +113,27 @@ PC: AMD Ryzen 5 7600X, 32 GB of memory, Windows 11 Pro. December 2026.
 | Settings files | The same | The same |
 | Glass and acrylic windows | **Yes, adjustable** | No |
 | Telemetry | **None** | Optional |
+| New utilities of its own | **5** | — |
 
 ## What it does
 
 Every utility has its section in [the guide](docs/utilities.md): shortcut, options, and how it differs from PowerToys.
 
+**Only in ToysRust** — five utilities PowerToys does not have: actions in the corners of the screen, a shortcut that mutes every microphone, another that changes the speakers, a border around the window you are using and your shortcuts in large letters.
+
+<sub><a href="docs/utilities.md#hot-corners">Hot Corners</a> · <a href="docs/utilities.md#mute-microphone">Mute Microphone</a> · <a href="docs/utilities.md#audio-switch">Audio Switch</a> · <a href="docs/utilities.md#active-window">Active Window</a> · <a href="docs/utilities.md#keys-on-screen">Keys On Screen</a></sub>
+
 **Windows** — snap them into zones, keep one on top, crop them, or open a whole desk at once.
 
-<sub><a href="docs/utilities.md#always-on-top">Always On Top</a> · <a href="docs/utilities.md#fancyzones">FancyZones</a> · <a href="docs/utilities.md#workspaces">Workspaces</a> · <a href="docs/utilities.md#window-hopper">Window Hopper</a> · <a href="docs/utilities.md#grab-and-move">Grab And Move</a> · <a href="docs/utilities.md#crop-and-lock">Crop And Lock</a></sub>
+<sub><a href="docs/utilities.md#always-on-top">Always On Top</a> · <a href="docs/utilities.md#active-window">Active Window</a> · <a href="docs/utilities.md#fancyzones">FancyZones</a> · <a href="docs/utilities.md#workspaces">Workspaces</a> · <a href="docs/utilities.md#window-hopper">Window Hopper</a> · <a href="docs/utilities.md#grab-and-move">Grab And Move</a> · <a href="docs/utilities.md#crop-and-lock">Crop And Lock</a></sub>
 
 **Tools** — find and launch anything, pick a color, copy text from the screen, measure, zoom and record.
 
-<sub><a href="docs/utilities.md#command-palette">Command Palette</a> · <a href="docs/utilities.md#powertoys-run">PowerToys Run</a> · <a href="docs/utilities.md#color-picker">Color Picker</a> · <a href="docs/utilities.md#text-extractor">Text Extractor</a> · <a href="docs/utilities.md#screen-ruler">Screen Ruler</a> · <a href="docs/utilities.md#zoomit">ZoomIt</a> · <a href="docs/utilities.md#shortcut-guide">Shortcut Guide</a> · <a href="docs/utilities.md#awake">Awake</a> · <a href="docs/utilities.md#light-switch">Light Switch</a> · <a href="docs/utilities.md#power-display">Power Display</a></sub>
+<sub><a href="docs/utilities.md#command-palette">Command Palette</a> · <a href="docs/utilities.md#powertoys-run">PowerToys Run</a> · <a href="docs/utilities.md#color-picker">Color Picker</a> · <a href="docs/utilities.md#text-extractor">Text Extractor</a> · <a href="docs/utilities.md#screen-ruler">Screen Ruler</a> · <a href="docs/utilities.md#zoomit">ZoomIt</a> · <a href="docs/utilities.md#shortcut-guide">Shortcut Guide</a> · <a href="docs/utilities.md#awake">Awake</a> · <a href="docs/utilities.md#light-switch">Light Switch</a> · <a href="docs/utilities.md#power-display">Power Display</a> · <a href="docs/utilities.md#mute-microphone">Mute Microphone</a> · <a href="docs/utilities.md#audio-switch">Audio Switch</a></sub>
 
 **Keyboard and mouse** — remap keys, type accents, find the pointer, or control several PCs with one mouse.
 
-<sub><a href="docs/utilities.md#keyboard-manager">Keyboard Manager</a> · <a href="docs/utilities.md#quick-accent">Quick Accent</a> · <a href="docs/utilities.md#advanced-paste">Advanced Paste</a> · <a href="docs/utilities.md#mouse-without-borders">Mouse Without Borders</a> · <a href="docs/utilities.md#find-my-mouse">Find My Mouse</a> · <a href="docs/utilities.md#mouse-highlighter">Mouse Highlighter</a> · <a href="docs/utilities.md#mouse-pointer-crosshairs">Mouse Pointer Crosshairs</a> · <a href="docs/utilities.md#cursor-wrap">Cursor Wrap</a> · <a href="docs/utilities.md#mouse-button-lock">Mouse Button Lock</a> · <a href="docs/utilities.md#auto-hide-cursor">Auto Hide Cursor</a> · <a href="docs/utilities.md#mouse-jump">Mouse Jump</a></sub>
+<sub><a href="docs/utilities.md#keyboard-manager">Keyboard Manager</a> · <a href="docs/utilities.md#quick-accent">Quick Accent</a> · <a href="docs/utilities.md#keys-on-screen">Keys On Screen</a> · <a href="docs/utilities.md#advanced-paste">Advanced Paste</a> · <a href="docs/utilities.md#mouse-without-borders">Mouse Without Borders</a> · <a href="docs/utilities.md#find-my-mouse">Find My Mouse</a> · <a href="docs/utilities.md#mouse-highlighter">Mouse Highlighter</a> · <a href="docs/utilities.md#mouse-pointer-crosshairs">Mouse Pointer Crosshairs</a> · <a href="docs/utilities.md#cursor-wrap">Cursor Wrap</a> · <a href="docs/utilities.md#mouse-button-lock">Mouse Button Lock</a> · <a href="docs/utilities.md#auto-hide-cursor">Auto Hide Cursor</a> · <a href="docs/utilities.md#mouse-jump">Mouse Jump</a> · <a href="docs/utilities.md#hot-corners">Hot Corners</a></sub>
 
 **Files** — preview with a key, rename or resize in bulk, and see who has a file open.
 
@@ -151,7 +156,7 @@ Every utility has its section in [the guide](docs/utilities.md): shortcut, optio
 
 ## Install
 
-1. Download `toysrust-…-x64.exe` from the [latest release](https://github.com/iagoesteevezz/toysRust/releases/latest).
+1. Download `toysrust-…-x64.exe` (`-arm64` for a PC with an ARM processor) from the [latest release](https://github.com/iagoesteevezz/toysRust/releases/latest).
 2. Close PowerToys from its tray icon, if you have it. The two do not run together.
 3. Open the file. To keep it, choose **Install on this computer** in Settings › General.
 
@@ -214,9 +219,10 @@ git -C PowerToys checkout bc4e1883ba70751c937d0da3dc10166436ded72b
 
 #### Releases
 
-The tag is the version (`v0.3.2`) and the file is the program with the File Explorer DLL inside, `toysrust-0.3.2-x64.exe`. Pushing the tag is all it takes: [the release workflow](.github/workflows/release.yml) builds it on GitHub, attests where it was built, sends it to VirusTotal ([virustotal.yml](.github/workflows/virustotal.yml), with the `VT_API_KEY` secret), and publishes it with the notes of its CHANGELOG entry.
+The tag is the version (`v0.3.2`) and the file is the program with the File Explorer DLL inside, `toysrust-0.3.2-x64.exe`. [The release workflow](.github/workflows/release.yml), run by hand on the commit to release, builds it on GitHub, attests where it was built and has it scanned on VirusTotal (with the `VT_API_KEY` secret). Pushing the tag on that same commit publishes the very files that were scanned, the ones no engine flagged, with the notes of their CHANGELOG entry.
 
 ```powershell
+gh workflow run release.yml --ref release/0.3.2   # and once it is done:
 git tag v0.3.2; git push origin v0.3.2
 gh attestation verify toysrust-0.3.2-x64.exe --repo iagoesteevezz/toysRust   # anyone can check a download
 ```
@@ -249,7 +255,7 @@ They are real windows of ToysRust, drawn off screen with made-up data. [make.py]
 
 ## Status
 
-All 37 utilities are there, with almost 400 automated tests, some of them against answers recorded from PowerToys itself. How each one works, in detail, is in [the guide](docs/utilities.md).
+All 42 utilities are there, with more than 400 automated tests, some of them against answers recorded from PowerToys itself. How each one works, in detail, is in [the guide](docs/utilities.md).
 
 Found a problem or want something? [Tell us](https://github.com/iagoesteevezz/toysRust/issues/new/choose).
 
@@ -260,7 +266,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 - **Committers and reviewers:** [iagoesteevezz](https://github.com/iagoesteevezz)
 - **Approvers:** [iagoesteevezz](https://github.com/iagoesteevezz)
 
-Every release is built from this repository by [GitHub Actions](.github/workflows/release.yml), from a tag on the main branch, with a build provenance attestation, and scanned on VirusTotal before it is offered.
+Every release is built from this repository by [GitHub Actions](.github/workflows/release.yml), from a tagged commit of the main branch, with a build provenance attestation, and scanned on VirusTotal before it is offered.
 
 **Privacy.** ToysRust sends no telemetry and collects no personal data. It connects to other systems only to check this repository's releases for updates (Settings › General), and when you ask it to: Mouse Without Borders with the computers you connect, or a web search from PowerToys Run or Command Palette.
 
