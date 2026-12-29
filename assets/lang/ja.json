@@ -1292,5 +1292,6 @@
   "Star ToysRust on GitHub" : "GitHub で ToysRust にスターを付ける",
   "ToysRust is free and open source. A star helps more people find it." : "ToysRust は無料のオープンソースです。スターを付けると、より多くの人に見つけてもらえます。",
   "Give a star" : "スターを付ける",
-  "Don't show again" : "今後表示しない"
+  "Don't show again" : "今後表示しない",
+  "Name of the folder: $PARENT_FOLDER_NAME." : "フォルダーの名前: $PARENT_FOLDER_NAME"
 }

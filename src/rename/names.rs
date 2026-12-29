@@ -140,6 +140,13 @@ pub fn escape_groups(term: &[u16]) -> Vec<u16> {
     replace_tokens(&term, |t| digit(t, b'1'..=b'9').map(|c| (1, vec![DOLLAR, b'0' as u16, c])))
 }
 
+/// `$PARENT_FOLDER_NAME`, as in New+. In a regular expression (`escape`) a dollar of the folder is not one of a group.
+pub fn expand_parent(text: &[u16], parent: &[u16], escape: bool) -> Vec<u16> {
+    const TOKEN: &str = "PARENT_FOLDER_NAME";
+    let value = || parent.iter().flat_map(|&c| std::iter::repeat_n(c, if escape && c == DOLLAR { 2 } else { 1 })).collect();
+    replace_tokens(text, |text| starts(text, TOKEN).then(|| (TOKEN.len(), value())))
+}
+
 pub fn uses_time(template: &[u16]) -> bool {
     template.split(|&c| c != DOLLAR).filter(|run| run.len() % 2 == 1).any(|run| {
         let end = unsafe { run.as_ptr().offset_from(template.as_ptr()) } as usize + run.len();

@@ -1040,7 +1040,9 @@ fn overlap(ui: &Ui) -> Option<(String, String)> {
 fn narrow_windows_in_every_language() {
     let root = temp("languages");
     let mut bad = vec![];
-    for tag in ["en", "es", "fr", "de", "it", "pt", "ja", "zh"] {
+    // `TOYSRUST_TAGS=en,es` for only some, to run them at the same time in several processes.
+    let only = std::env::var("TOYSRUST_TAGS").unwrap_or_default();
+    for tag in ["en", "es", "fr", "de", "it", "pt", "ja", "zh"].into_iter().filter(|t| only.is_empty() || only.contains(t)) {
         crate::lang::set(crate::lang::of_tag(tag));
         for text in [0, 150] {
             crate::prefs::apply(&json!({ "text_size": text }));

@@ -307,6 +307,7 @@ Power Display reads each monitor's DDC/CI capabilities when it starts. A few mon
 Renames many files at once, with search and replace or regular expressions.
 
 - No shortcut: right-click the selected files in Explorer (in Windows 11, under "Show more options").
+- `$PARENT_FOLDER_NAME` in the replacement is the name of the folder of each file.
 - Options: menu position, autocomplete history.
 
 ## Image Resizer

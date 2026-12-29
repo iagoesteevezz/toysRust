@@ -222,7 +222,8 @@ impl Renamer {
             let source = if xmp { metadata::Source::Xmp } else { metadata::Source::Exif };
             let tokens = metadata::tokens(source).iter().map(|t| format!("${t}")).collect::<Vec<_>>().join("  ");
             let counters = tr("Counter: ${start=1,increment=1,padding=3}. Random: ${rstringalnum=8}, ${rstringdigit=4}, ${ruuidv4}.", "Contador: ${start=1,increment=1,padding=3}. Aleatorio: ${rstringalnum=8}, ${rstringdigit=4}, ${ruuidv4}.");
-            for text in [counters, &tokens] {
+            let folder = tr("Name of the folder: $PARENT_FOLDER_NAME.", "Nombre de la carpeta: $PARENT_FOLDER_NAME.");
+            for text in [folder, counters, &tokens] {
                 y += ui.paragraph(text, CAPTION, x, y, w, ui.th.ink2) + 6.;
             }
             y + 8.
