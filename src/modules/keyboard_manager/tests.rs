@@ -36,6 +36,7 @@ struct Mock {
     fail: Cell<Fail>,
     foreground: RefCell<String>,
     launched: Cell<usize>,
+    now: Cell<u64>,
     /// What programs receive, with the characters.
     seen: RefCell<Vec<Key>>,
 }
@@ -62,6 +63,9 @@ impl Input for Mock {
     }
     fn launch(&self, _: &Arc<Launch>) {
         self.launched.update(|n| n + 1);
+    }
+    fn now(&self) -> u64 {
+        self.now.get()
     }
 }
 
@@ -125,6 +129,7 @@ fn engine(exact: bool, handler: &str) -> Rc<Engine<Mock>> {
             fail: Cell::new(Fail::None),
             foreground: Default::default(),
             launched: Cell::new(0),
+            now: Cell::new(0),
             seen: Default::default(),
         })
     })
@@ -245,6 +250,20 @@ fn reads_the_editor_file() {
     assert!(c.global.iter().any(|r| matches!(&r.to, Target::Text(t) if &**t == "bye")));
     assert!(c.apps["notepad.exe"][0].exact && c.apps.len() == 1);
     assert!(config::parse(&serde_json::Value::Null, &mut Default::default()).is_empty());
+}
+
+#[test]
+fn a_shortcut_starts_its_program_once_and_again_after_a_lost_release() {
+    let e = engine(true, "");
+    let file = json!({"remapShortcuts": {"global": [{"originalKeys": "162;65", "operationType": 1, "runProgramFilePath": "a.exe"}]}});
+    e.set_config(config::parse(&file, &mut Default::default()));
+    press(&e, "A2 41 41 41");
+    assert_eq!(e.input.launched.get(), 1);
+    // The PC was locked with it: nobody saw the keys go up.
+    e.input.state.replace([false; 512]);
+    e.input.now.set(10_000);
+    press(&e, "A2 41 41 41^ A2^");
+    assert_eq!(e.input.launched.get(), 2);
 }
 
 #[test]

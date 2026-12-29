@@ -11,7 +11,7 @@ use crate::{
         service, status_path,
     },
     settings::{Hotkey, Props, Store},
-    sys::{self, Event},
+    sys::{self, Event, WinEventHook},
 };
 use serde_json::{Value, json};
 use std::{cell::RefCell, fs, net::{IpAddr, Ipv4Addr, Ipv6Addr}, path::{Path, PathBuf}, rc::Rc, sync::{Arc, Mutex}, time::{Duration, SystemTime}};
@@ -356,6 +356,8 @@ pub struct MouseWithoutBorders {
     locked: bool,
     /// Toggle Easy Mouse and reconnect. The engine only sees keys while connected.
     keys: [Hotkey; 2],
+    /// Ctrl+Alt+Del and the prompts of the administrator.
+    _desktop: Option<WinEventHook>,
 }
 
 /// The computer's name, as PowerToys sends it.
@@ -395,7 +397,7 @@ impl MouseWithoutBorders {
         sys::on_crash(cx.index, Some(hide_cursor::restore));
         sys::set_timer(cx.timer(T_TICK), 60_000);
         sys::set_timer(cx.timer(T_CLIPBOARD), 500);
-        Self { cx, engine: Default::default(), wake, hooked: false, known: Value::Null, status: Value::Null, locked: false, keys: Default::default() }
+        Self { cx, engine: Default::default(), wake, hooked: false, known: Value::Null, status: Value::Null, locked: false, keys: Default::default(), _desktop: WinEventHook::new(EVENT_SYSTEM_DESKTOPSWITCH, 0) }
     }
 
     fn start(&self, opts: Options) -> Engine<Pc> {
@@ -510,6 +512,9 @@ impl Module for MouseWithoutBorders {
     }
 
     fn event(&mut self, ev: &Event) {
+        if matches!(*ev, Event::SessionLock(_) | Event::Win { event: EVENT_SYSTEM_DESKTOPSWITCH, .. }) {
+            self.with(Engine::forget_keys);
+        }
         match *ev {
             // PowerToys' named events, in the order of `signals`.
             Event::Hotkey { id: 0, .. } => self.with(Engine::toggle_easy_mouse),

@@ -540,6 +540,11 @@ impl<D: Desk> Engine<D> {
         !local
     }
 
+    /// After the secure desktop, where the hook does not see keys being released.
+    pub fn forget_keys(&mut self) {
+        (self.hook, self.received) = Default::default();
+    }
+
     /// From the low level hook, with `KBDLLHOOKSTRUCT`'s key and flags. True keeps it from this machine.
     pub fn key(&mut self, vk: u32, flags: u32) -> bool {
         self.local_events += 1;
@@ -1009,6 +1014,7 @@ impl<D: Desk> Engine<D> {
                 self.switched_since_copy = true;
                 self.park(true);
                 self.desk.release_modifiers();
+                self.received = Default::default();
             }
             k if k & kind::MATRIX == kind::MATRIX && k < kind::ERROR => self.receive_matrix(&p),
             _ => {}
@@ -1288,6 +1294,29 @@ mod tests {
         a.after_switch();
         assert_eq!(a.des, a.me);
         assert!(!a.desk.hidden);
+    }
+
+    #[test]
+    fn keys_released_out_of_sight_are_not_taken_as_held() {
+        let (mut a, mut b) = pair(42130);
+        connect(&mut a, &mut b);
+        // Ctrl+Alt+Del on this one, then F1 alone.
+        a.key(0xA2, 0);
+        a.key(0xA4, 0);
+        a.forget_keys();
+        assert!(!a.key(0x70, 0));
+        // The other one leaves with Windows held: an L sent later must not lock.
+        a.switch_to("MWBTESTB");
+        a.after_switch();
+        a.key(0x5B, 0);
+        until(&mut a, &mut b, "Windows key", |_, b| b.received.win);
+        let me = a.setup.name.clone();
+        a.switch_to(&me);
+        a.after_switch();
+        a.send_kind(kind::HIDE_MOUSE, b.me);
+        until(&mut a, &mut b, "left", |_, b| !b.received.win);
+        b.receive_key(0x4C, 0);
+        assert_eq!(b.desk.locked, 0);
     }
 
     #[test]
