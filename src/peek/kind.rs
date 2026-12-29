@@ -72,7 +72,7 @@ pub fn svg_size(text: &str) -> Option<(f32, f32)> {
     let attribute = |name: &str| {
         let at = tag.match_indices(name).find(|(i, _)| tag[..*i].ends_with(char::is_whitespace) && tag[i + name.len()..].trim_start().starts_with('='))?.0;
         let rest = tag[at + name.len()..].trim_start()[1..].trim_start();
-        let quote = rest.chars().next()?;
+        let quote = rest.chars().next().filter(|c| matches!(c, '"' | '\''))?;
         rest[1..].split(quote).next()
     };
     let length = |v: &str| {
@@ -180,6 +180,7 @@ mod tests {
         assert_eq!(svg_size("<?xml?><svg xmlns=\"x\" width=\"20px\" height='10'>"), Some((20., 10.)));
         assert_eq!(svg_size("<svg stroke-width=\"2\" width=\"100%\" viewBox=\"0 0 30 40\">"), Some((30., 40.)));
         assert_eq!(svg_size("<svg>"), None);
+        assert_eq!(svg_size("<svg width=“100” height=“50”>"), None);
     }
 
     #[test]
