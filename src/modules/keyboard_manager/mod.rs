@@ -88,6 +88,9 @@ impl Input for Windows {
     fn launch(&self, what: &Arc<Launch>) {
         launch::start(what.clone(), sys::host());
     }
+    fn now(&self) -> u64 {
+        sys::now()
+    }
 }
 
 struct Filter {

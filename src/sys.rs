@@ -555,7 +555,10 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
             _ => {}
         },
         WM_POWERBROADCAST => {
-            push(Event::PowerResume);
+            // Also sent for going to sleep, and for every change of the battery.
+            if wp.0 == PBT_APMRESUMEAUTOMATIC as usize {
+                push(Event::PowerResume);
+            }
             return LRESULT(1);
         }
         WM_DISPLAYCHANGE => push(Event::DisplayChange),

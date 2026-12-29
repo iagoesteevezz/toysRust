@@ -11,7 +11,12 @@ pub trait Input {
     /// File name of the active program.
     fn foreground(&self) -> String;
     fn launch(&self, what: &Arc<Launch>);
+    /// In milliseconds.
+    fn now(&self) -> u64;
 }
+
+/// Windows waits at most a second before it repeats a key.
+const REPEAT_MS: u64 = 2000;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Press {
@@ -145,6 +150,8 @@ pub struct Engine<I> {
     depth: Cell<usize>,
     /// The key being handled was already held.
     repeated: Cell<bool>,
+    /// The last key pressed, and when.
+    last: Cell<(u32, u64)>,
 }
 
 fn set(list: &mut Vec<u32>, code: u32, on: bool) {
@@ -160,7 +167,7 @@ fn sided(vk: u32) -> u32 {
 
 impl<I: Input> Engine<I> {
     pub fn new(input: I) -> Self {
-        Self { input, state: Default::default(), depth: Cell::new(0), repeated: Cell::new(false) }
+        Self { input, state: Default::default(), depth: Cell::new(0), repeated: Cell::new(false), last: Cell::new((0, 0)) }
     }
 
     /// Whether to hide the key from everything else.
@@ -175,7 +182,13 @@ impl<I: Input> Engine<I> {
             // With Num Lock, Shift changes the code of a key of the numeric pad between its press and its release.
             let key = numpad_digit(press.code).unwrap_or(vk);
             let physical = &mut self.state.borrow_mut().physical;
-            self.repeated.set(press.down && physical.contains(&key));
+            // One released where the hook does not see it, like the lock screen, still looks held: it does not repeat.
+            let now = self.input.now();
+            let (last, at) = self.last.get();
+            self.repeated.set(press.down && physical.contains(&key) && last == key && now.saturating_sub(at) < REPEAT_MS);
+            if press.down {
+                self.last.set((key, now));
+            }
             set(physical, key, press.down);
         }
         self.depth.update(|d| d + 1);
