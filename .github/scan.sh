@@ -11,7 +11,7 @@ for pair in "${pairs[@]}"; do
   for _ in $(seq 30); do
     # The free key allows four requests a minute.
     sleep 30
-    report=$(curl -sSf -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/analyses/$id")
+    report=$(curl -sSf --retry 5 --retry-delay 20 --retry-all-errors -H "x-apikey: $VT_API_KEY" "https://www.virustotal.com/api/v3/analyses/$id")
     status=$(jq -r .data.attributes.status <<< "$report")
     [ "$status" = completed ] && break
   done
