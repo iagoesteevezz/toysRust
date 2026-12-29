@@ -303,7 +303,7 @@ impl Panel {
                 assets::icon(ui, catalog::entry(i).icon, 20., 30. + dx, cy);
                 let locked = self.data.policies[i].is_some();
                 let name = catalog::name(i);
-                let used = ui.say(name, BODY, 52. + dx, cy, w - 160., ui.th.ink);
+                let used = ui.say_whole(name, 52. + dx, cy, w - if locked { 160. } else { 128. }, ui.th.ink);
                 if locked {
                     ui.icon('\u{E72E}', 14., 64. + dx + used, cy, ui.th.ink2);
                 }

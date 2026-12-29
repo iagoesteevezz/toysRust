@@ -12,7 +12,7 @@ mod host;
 mod jump_preview;
 mod light_switch;
 mod mascot;
-mod model;
+pub(crate) mod model;
 mod module;
 mod mwb;
 mod oobe;

@@ -69,7 +69,7 @@ impl HostsWindow {
         (self.entries, self.other) = hosts::read(&String::from_utf8_lossy(&self.known));
         self.check();
         // What was on screen may not be there any more.
-        (self.draft, self.deleting) = (None, None);
+        (self.draft, self.deleting, self.additional) = (None, None, None);
     }
 
     fn check(&mut self) {

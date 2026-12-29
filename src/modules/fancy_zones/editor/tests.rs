@@ -81,6 +81,22 @@ fn looking_writes_nothing_and_cuts_no_text() {
 }
 
 #[test]
+#[ignore = "changes the language of the other tests: run it alone"]
+fn no_text_is_cut_in_every_language() {
+    let root = temp("languages");
+    for tag in ["en", "es", "fr", "de", "it", "pt", "ja", "zh"] {
+        crate::lang::set(crate::lang::of_tag(tag));
+        let mut view = editor(&root);
+        for size in [SIZE, MIN_SIZE] {
+            let ui = start(&mut view, size);
+            assert!(ui.cut.is_empty(), "{tag} {size:?}: {:?}", ui.cut);
+        }
+    }
+    crate::lang::set(crate::lang::Lang::En);
+    done(root);
+}
+
+#[test]
 fn templates_are_applied_changed_and_made_default() {
     let root = temp("templates");
     let mut view = editor(&root);

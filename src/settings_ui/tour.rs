@@ -254,15 +254,18 @@ impl Settings {
                     ui.say(note, CAPTION, x, foot.cy(), room, ui.th.ink3);
                 }
             } else {
-                for n in 0..STEPS {
+                let leave = tr("Skip", "Omitir");
+                let lw = ui.button_width(leave, None);
+                // Long words take the place of the dots.
+                let dots = last || STEPS as f32 * 14. + 6. + lw <= foot.w - nw - 8. - ow - 4.;
+                for n in 0..if dots { STEPS } else { 0 } {
                     let long = ui.anim(id_of(owner, ("dot", n)), (n == t.step) as u8 as f32, 200.);
                     let before: f32 = (0..n).map(|m| 14. + if m == t.step { 12. } else { 0. }).sum();
                     ui.fill(rect(x + before, foot.cy() - 3., 6. + 12. * long, 6.), 3., if n <= t.step { ui.th.accent } else { ui.th.ink3 });
                 }
                 if !last {
-                    let leave = tr("Skip", "Omitir");
-                    let lw = ui.button_width(leave, None);
-                    if ui.button(id_of(owner, "skip"), rect(x + 6. * 14. + 6., foot.y, lw, ROW), leave, None, Button::Subtle, true) {
+                    let at = if dots { STEPS as f32 * 14. + 6. } else { 0. };
+                    if ui.button(id_of(owner, "skip"), rect(x + at, foot.y, lw, ROW), leave, None, Button::Subtle, true) {
                         to = STEPS;
                     }
                 }

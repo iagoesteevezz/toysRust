@@ -708,6 +708,15 @@ impl Ui {
         self.put(&l, x, cy - l.h / 2., c);
         l.w
     }
+    /// One line, or a few of small print around `cy` if it does not fit. Returns its width.
+    pub fn say_whole(&mut self, s: &str, x: f32, cy: f32, max_w: f32, c: Argb) -> f32 {
+        if self.measure(s, BODY) <= max_w {
+            return self.say(s, BODY, x, cy, max_w, c);
+        }
+        let h = self.paragraph_height(s, CAPTION, max_w);
+        self.paragraph(s, CAPTION, x, cy - h / 2., max_w, c);
+        max_w
+    }
     /// Several lines from `y` down. Returns their height.
     pub fn paragraph(&mut self, s: &str, st: Style, x: f32, y: f32, w: f32, c: Argb) -> f32 {
         let l = self.text.layout(s, st.wrap(Wrap::Words), w);
