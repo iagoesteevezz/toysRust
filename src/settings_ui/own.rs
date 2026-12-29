@@ -104,7 +104,7 @@ impl Data {
     }
 
     pub(super) fn save_own(&mut self, key: &str, v: Value) {
-        let r = Store::update(&prefs::path(&self.store.root), |d| d[key] = v);
+        let r = prefs::update(&self.store.root, |d| d[key] = v);
         self.done(r);
         prefs::apply(&self.own);
     }
@@ -134,7 +134,7 @@ impl Settings {
         recent.insert(0, json!(word));
         // One more, as the current one is not offered.
         recent.truncate(RECENT + 1);
-        let r = Store::update(&prefs::path(&self.data.store.root), |d| (d["last_page"], d["recent_pages"]) = (json!(word), Value::Array(recent)));
+        let r = prefs::update(&self.data.store.root, |d| (d["last_page"], d["recent_pages"]) = (json!(word), Value::Array(recent)));
         self.data.done(r);
     }
 

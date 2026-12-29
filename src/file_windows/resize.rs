@@ -1,7 +1,7 @@
 //! Image Resizer's window: pick a size, resize in worker threads, tell what failed.
 use super::*;
 use crate::resize::{self, Fit, Settings, Size, Unit};
-use crate::settings::Store;
+use crate::{settings::Store, settings_ui::model::set};
 use serde_json::json;
 use std::sync::{Arc, atomic::{AtomicBool, Ordering::Relaxed}};
 use std::thread::JoinHandle;
@@ -40,16 +40,15 @@ fn save(root: &Path, s: &Settings) -> std::io::Result<()> {
         if v.as_object().is_some_and(|o| o.is_empty()) {
             *v = json!({"properties": {}, "name": "Image Resizer", "version": "1"});
         }
-        let p = &mut v["properties"];
+        let new = (*v)["properties"]["imageresizer_customSize"].is_null();
         for (key, value) in [("selectedSizeIndex", json!(s.selected)), ("shrinkOnly", json!(s.shrink_only)), ("ignoreOrientation", json!(s.ignore_orientation)), ("removeMetadata", json!(s.remove_metadata)), ("replace", json!(s.replace))] {
-            p[format!("imageresizer_{key}")]["value"] = value;
+            set(v, &format!("imageresizer_{key}"), value, true);
         }
-        let custom = &mut p["imageresizer_customSize"]["value"];
-        if custom.is_null() {
-            *custom = json!({"Id": 4, "name": "custom"});
+        if new {
+            set(v, "imageresizer_customSize", json!({"Id": 4, "name": "custom"}), true);
         }
         let c = &s.custom;
-        (custom["fit"], custom["width"], custom["height"], custom["unit"]) = (json!(c.fit as u8), json!(c.width), json!(c.height), json!(c.unit as u8));
+        set(v, "imageresizer_customSize", json!({"fit": c.fit as u8, "width": c.width, "height": c.height, "unit": c.unit as u8}), true);
     })
 }
 
@@ -200,7 +199,7 @@ impl View for Resizer {
                 self.start();
             }
             if ui.button(id_of(24, "settings"), rect(16., h - 44., 120., 32.), tr("Settings", "Ajustes"), Some('\u{E713}'), Kind::Subtle, true) {
-                crate::settings_ui::open(&self.root, self.private, HWND::default());
+                crate::settings_ui::open_page(&self.root, self.private, HWND::default(), "Image Resizer");
             }
         }
     }
@@ -245,6 +244,12 @@ mod tests {
         save(&root, &s).unwrap();
         s.custom.id = 4;
         assert_eq!(Settings::load(&root), s);
+        // Values that are not wrapped are read, and written, just as well.
+        let path = root.join("Image Resizer").join("settings.json");
+        Store::write(&path, &json!({"properties": {"imageresizer_replace": false, "imageresizer_customSize": 1}})).unwrap();
+        save(&root, &s).unwrap();
+        assert_eq!(Store::read(&path).unwrap()["properties"]["imageresizer_replace"], true);
+        assert_eq!(Settings::load(&root).custom.width, 77.);
         std::fs::remove_dir_all(root).unwrap();
     }
 }

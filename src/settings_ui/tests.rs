@@ -719,6 +719,9 @@ fn the_navigation_search_and_dashboard_lead_to_the_pages() {
     // The box finds utilities and settings by their texts.
     let (modules, settings) = search::find(res("AlwaysOnTop_Sound.Header"));
     assert!(modules.is_empty() && settings.iter().any(|h| h.page == of_module("AlwaysOnTop")));
+    for query in ["material", "update", "quick access", "tour", "backup"] {
+        assert!(search::find(query).1.iter().any(|h| h.page == Page::General), "{query}");
+    }
     let (modules, _) = search::find("fancyzones");
     assert_eq!(modules[0].page, of_module("FancyZones"));
     view.search.query = "fancyzones".into();
@@ -1019,6 +1022,67 @@ fn the_tour_goes_through_the_window_and_can_be_left() {
         click(&mut ui, &mut view, "Tour: Take the tour");
         ui.pass(&mut view);
         assert!(view.tour.is_some() && ui.any_popup() && view.page == Page::Home);
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+/// Both on top of one another, in the same layer.
+fn overlap(ui: &Ui) -> Option<(String, String)> {
+    let of = |n: &&Node| matches!(n.role, Role::Button | Role::Link | Role::Toggle(_) | Role::Edit(_) | Role::Combo { .. });
+    let all: Vec<_> = ui.nodes.iter().filter(of).collect();
+    let hit = |a: Rect, b: Rect| a.x + 1. < b.right() && b.x + 1. < a.right() && a.y + 1. < b.bottom() && b.y + 1. < a.bottom();
+    all.iter().enumerate().find_map(|(i, a)| all[i + 1..].iter().find(|b| a.layer == b.layer && hit(a.rect, b.rect)).map(|b| (a.name.clone(), b.name.clone())))
+}
+
+/// `cargo test in_every_language -- --ignored`
+#[test]
+#[ignore = "changes the language and the size of the text of the other tests: run it alone"]
+fn narrow_windows_in_every_language() {
+    let root = temp("languages");
+    let mut bad = vec![];
+    for tag in ["en", "es", "fr", "de", "it", "pt", "ja", "zh"] {
+        crate::lang::set(crate::lang::of_tag(tag));
+        for text in [0, 150] {
+            crate::prefs::apply(&json!({ "text_size": text }));
+            let mut view = Settings::new(Data::new(root.clone(), true), HWND::default());
+            view.page = Page::General;
+            for w in [480., 800., 1200.] {
+                let ui = start(&mut view, (w, 6000.));
+                bad.extend(overlap(&ui).map(|o| format!("{tag} {text} general {w}: {o:?}")));
+            }
+            view.start_tour();
+            let mut ui = start(&mut view, (480., 480.));
+            for step in 0..6 {
+                ui.pass(&mut view);
+                ui.pass(&mut view);
+                bad.extend(overlap(&ui).map(|o| format!("{tag} {text} tour {step}: {o:?}")));
+                ui.key(&mut view, 0x0D, Mods::default());
+            }
+            let mut view = panel::Panel::new(Data::new(root.clone(), true), HWND::default());
+            let size = panel::size(&view.data, false);
+            let mut ui = start(&mut view, size);
+            click(&mut ui, &mut view, res("MoreLabel.Text"));
+            if text == 0 {
+                bad.extend(ui.cut.iter().map(|c| format!("{tag} panel: {c}")));
+            }
+        }
+    }
+    crate::lang::set(crate::lang::Lang::En);
+    crate::prefs::apply(&Value::Null);
+    fs::remove_dir_all(root).unwrap();
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn a_damaged_file_of_options_is_set_aside() {
+    let root = temp("damaged");
+    let path = crate::prefs::path(&root);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    for text in ["{\"half", "[]"] {
+        fs::write(&path, text).unwrap();
+        crate::prefs::update(&root, |d| d["last_page"] = json!("Home")).unwrap();
+        assert_eq!(Store::read(&path).unwrap(), json!({"last_page": "Home"}));
+        assert_eq!(fs::read_to_string(path.with_extension("json.bad")).unwrap(), text);
     }
     fs::remove_dir_all(root).unwrap();
 }

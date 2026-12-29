@@ -409,12 +409,16 @@ impl Settings {
         // The second line is the link to Windows' own page of colors.
         // Wider than usual with a larger text.
         let control = ui.dropdown_width(&Self::theme_names()).max(240.);
-        let at = cards::card(ui, c, &Card { art: Art::Glyph('\u{E790}'), desc: " ", control, ..Card::new(res("ColorModeHeader.Header")) });
+        let link = res("Windows_Color_Settings.Content");
+        // A link that does not fit beside the list sends it below, as asking for all the width does.
+        let room = if ui.measure(link, BODY) > c.w - 58. - 24. - control - 16. { c.w } else { control };
+        let mut at = cards::card(ui, c, &Card { art: Art::Glyph('\u{E790}'), desc: " ", control: room, ..Card::new(res("ColorModeHeader.Header")) });
+        at.w = at.w.min(control);
         self.theme_box(ui, id_of(2, "theme"), at);
         ui.label = Default::default();
-        let link = res("Windows_Color_Settings.Content");
-        // On the second line, however tall the card is.
-        cards::web_link(ui, c.x + 58., y + (c.y - 2. - y) / 2. + 10., link, "ms-settings:colors");
+        // On the second line, however tall the card is. In a narrow window the list goes under it.
+        let below = if at.x <= c.x + 58. { ROW + 8. } else { 0. };
+        cards::web_link(ui, c.x + 58., y + (c.y - 2. - below - y) / 2. + 10., link, "ms-settings:colors");
     }
 
     fn backup(&mut self, ui: &mut Ui, c: &mut Col) {

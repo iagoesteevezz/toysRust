@@ -299,10 +299,21 @@ impl View for Renamer {
         self.list(ui, rect(SIDE, window::CAPTION, w - SIDE - 8., h - window::CAPTION - 56.));
         let count = self.items.iter().filter(|i| i.should_rename(self.flags)).count();
         let ready = count > 0 && self.planned == self.generation;
-        let status = format!("{}: {}   ·   {}: {count}", tr("Items", "Elementos"), self.items.len(), tr("To rename", "Por renombrar"));
-        ui.say(&status, CAPTION, SIDE + 4., h - 28., w - SIDE - 340., ui.th.ink2);
-        let close = ui.button(id_of(14, "apply-close"), rect(w - 168., h - 44., 160., 32.), tr("Apply and close", "Aplicar y cerrar"), None, Kind::Standard, ready);
-        let stay = ui.button(id_of(14, "apply"), rect(w - 296., h - 44., 120., 32.), tr("Apply", "Aplicar"), Some('\u{E73E}'), Kind::Accent, ready);
+        let (apply_close, apply) = (tr("Apply and close", "Aplicar y cerrar"), tr("Apply", "Aplicar"));
+        let close_w = ui.button_width(apply_close, None).max(160.);
+        let stay_w = ui.button_width(apply, Some('\u{E73E}')).max(120.);
+        let stay_x = w - 8. - close_w - 8. - stay_w;
+        let (all, some) = (format!("{}: {}", tr("Items", "Elementos"), self.items.len()), format!("{}: {count}", tr("To rename", "Por renombrar")));
+        let (x, room) = (SIDE + 4., stay_x - SIDE - 20.);
+        let status = format!("{all}   ·   {some}");
+        if ui.measure(&status, CAPTION) <= room {
+            ui.say(&status, CAPTION, x, h - 28., room, ui.th.ink2);
+        } else {
+            ui.say(&all, CAPTION, x, h - 36., room, ui.th.ink2);
+            ui.say(&some, CAPTION, x, h - 20., room, ui.th.ink2);
+        }
+        let close = ui.button(id_of(14, "apply-close"), rect(w - 8. - close_w, h - 44., close_w, 32.), apply_close, None, Kind::Standard, ready);
+        let stay = ui.button(id_of(14, "apply"), rect(stay_x, h - 44., stay_w, 32.), apply, Some('\u{E73E}'), Kind::Accent, ready);
         if close || stay {
             self.save();
             let rules = self.rules();

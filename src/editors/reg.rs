@@ -238,8 +238,17 @@ pub fn decode(bytes: &[u8]) -> String {
         [0xFF, 0xFE, rest @ ..] => wide(rest, u16::from_le_bytes),
         [0xFE, 0xFF, rest @ ..] => wide(rest, u16::from_be_bytes),
         [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
-        _ => String::from_utf8_lossy(bytes).into_owned(),
+        _ => std::str::from_utf8(bytes).map_or_else(|_| ansi(bytes), str::to_string),
     }
+}
+
+/// Files of REGEDIT4 are in the code page of Windows.
+fn ansi(bytes: &[u8]) -> String {
+    use windows::Win32::Globalization::{CP_ACP, MULTI_BYTE_TO_WIDE_CHAR_FLAGS, MultiByteToWideChar};
+    let read = |out: Option<&mut [u16]>| unsafe { MultiByteToWideChar(CP_ACP, MULTI_BYTE_TO_WIDE_CHAR_FLAGS(0), bytes, out) }.max(0) as usize;
+    let mut wide = vec![0; read(None)];
+    let n = read(Some(&mut wide));
+    String::from_utf16_lossy(&wide[..n])
 }
 
 /// As the Registry Editor writes them: UTF-16 with its mark and Windows line ends.
@@ -314,5 +323,8 @@ mod tests {
         assert_eq!(decode(&saved), text);
         assert_eq!(decode(text.as_bytes()), text);
         assert_eq!(decode(&[&[0xEF, 0xBB, 0xBF], text.as_bytes()].concat()), text);
+        // One byte for each letter, whatever the code page says that 0xF1 is (ñ in the western one).
+        let old = decode(b"REGEDIT4\r\n[HKCU\\\xF1]");
+        assert!(old.starts_with("REGEDIT4\r\n[HKCU\\") && old.ends_with(']') && !old.contains('\u{FFFD}'), "{old}");
     }
 }

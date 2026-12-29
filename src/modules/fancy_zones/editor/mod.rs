@@ -368,7 +368,7 @@ impl Editor {
             None => !matches!(data.kind, Kind::Blank | Kind::Focus),
         };
         let line = |ui: &mut Ui, y: f32, label: &str, room: f32| {
-            ui.say(label, BODY, x, y + ROW / 2., w - room - 8., ui.th.ink);
+            ui.say_whole(label, x, y + ROW / 2., w - room - 8., ui.th.ink);
             ui.label = (label.into(), String::new());
         };
         let mut number = |ui: &mut Ui, name: &str, label: &str, value: i32, span: (f64, f64), enabled: bool| {

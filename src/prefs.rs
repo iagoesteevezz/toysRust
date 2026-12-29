@@ -50,6 +50,19 @@ pub fn path(root: &Path) -> PathBuf {
     root.join("ToysRust").join("settings.json")
 }
 
+/// Changes the file. One that is damaged is set aside: these options can be chosen again, and it would keep any from being saved.
+pub fn update(root: &Path, f: impl FnOnce(&mut Value)) -> std::io::Result<()> {
+    let path = path(root);
+    let damaged = match Store::read(&path) {
+        Ok(v) => !v.is_null() && !v.is_object(),
+        Err(e) => e.kind() == std::io::ErrorKind::Other,
+    };
+    if damaged {
+        std::fs::rename(&path, path.with_extension("json.bad"))?;
+    }
+    Store::update(&path, f)
+}
+
 /// Reads the file and makes it count. One that is being written keeps what was there.
 pub fn load(root: &Path) {
     let _ = ROOT.set(root.to_path_buf());

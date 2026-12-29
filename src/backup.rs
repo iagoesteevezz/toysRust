@@ -95,7 +95,8 @@ pub fn back_up(root: &Path, dir: &Path, now: i64, computer: &str) -> Result<Done
     if files.is_empty() {
         return Ok(Done::Missing);
     }
-    let last = latest(dir)?.unwrap_or_default();
+    // One that cannot be read must not keep a good one from being made.
+    let last = latest(dir).ok().flatten().unwrap_or_default();
     let (mut updated, mut unchanged) = (vec![], vec![]);
     for (name, text) in &files {
         let same = last.get(name).is_some_and(|old| export(name, old).is_ok_and(|old| old == *text));
@@ -115,7 +116,10 @@ pub fn back_up(root: &Path, dir: &Path, now: i64, computer: &str) -> Result<Done
     if old.len() > 10 {
         old.iter().filter(|(t, _)| *t < filetime(now - 60 * 86400)).for_each(|(_, p)| drop(fs::remove_file(p)));
     }
-    fs::write(dir.join(format!("settings_{}.ptb", filetime(now))), data).map_err(|e| e.to_string())?;
+    // Under another name until it is whole.
+    let path = dir.join(format!("settings_{}.ptb", filetime(now)));
+    let part = path.with_extension("part");
+    fs::write(&part, data).and_then(|_| fs::rename(&part, &path)).map_err(|e| e.to_string())?;
     Ok(Done::Yes)
 }
 
@@ -158,7 +162,9 @@ pub fn restore(root: &Path, dir: &Path) -> Result<Done, String> {
         let wanted = export(&name, &text)?;
         let path = root.join(&name);
         let value: Value = serde_json::from_str(&wanted).map_err(|e| e.to_string())?;
-        let value = match Store::read(&path).map_err(|e| format!("{name}: {e}"))? {
+        // A damaged file is what a backup is for.
+        let old = Store::read(&path).or_else(|e| if e.kind() == std::io::ErrorKind::Other { Ok(Value::Null) } else { Err(format!("{name}: {e}")) })?;
+        let value = match old {
             Value::Null => value,
             old if export(&name, &old.to_string())? == wanted => continue,
             _ if OVERWRITE.contains(&name.as_str()) => value,
@@ -283,6 +289,14 @@ mod tests {
         assert_eq!(Store::read(&root.join("settings.json")).unwrap(), json!({"a": 1, "b": [3, 1, 2], "new": true}));
         assert_eq!(Store::read(&root.join("Keyboard Manager\\default.json")).unwrap(), json!({"keys": [1]}));
         assert!(back_up(&root, &root.join("inside"), 0, "PC").is_err());
+        // Damaged settings are replaced, and a damaged backup does not prevent the next one.
+        fs::write(root.join("settings.json"), "{\"half").unwrap();
+        assert_eq!(restore(&root, &dir), Ok(Done::Yes));
+        assert_eq!(Store::read(&root.join("settings.json")).unwrap(), json!({"a": 1, "b": [1, 2]}));
+        fs::write(dir.join(format!("settings_{}.ptb", filetime(1_700_000_200))), "half").unwrap();
+        assert!(restore(&root, &dir).is_err());
+        assert_eq!(back_up(&root, &dir, 1_700_000_300, "PC"), Ok(Done::Yes));
+        assert!(latest(&dir).unwrap().is_some());
         fs::remove_dir_all(root).unwrap();
         fs::remove_dir_all(dir).unwrap();
     }
