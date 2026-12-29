@@ -48,7 +48,7 @@ Picks the color under the pointer and copies it in the format you choose.
 Snaps windows into zones of a layout.
 
 - Shortcut: hold `Shift` while dragging a window. Editor: `Win+Shift+` the key below `Esc`.
-- Options: zone appearance, window switching within a zone, moving with `Win` and arrows, excluded apps.
+- Options: zone appearance, window switching within a zone, moving with `Win` and arrows, sending the window to a zone by its number (`Win+Alt+1`…, off at first), excluded apps.
 
 ## Mouse utilities
 
