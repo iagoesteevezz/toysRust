@@ -1288,5 +1288,9 @@
   "In its settings you choose the thickness and color of the border, how dark the rest of the screen gets and which apps are left out." : "Nelle impostazioni scegli spessore e colore del bordo, quanto si scurisce il resto dello schermo e quali app escludere.",
   "Shows the shortcuts you press in large letters, so everybody can follow a presentation, a class or a recording." : "Mostra a grandi lettere le scorciatoie che premi, così tutti possono seguire una presentazione, una lezione o una registrazione.",
   "to start showing your shortcuts, or stop." : "per iniziare a mostrare le scorciatoie o smettere.",
-  "What you type is not shown, only shortcuts and keys such as Enter or F5. There is an option to show the letters too: then passwords are seen as well." : "Ciò che digiti non viene mostrato, solo scorciatoie e tasti come Invio o F5. C’è un’opzione per mostrare anche le lettere: in tal caso si vedono anche le password."
+  "What you type is not shown, only shortcuts and keys such as Enter or F5. There is an option to show the letters too: then passwords are seen as well." : "Ciò che digiti non viene mostrato, solo scorciatoie e tasti come Invio o F5. C’è un’opzione per mostrare anche le lettere: in tal caso si vedono anche le password.",
+  "Star ToysRust on GitHub" : "Dai una stella a ToysRust su GitHub",
+  "ToysRust is free and open source. A star helps more people find it." : "ToysRust è gratuito e open source. Una stella aiuta più persone a scoprirlo.",
+  "Give a star" : "Dai una stella",
+  "Don't show again" : "Non mostrare più"
 }

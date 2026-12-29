@@ -1023,6 +1023,59 @@ fn the_tour_goes_through_the_window_and_can_be_left() {
     fs::remove_dir_all(root).unwrap();
 }
 
+#[test]
+fn the_card_that_asks_for_a_star_fits_and_goes_for_good() {
+    let root = temp("star");
+    let ask = "Star ToysRust on GitHub";
+    let shown = |ui: &Ui| ui.nodes.iter().any(|n| n.name.starts_with(ask));
+    for (size, text) in [((1200., 800.), 0), ((480., 480.), 0), ((480., 480.), 150)] {
+        Store::write(&crate::prefs::path(&root), &json!({"ask_star": 5, "text_size": text})).unwrap();
+        let open = || Settings::new(Data::new(root.clone(), true), HWND::default());
+        let mut view = open();
+        crate::prefs::apply(&view.data.own);
+        view.remind_star(10);
+        let mut ui = start(&mut view, size);
+        assert!(shown(&ui) && ui.cut.is_empty(), "{size:?}: {:?}", ui.cut);
+        let card = ui.nodes.iter().find(|n| n.name.starts_with(ask)).unwrap().rect;
+        assert!(card.y >= window::CAPTION && card.x >= 0. && card.bottom() <= size.1, "{size:?}: {card:?}");
+        // What is under it cannot be clicked.
+        assert_eq!(ui.node_at((card.x + 2., card.y + 2.)).unwrap().role, Role::Alert);
+        // Closed, it comes back in a month.
+        click(&mut ui, &mut view, "Close");
+        assert!(!shown(&ui));
+        let mut view = open();
+        view.remind_star(20);
+        assert!(!view.star);
+        view.remind_star(10 + 30 * 24 * 60 * 60);
+        assert!(view.star);
+        let mut ui = start(&mut view, size);
+        click(&mut ui, &mut view, "Don't show again");
+        assert!(!shown(&ui));
+        let mut view = open();
+        view.remind_star(i64::MAX);
+        assert!(!view.star);
+    }
+    // The other tests expect the defaults.
+    crate::prefs::apply(&Value::Null);
+    fs::remove_dir_all(root).unwrap();
+}
+
+/// `cargo test capture_star -- --ignored`
+#[test]
+#[ignore = "needs a desktop: opens windows off screen"]
+fn capture_star() {
+    let root = temp("capture-star");
+    for (name, size) in [("star", (1200., 800.)), ("star-light", (1200., 800.)), ("star-narrow", (480., 600.))] {
+        let root = root.clone();
+        capture::shot(name, size, false, move || {
+            let mut view = Settings::new(Data::new(root, true), HWND::default());
+            view.star = true;
+            Box::new(view)
+        });
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
 /// Films the tour off screen (see `capture::film`), `TOYSRUST_SIZE=600x700` in another size.
 #[test]
 #[ignore = "needs a desktop"]
