@@ -1296,5 +1296,10 @@
   "Name of the folder: $PARENT_FOLDER_NAME." : "Nom du dossier : $PARENT_FOLDER_NAME.",
   "Brightness up" : "Augmenter la luminosité",
   "Brightness down" : "Réduire la luminosité",
-  "By the step above, on the monitors of the mouse wheel, or on all of them if it is off" : "Selon le pas ci-dessus, sur les écrans de la molette de la souris, ou sur tous si elle est désactivée"
+  "By the step above, on the monitors of the mouse wheel, or on all of them if it is off" : "Selon le pas ci-dessus, sur les écrans de la molette de la souris, ou sur tous si elle est désactivée",
+  "Move the window to a zone by its number" : "Déplacer la fenêtre vers une zone par son numéro",
+  "The number that each zone shows; 0 is the tenth. Windows no longer uses these keys for the taskbar" : "Le numéro affiché par chaque zone ; 0 est la dixième. Windows n'utilise plus ces touches pour la barre des tâches",
+  "Win + Alt + number" : "Win + Alt + numéro",
+  "Win + Shift + number" : "Win + Shift + numéro",
+  "Win + Ctrl + number" : "Win + Ctrl + numéro"
 }
