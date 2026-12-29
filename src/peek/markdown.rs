@@ -39,7 +39,10 @@ fn units(s: &str) -> usize {
     s.encode_utf16().count()
 }
 
-fn inline_into(s: &str, out: &mut Rich, style: &Span) {
+/// Styles inside styles. Each level takes stack; nobody writes this many.
+const DEEPEST: usize = 32;
+
+fn inline_into(s: &str, out: &mut Rich, style: &Span, depth: usize) {
     let mut plain = String::new();
     let mut i = 0;
     let push = |out: &mut Rich, text: &str, style: &Span| {
@@ -129,7 +132,7 @@ fn inline_into(s: &str, out: &mut Rich, style: &Span) {
         match found {
             Some((body, span, len, nested)) => {
                 push(out, &std::mem::take(&mut plain), style);
-                if nested { inline_into(&body, out, &span) } else { push(out, &body, &span) }
+                if nested && depth < DEEPEST { inline_into(&body, out, &span, depth + 1) } else { push(out, &body, &span) }
                 i += len;
             }
             None => {
@@ -143,7 +146,7 @@ fn inline_into(s: &str, out: &mut Rich, style: &Span) {
 
 pub fn inline(s: &str) -> Rich {
     let mut out = Rich::default();
-    inline_into(s, &mut out, &Span::default());
+    inline_into(s, &mut out, &Span::default(), 0);
     out
 }
 
@@ -197,7 +200,8 @@ pub fn parse(text: &str) -> Vec<Block> {
             let language = bare.trim_start_matches(&fence[..1]).trim().to_string();
             let mut code = vec![];
             while i < lines.len() && !lines[i].trim_start().starts_with(fence) {
-                code.push(lines[i][indent.min(lines[i].len() - lines[i].trim_start().len())..].to_string());
+                let cut = indent.min(lines[i].len() - lines[i].trim_start().len());
+                code.push(lines[i][lines[i].floor_char_boundary(cut)..].to_string());
                 i += 1;
             }
             i += 1;
@@ -244,7 +248,7 @@ pub fn parse(text: &str) -> Vec<Block> {
             } else {
                 held = if held.is_empty() { rest.into() } else { format!("{held} {rest}") };
             }
-        } else if indent >= 4 && held.is_empty() {
+        } else if line.starts_with("    ") && held.is_empty() {
             let mut code = vec![line[4..].to_string()];
             while i < lines.len() && lines[i].starts_with("    ") {
                 code.push(lines[i][4..].to_string());
@@ -293,6 +297,13 @@ mod tests {
             Block::Table(vec![vec![plain("a"), plain("b")], vec![plain("1"), plain("2")]]),
             Block::Heading(2, plain("Sub")),
         ]);
+    }
+
+    #[test]
+    fn odd_spaces_and_endless_nesting_do_no_harm() {
+        assert_eq!(parse("\u{3000}\u{3000}你好"), [Block::Paragraph(plain("你好"))]);
+        assert_eq!(parse(" ```\n\u{a0}x\n ```"), [Block::Code(String::new(), vec!["\u{a0}x".into()])]);
+        assert!(!inline(&("[".repeat(3000) + &"](x)".repeat(3000))).text.is_empty());
     }
 
     #[test]

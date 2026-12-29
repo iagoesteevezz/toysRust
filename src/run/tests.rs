@@ -29,7 +29,7 @@ impl Host for Fake {
     fn kind(&self, path: &str) -> Option<bool> {
         match path.trim_end_matches('\\') {
             r"C:\Users\me" | r"C:\Windows" => Some(true),
-            r"C:\Windows\notepad.exe" => Some(false),
+            r"C:\Windows\notepad.exe" | r"C:\My Apps\an app.exe" => Some(false),
             _ => None,
         }
     }

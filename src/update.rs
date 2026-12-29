@@ -146,9 +146,11 @@ fn download(asset: &Asset, dir: &Path) -> Result<(), String> {
     let mut bytes = windows::core::Array::new();
     CryptographicBuffer::CopyToByteArray(&buffer, &mut bytes).map_err(text)?;
     let folder = dir.join(FOLDER);
+    // Under another name until it is whole.
+    let part = folder.join("part");
     // Older downloads go first.
     let _ = fs::remove_dir_all(&folder);
-    fs::create_dir_all(&folder).and_then(|_| fs::write(folder.join(&asset.name), &*bytes)).map_err(|e| e.to_string())
+    fs::create_dir_all(&folder).and_then(|_| fs::write(&part, &*bytes)).and_then(|_| fs::rename(&part, folder.join(&asset.name))).map_err(|e| e.to_string())
 }
 
 /// PowerToys does not download on a connection that is paid by use.
