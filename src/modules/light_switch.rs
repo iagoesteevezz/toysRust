@@ -94,11 +94,14 @@ struct Windows {
     private: bool,
 }
 
-fn write_theme(theme: usize, light: bool) -> Result<()> {
-    let write = |name: PCWSTR, v: u32| unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, THEME_KEY, name, REG_DWORD.0, Some(&v as *const _ as *const _), 4) }.ok();
-    write(THEMES[theme], light as u32)?;
-    // The light taskbar cannot show the accent color.
-    if theme == schedule::SYSTEM && light { write(w!("ColorPrevalence"), 0) } else { Ok(()) }
+fn write(name: PCWSTR, on: bool) -> Result<()> {
+    unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, THEME_KEY, name, REG_DWORD.0, Some(&(on as u32) as *const _ as *const _), 4) }.ok()
+}
+
+/// The light taskbar cannot show the accent color. Given whether it is shown now and whether we took it away: what to write,
+/// if anything, and whether it is to be given back with the dark theme.
+fn accent(light: bool, shown: bool, taken: bool) -> (Option<bool>, bool) {
+    if light { (shown.then_some(false), shown || taken) } else { (taken.then_some(true), false) }
 }
 
 /// Tells every window. It takes a while, as each of them repaints before answering.
@@ -128,13 +131,32 @@ fn announce() {
     });
 }
 
+impl Windows {
+    fn accent(&self, light: bool) {
+        const SHOWN: PCWSTR = w!("ColorPrevalence");
+        const TAKEN: &str = "accent_on_taskbar";
+        let root = &self.store.root;
+        let taken = Store::read(&crate::prefs::path(root)).is_ok_and(|v| v[TAKEN] == true);
+        let (change, keep) = accent(light, win::light_theme(SHOWN) == Some(true), taken);
+        if keep != taken {
+            log_err("save the accent of the taskbar", crate::prefs::update(root, |d| d[TAKEN] = json!(keep)));
+        }
+        if let Some(on) = change {
+            log_err("change the accent of the taskbar", write(SHOWN, on));
+        }
+    }
+}
+
 impl World for Windows {
     fn themes(&self) -> [Option<bool>; 2] {
         THEMES.map(win::light_theme)
     }
     fn set_themes(&mut self, light: [Option<bool>; 2]) {
         for (theme, light) in light.iter().enumerate().filter_map(|(i, l)| Some((i, (*l)?))) {
-            log_err("change theme", write_theme(theme, light));
+            log_err("change theme", write(THEMES[theme], light));
+            if theme == schedule::SYSTEM {
+                self.accent(light);
+            }
         }
         announce();
     }
@@ -256,5 +278,20 @@ impl Module for LightSwitch {
 impl Drop for LightSwitch {
     fn drop(&mut self) {
         sys::kill_timer(self.cx.timer(0));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_accent_comes_back_with_the_dark_theme() {
+        assert_eq!(accent(true, true, false), (Some(false), true));
+        assert_eq!(accent(true, false, true), (None, true));
+        assert_eq!(accent(false, false, true), (Some(true), false));
+        // Nobody had it: it is left alone.
+        assert_eq!(accent(true, false, false), (None, false));
+        assert_eq!(accent(false, false, false), (None, false));
     }
 }

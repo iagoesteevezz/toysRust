@@ -85,6 +85,11 @@ impl Module for HideCursor {
             Event::RawMouse { buttons, .. } if self.state.mouse(sys::now(), at(), buttons != 0) => self.show(),
             Event::Win { event: EVENT_SYSTEM_FOREGROUND, hwnd, .. } if self.state.hidden() && win::out_of_reach(hwnd) => self.show(),
             Event::Timer(t) if t == self.cx.timer(T_IDLE) && !self.state.hidden() => match self.state.timer(sys::now(), at()) {
+                // Over an administrator's window we would not see the mouse move to show it again.
+                Ok(()) if win::out_of_reach(unsafe { GetForegroundWindow() }) => {
+                    self.state.show();
+                    sys::set_timer(t, 1000);
+                }
                 Ok(()) => self.hide(),
                 Err(ms) => sys::set_timer(t, ms as u32),
             },

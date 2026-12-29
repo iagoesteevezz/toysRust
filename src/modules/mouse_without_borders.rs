@@ -51,6 +51,11 @@ pub(crate) struct Pc {
     sequence: u32,
 }
 
+/// What we are told is the button that was meant; what is injected is the physical one.
+fn swapped(flags: u32) -> u32 {
+    flags & !0x1E | (flags & 0x6) << 2 | (flags & 0x18) >> 2
+}
+
 fn send(input: INPUT) {
     unsafe { SendInput(&[input], size_of::<INPUT>() as i32) };
 }
@@ -90,7 +95,10 @@ impl Desk for Pc {
     fn set_cursor(&mut self, (x, y): (i32, i32)) {
         let _ = unsafe { SetCursorPos(x, y) };
     }
-    fn mouse(&mut self, i: MouseInput) {
+    fn mouse(&mut self, mut i: MouseInput) {
+        if unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0 {
+            i.flags = swapped(i.flags);
+        }
         let mi = MOUSEINPUT { dx: i.x, dy: i.y, mouseData: i.data as u32, dwFlags: MOUSE_EVENT_FLAGS(i.flags), time: 0, dwExtraInfo: TAG };
         send(INPUT { r#type: INPUT_MOUSE, Anonymous: INPUT_0 { mi } });
     }
@@ -568,6 +576,11 @@ impl Drop for MouseWithoutBorders {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn swapped_buttons_are_the_other_ones_and_the_rest_the_same() {
+        assert_eq!([0x2, 0x4, 0x8, 0x10, 0x8001, 0x800, 0x20].map(swapped), [0x8, 0x10, 0x2, 0x4, 0x8001, 0x800, 0x20]);
+    }
 
     #[test]
     fn excluded_apps_match_with_or_without_extension() {
