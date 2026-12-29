@@ -89,12 +89,14 @@ impl Rules {
         }
     }
 
-    fn replacement(&self, index: u32, time: Option<&SYSTEMTIME>, metadata: Option<&Patterns>) -> Vec<u16> {
+    fn replacement(&self, index: u32, time: Option<&SYSTEMTIME>, metadata: Option<&Patterns>, parent: &[u16]) -> Vec<u16> {
         self.parts.iter().flat_map(|part| {
             let mut text = part.print(index);
             if let Part::Text(_) = part {
                 if let Some(t) = time.and_then(|t| names::expand_time(&text, t, None)) { text = t; }
                 if let Some(t) = metadata.and_then(|m| metadata::expand(&text, m)) { text = t; }
+                // Last, so that nothing in the name of the folder is taken for another of these.
+                text = names::expand_parent(&text, parent, self.regex.is_some());
             }
             text
         }).collect()
@@ -161,6 +163,7 @@ impl Item {
         let name = self.name.clone();
         let (stem, extension) = name.split_at(names::extension_at(&name));
         let source = match scope { Scope::Whole => &name, Scope::Name => stem, Scope::Extension => extension.get(1..).unwrap_or(&[]) };
+        let parent: Vec<u16> = self.path.parent().and_then(Path::file_name).map_or(vec![], |n| n.encode_wide().collect());
         let replaced = if rules.search.is_empty() || source.is_empty() { None } else {
             let mut unavailable = false;
             let result = rules.replace(&names::normalize(source), || {
@@ -168,7 +171,7 @@ impl Item {
                 unavailable = rules.needs_time && time.is_none();
                 let number = *index;
                 *index += 1;
-                rules.replacement(number, time.as_ref(), self.metadata(rules))
+                rules.replacement(number, time.as_ref(), self.metadata(rules), &parent)
             });
             let Ok(new) = result else { return };
             if unavailable { self.status = Status::Unavailable; return; }
@@ -386,6 +389,22 @@ mod tests {
         }
         assert_eq!(planned(0, "a", "?", &[("a.txt", false, 0)])[0].1, Status::InvalidChar);
         assert_eq!(planned(0, "a", &"b".repeat(256), &[("a", false, 0)])[0].1, Status::NameTooLong);
+    }
+
+    #[test]
+    fn the_folder_gives_its_name() {
+        let renamed = |flags, search: &str, replace: &str| {
+            let root = std::env::temp_dir().join("a $1 $YYYY");
+            let mut item = Item::new(root.join("b.txt"), false, 0);
+            let rules = Rules::new(flags, search, replace, Dialect::Std);
+            // It does not exist, so the volume is not asked how long names can be.
+            let mut volume = Volume { folder: root, max: Some(255) };
+            item.plan(&rules, &mut 0, &mut volume);
+            item.new_name.map(|n| String::from_utf16(&n).unwrap())
+        };
+        assert_eq!(renamed(0, "b", "$PARENT_FOLDER_NAME-b").as_deref(), Some("a $1 $YYYY-b.txt"));
+        assert_eq!(renamed(REGEX, "(b)", "$1 $PARENT_FOLDER_NAME").as_deref(), Some("b a $1 $YYYY.txt"));
+        assert_eq!(renamed(REGEX, "b", "$$PARENT_FOLDER_NAME").as_deref(), Some("$PARENT_FOLDER_NAME.txt"));
     }
 
     #[test]

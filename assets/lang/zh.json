@@ -1292,5 +1292,6 @@
   "Star ToysRust on GitHub" : "在 GitHub 上为 ToysRust 加星标",
   "ToysRust is free and open source. A star helps more people find it." : "ToysRust 免费且开源。一颗星标能帮助更多人发现它。",
   "Give a star" : "加星标",
-  "Don't show again" : "不再显示"
+  "Don't show again" : "不再显示",
+  "Name of the folder: $PARENT_FOLDER_NAME." : "文件夹名称：$PARENT_FOLDER_NAME"
 }

@@ -1292,5 +1292,6 @@
   "Star ToysRust on GitHub" : "Donner une étoile à ToysRust sur GitHub",
   "ToysRust is free and open source. A star helps more people find it." : "ToysRust est gratuit et open source. Une étoile aide plus de monde à le découvrir.",
   "Give a star" : "Donner une étoile",
-  "Don't show again" : "Ne plus afficher"
+  "Don't show again" : "Ne plus afficher",
+  "Name of the folder: $PARENT_FOLDER_NAME." : "Nom du dossier : $PARENT_FOLDER_NAME."
 }
