@@ -472,7 +472,7 @@ impl Settings {
             Kind::Keys(default) => {
                 let v = p.hotkey(f.key, *default);
                 let data = &self.data;
-                ui.hotkey(id, at, v, *default, enabled, &|h| data.clash(h, i, f.key)).map(model::hotkey)
+                ui.hotkey(id, at, v, crate::settings::below_esc(*default, *default), enabled, &|h| data.clash(h, i, f.key)).map(model::hotkey)
             }
             Kind::Action(shown) => {
                 let on = p.bool(shown, false);

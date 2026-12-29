@@ -47,7 +47,7 @@ Picks the color under the pointer and copies it in the format you choose.
 
 Snaps windows into zones of a layout.
 
-- Shortcut: hold `Shift` while dragging a window. Editor: ``Win+Shift+` ``.
+- Shortcut: hold `Shift` while dragging a window. Editor: `Win+Shift+` the key below `Esc`.
 - Options: zone appearance, window switching within a zone, moving with `Win` and arrows, excluded apps.
 
 ## Mouse utilities
@@ -86,14 +86,14 @@ Shows a small picture of all screens: click to move the pointer there. Shortcut:
 
 Switches between the windows of the same application (Alt Window Cycle).
 
-- Shortcut: ``Alt+` `` (with `Shift`, backwards).
+- Shortcut: `Alt+` the key below `Esc` (with `Shift`, backwards).
 - Options: the two shortcuts.
 
 ## Workspaces
 
 Saves a set of applications with their window positions and opens them again.
 
-- Shortcut: ``Win+Ctrl+` `` for the editor.
+- Shortcut: `Win+Ctrl+` the key below `Esc`, for the editor.
 - Options: capture, edit and launch workspaces, create desktop shortcuts.
 
 ## Grab And Move
