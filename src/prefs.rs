@@ -1,8 +1,8 @@
 //! The options PowerToys does not have, in `ToysRust\settings.json` inside its settings folder, so
 //! that none of its own files changes and its backup still takes them along.
-use crate::settings::Store;
+use crate::settings::{Argb, Store, parse_color};
 use serde_json::Value;
-use std::{path::{Path, PathBuf}, sync::{OnceLock, RwLock, atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed}}};
+use std::{path::{Path, PathBuf}, sync::{OnceLock, RwLock, atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering::Relaxed}}};
 
 /// Accent colors to choose instead of Windows': (word saved, on a light theme, on a dark one).
 pub const ACCENTS: [(&str, u32, u32); 7] = [
@@ -15,13 +15,18 @@ pub const ACCENTS: [(&str, u32, u32); 7] = [
     ("purple", 0x6B3FA0, 0xC4A7FF),
 ];
 
+/// The custom accent until one is picked.
+const CUSTOM_ACCENT: u32 = 0x0078D4;
+
 /// Text sizes to choose instead of Windows', in percent.
 pub const TEXT_SIZES: [usize; 4] = [100, 110, 125, 150];
 
 /// The percent chosen; 0 is Windows' own.
 static TEXT: AtomicUsize = AtomicUsize::new(0);
-/// Its place in `ACCENTS` plus one; 0 is Windows' own.
+/// Its place in `ACCENTS` plus one; 0 is Windows' own, and past the last one is the custom color.
 static ACCENT: AtomicUsize = AtomicUsize::new(0);
+static CUSTOM: AtomicU32 = AtomicU32::new(CUSTOM_ACCENT);
+static BLACK: AtomicBool = AtomicBool::new(false);
 static STILL: AtomicBool = AtomicBool::new(false);
 static COMPACT: AtomicBool = AtomicBool::new(false);
 static QUIET: AtomicBool = AtomicBool::new(false);
@@ -76,7 +81,10 @@ pub fn apply(v: &Value) {
     if let Ok(mut m) = MATERIAL.write() {
         *m = Some(crate::material::Choice::read(v));
     }
-    ACCENT.store(accent_of(v), Relaxed);
+    let (accent, custom, black) = look_of(v);
+    ACCENT.store(accent, Relaxed);
+    CUSTOM.store(custom, Relaxed);
+    BLACK.store(black, Relaxed);
     TEXT.store(text_size_of(v), Relaxed);
     STILL.store(!v["animations"].as_bool().unwrap_or(true), Relaxed);
     WIDE.store(flag(v, "wide_scrollbars", false), Relaxed);
@@ -86,7 +94,36 @@ pub fn apply(v: &Value) {
 }
 
 pub fn accent_of(v: &Value) -> usize {
+    if v["accent"] == "custom" {
+        return ACCENTS.len() + 1;
+    }
     ACCENTS.iter().position(|a| v["accent"].as_str() == Some(a.0)).map_or(0, |i| i + 1)
+}
+
+/// The custom accent color, as 0xRRGGBB.
+pub fn custom_of(v: &Value) -> u32 {
+    v["accent_color"].as_str().and_then(parse_color).map_or(CUSTOM_ACCENT, |c| (c.r as u32) << 16 | (c.g as u32) << 8 | c.b as u32)
+}
+
+/// What a theme takes from the file: a window made with another one is out of date.
+pub fn look_of(v: &Value) -> (usize, u32, bool) {
+    (accent_of(v), custom_of(v), flag(v, "black_dark", false))
+}
+
+pub fn look() -> (usize, u32, bool) {
+    (ACCENT.load(Relaxed), CUSTOM.load(Relaxed), BLACK.load(Relaxed))
+}
+
+/// A color as it is, or made lighter or darker until it reads well on the theme's background and takes text on it.
+pub fn readable(color: u32, dark: bool) -> u32 {
+    // The backgrounds of `Theme::plain`, and the contrast that keeps the text on the accent at 4.5 too.
+    let (back, to, least) = if dark { (0x202020, 0xFFFFFF, 6.) } else { (0xF3F3F3, 0, 4.5) };
+    let light = |c: Argb| c.luminance() + 0.05;
+    let c = (0..=20).map(|n| Argb::rgb(color).mix(Argb::rgb(to), n as f32 / 20.)).find(|c| {
+        let (a, b) = (light(*c), light(Argb::rgb(back)));
+        a.max(b) / a.min(b) >= least
+    });
+    c.map_or(to, |c| (c.r as u32) << 16 | (c.g as u32) << 8 | c.b as u32)
 }
 
 /// An option that is on or off; anything else in the file is its default.
@@ -107,8 +144,12 @@ pub fn text_size() -> Option<f32> {
 
 /// The chosen accent, if it is not Windows'.
 pub fn accent(dark: bool) -> Option<u32> {
-    let a = ACCENTS.get(ACCENT.load(Relaxed).checked_sub(1)?)?;
-    Some(if dark { a.2 } else { a.1 })
+    let n = ACCENT.load(Relaxed).checked_sub(1)?;
+    Some(match ACCENTS.get(n) {
+        Some(a) if dark => a.2,
+        Some(a) => a.1,
+        None => readable(CUSTOM.load(Relaxed), dark),
+    })
 }
 
 /// Animations are turned off for ToysRust, whatever Windows says.

@@ -171,6 +171,8 @@ pub struct Ui {
     pub material: Option<crate::material::Kind>,
     /// Which theme the view wants; the window loads it again when Windows changes its colors.
     pub mode: Mode,
+    /// `prefs::look` when the theme was made.
+    look: (usize, u32, bool),
     pub size: (f32, f32),
     pub scale: f32,
     /// Whether the user wants animations.
@@ -246,8 +248,9 @@ fn ease(x: f32) -> f32 {
 impl Ui {
     /// The view's own choice of theme.
     pub fn set_mode(&mut self, mode: Mode) {
-        if mode != self.mode {
-            (self.mode, self.th) = (mode, Theme::load(mode));
+        let look = crate::prefs::look();
+        if mode != self.mode || look != self.look {
+            (self.mode, self.look, self.th) = (mode, look, Theme::load(mode));
         }
     }
     pub fn new(th: Theme) -> windows::core::Result<Self> {
@@ -259,6 +262,7 @@ impl Ui {
             alt: false,
             material: None,
             mode: Mode::System,
+            look: crate::prefs::look(),
             size: (0., 0.),
             scale: 1.,
             motion: true,

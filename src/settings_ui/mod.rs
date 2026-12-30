@@ -269,8 +269,8 @@ pub struct Settings {
     search: search::Search,
     /// Module and field to scroll to when its page is shown.
     target: Option<(usize, &'static str)>,
-    /// The appearance and accent the theme in use was made for.
-    mode: (Mode, usize),
+    /// The appearance and look the theme in use was made for.
+    mode: (Mode, (usize, u32, bool)),
     /// What "restore defaults" replaced on the page in view.
     undo: Option<(usize, own::Undo)>,
     /// Expanders opened or closed by hand.
@@ -291,7 +291,7 @@ pub struct Settings {
 
 impl Settings {
     pub fn new(data: Data, host: HWND) -> Self {
-        let mode = (general::mode_of(&data.general), crate::prefs::accent_of(&data.own));
+        let mode = (general::mode_of(&data.general), crate::prefs::look_of(&data.own));
         Self { data, host, monitor: Default::default(), startup: None, host_page: Default::default(), page: Page::Home, groups: Default::default(), general_open: None, search: Default::default(), target: None, mode, undo: None, opened: Default::default(), dialog: None, picking: None, fonting: None, pending: None, mwb: Default::default(), tour: None, star: false }
     }
     fn flush(&mut self) {
@@ -334,7 +334,7 @@ impl Settings {
 
 impl View for Settings {
     fn view(&mut self, ui: &mut Ui) {
-        let mode = (general::mode_of(&self.data.general), crate::prefs::accent_of(&self.data.own));
+        let mode = (general::mode_of(&self.data.general), crate::prefs::look_of(&self.data.own));
         if mode != self.mode {
             (self.mode, ui.th) = (mode, Theme::load(mode.0));
             ui.motion = crate::comp::animations();
@@ -550,8 +550,8 @@ pub fn run(which: Window, root: PathBuf, private: bool, icon: HICON, host: HWND,
         Window::Settings | Window::Tour => {
             let mut view = Settings::new(data, host);
             view.startup = (!private).then(|| (autostart::enabled(), autostart::set as fn(bool) -> _));
-            let last = view.data.own["reopen_last_page"].as_bool().unwrap_or(false).then(|| view.data.own["last_page"].as_str()).flatten().map(str::to_string);
-            view.page = page.or(last).and_then(|p| Page::named(&p)).unwrap_or(view.page);
+            let first = general::opening(&view.data.own).map(str::to_string);
+            view.page = page.or(first).and_then(|p| Page::named(&p)).unwrap_or(view.page);
             if let Window::Tour = which {
                 view.start_tour();
             } else {

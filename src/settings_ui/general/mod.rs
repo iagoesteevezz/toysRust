@@ -116,9 +116,9 @@ impl Part {
     /// The settings of the page, for the search box.
     pub fn settings(self) -> Vec<&'static str> {
         match self {
-            Self::Start => vec![res("GeneralPage_RunAtStartUp.Header"), res("GeneralSettings_AlwaysRunAsAdminText.Header"), res("LanguageHeader.Header"), tr("Open on the last page", "Abrir por la última página")],
-            Self::Look => vec![res("ColorModeHeader.Header"), tr("Accent color", "Color de énfasis"), tr("Text size", "Tamaño del texto"), tr("Compact view", "Vista compacta"), tr("Wide scrollbars", "Barras de desplazamiento anchas"), tr("Animations", "Animaciones")],
-            Self::Glass => vec![tr("Window material", "Material de las ventanas"), tr("Flyouts and pop-ups material", "Material de los paneles emergentes"), tr("Solid when maximized", "Sólido al maximizar")],
+            Self::Start => vec![res("GeneralPage_RunAtStartUp.Header"), res("GeneralSettings_AlwaysRunAsAdminText.Header"), res("LanguageHeader.Header"), tr("Windows startup apps", "Aplicaciones de inicio de Windows"), tr("When this window opens", "Al abrir esta ventana")],
+            Self::Look => vec![res("ColorModeHeader.Header"), tr("Black background in the dark theme", "Fondo negro en el tema oscuro"), tr("Accent color", "Color de énfasis"), tr("Custom color", "Color personalizado"), tr("Text size", "Tamaño del texto"), tr("Compact view", "Vista compacta"), tr("Wide scrollbars", "Barras de desplazamiento anchas"), tr("Animations", "Animaciones")],
+            Self::Glass => vec![tr("Ready-made looks", "Estilos preparados"), tr("Window material", "Material de las ventanas"), tr("Flyouts and pop-ups material", "Material de los paneles emergentes"), tr("Solid when maximized", "Sólido al maximizar")],
             Self::Quick => vec![res("GeneralPage_EnableQuickAccess.Header"), res("GeneralPage_QuickAccessShortcut.Header"), tr("Quick access icons", "Iconos del acceso rápido")],
             Self::Notices => vec![tr("Notification sound", "Sonido de las notificaciones")],
             Self::Updates => vec![res("General_VersionAndUpdate.Header"), res("GeneralPage_AutoDownloadAndInstallUpdates.Header"), res("GeneralPage_ShowWhatsNewAfterUpdates.Content")],
@@ -166,6 +166,8 @@ pub(in crate::settings_ui) fn pick(owner: isize, folder: bool) -> Receiver<PathB
     });
     receive
 }
+
+pub(in crate::settings_ui) use start::opening;
 
 pub(in crate::settings_ui) fn now_seconds() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)

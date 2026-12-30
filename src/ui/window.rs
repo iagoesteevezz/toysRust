@@ -97,7 +97,7 @@ impl Window {
         if let Some(own) = self.ui.material {
             (choice.window, choice.flyout) = (own, own);
         }
-        let plain = self.ui.th.contrast || self.full.is_some() || material::system_plain();
+        let plain = self.ui.th.contrast || self.full.is_some() || material::system_plain() || self.ui.th.black && !self.flyout;
         let kind = choice.now(self.flyout, self.ui.maximized, plain);
         let layer = material::layer(kind, self.flyout, choice.glass);
         self.look = layer.unwrap_or(choice.glass);

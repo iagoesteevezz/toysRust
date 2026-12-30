@@ -2,21 +2,21 @@ use super::*;
 use crate::{lang::res, ui::hotkey::describe};
 use std::fs;
 
-fn temp(name: &str) -> PathBuf {
+pub(super) fn temp(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("toysrust-ui-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
 }
 
-fn start(view: &mut impl View, size: (f32, f32)) -> Ui {
+pub(super) fn start(view: &mut impl View, size: (f32, f32)) -> Ui {
     let mut ui = Ui::new(Theme::plain(true, Argb::rgb(0x4CC2FF))).unwrap();
     (ui.size, ui.motion, ui.now, ui.clipboard) = (size, false, 1000., Clipboard::Local(String::new()));
     ui.pass(view);
     ui
 }
 
-fn click(ui: &mut Ui, view: &mut impl View, name: &str) {
+pub(super) fn click(ui: &mut Ui, view: &mut impl View, name: &str) {
     let found = ui.nodes.iter().find(|n| n.name == name);
     let id = found.unwrap_or_else(|| panic!("{name}: {:?}", ui.nodes.iter().map(|n| &n.name).collect::<Vec<_>>())).id;
     ui.click(view, id);
@@ -24,7 +24,7 @@ fn click(ui: &mut Ui, view: &mut impl View, name: &str) {
 }
 
 /// Flips the switch called `name`; the navigation may have other things with that name.
-fn flip(ui: &mut Ui, view: &mut impl View, name: &str) {
+pub(super) fn flip(ui: &mut Ui, view: &mut impl View, name: &str) {
     let found = ui.nodes.iter().find(|n| n.name == name && matches!(n.role, Role::Toggle(_)));
     let id = found.unwrap_or_else(|| panic!("{name}: {:?}", ui.nodes.iter().map(|n| &n.name).collect::<Vec<_>>())).id;
     ui.click(view, id);
@@ -954,9 +954,10 @@ fn toysrust_options_go_to_their_own_file_and_recent_pages_are_offered() {
     let mut view = Settings::new(Data::new(root.clone(), true), HWND::default());
     view.page = Page::General(Part::Start);
     let mut ui = start(&mut view, (1000., 4000.));
-    flip(&mut ui, &mut view, "Open on the last page");
+    click(&mut ui, &mut view, "When this window opens");
+    click(&mut ui, &mut view, "The last page I visited");
     let own = || Store::read(&crate::prefs::path(&root)).unwrap();
-    assert_eq!(own(), json!({"reopen_last_page": true}));
+    assert_eq!(own(), json!({"reopen_last_page": true, "open_page": "Home"}));
     assert_eq!(fs::read_to_string(root.join("settings.json")).unwrap(), general);
     view.go(&mut ui, of_module("AlwaysOnTop"));
     view.go(&mut ui, Page::General(Part::Start));
