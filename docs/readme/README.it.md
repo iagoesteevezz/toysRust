@@ -158,7 +158,7 @@ Ogni utilità ha la sua sezione nella [guida](../utilities.md) (in inglese): sco
 
 1. Scarica `toysrust-…-x64.exe` (`-arm64` per un PC con processore ARM) dall’[ultima versione](https://github.com/iagoesteevezz/toysRust/releases/latest).
 2. Chiudi PowerToys dalla sua icona nell’area di notifica, se lo hai. I due non funzionano insieme.
-3. Apri il file. Per tenerlo, scegli **Install on this computer** in Settings › General (l’interfaccia parte in inglese).
+3. Apri il file. Per tenerlo, scegli **Install on this computer** in Settings › Updates (l’interfaccia parte in inglese).
 
 <details>
 <summary><b>Aggiornamenti, installazione silenziosa e disinstallazione</b></summary>
@@ -175,7 +175,7 @@ Ogni utilità ha la sua sezione nella [guida](../utilities.md) (in inglese): sco
 
 ToysRust sta nell’area di notifica. Un clic sull’icona apre l’accesso rapido, con le tue utilità e i loro interruttori; le impostazioni sono a un altro clic. La guida di benvenuto spiega ogni utilità. La prima volta Bricky, il mattoncino del logo, ti fa da guida.
 
-La lingua, all’inizio inglese, si cambia in Settings › General, come il materiale delle finestre (Mica, acrilico o vetro), il colore principale e le animazioni.
+La lingua, all’inizio inglese, si cambia in Settings, come il materiale delle finestre (Mica, acrilico o vetro), il colore principale e le animazioni.
 
 ## Stato
 

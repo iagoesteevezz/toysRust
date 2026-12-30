@@ -158,7 +158,7 @@ PC: AMD Ryzen 5 7600X、メモリ 32 GB、Windows 11 Pro。2026 年 12 月。
 
 1. [最新リリース](https://github.com/iagoesteevezz/toysRust/releases/latest)から `toysrust-…-x64.exe`(ARM プロセッサの PC では `-arm64`) をダウンロードします。
 2. PowerToys を使っている場合は、通知領域のアイコンから終了します。2 つは同時に動きません。
-3. ファイルを開きます。インストールするには Settings › General の **Install on this computer** を選びます(最初の表示は英語です)。
+3. ファイルを開きます。インストールするには Settings › Updates の **Install on this computer** を選びます(最初の表示は英語です)。
 
 <details>
 <summary><b>更新、サイレントインストール、アンインストール</b></summary>
@@ -175,7 +175,7 @@ PC: AMD Ryzen 5 7600X、メモリ 32 GB、Windows 11 Pro。2026 年 12 月。
 
 ToysRust は通知領域に常駐します。アイコンをクリックするとクイックアクセスが開き、ユーティリティとそのスイッチが並びます。設定はそこからもう 1 クリックです。ようこそガイドが各ユーティリティを説明します。初回は、ロゴのブロック Bricky が案内します。
 
-最初は英語の表示言語は、Settings › General で日本語に変更できます。ウィンドウの素材(Mica、アクリル、ガラス)、アクセントカラー、アニメーションも同じ場所で選べます。
+最初は英語の表示言語は、Settings で日本語に変更できます。ウィンドウの素材(Mica、アクリル、ガラス)、アクセントカラー、アニメーションも同じ場所で選べます。
 
 ## 現状
 

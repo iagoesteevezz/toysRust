@@ -137,10 +137,11 @@ impl Settings {
         ui.label = Default::default();
         let text = tr("ToysRust has no telemetry: it sends nothing about you or about how you use it.", "ToysRust no tiene telemetría: no envía nada sobre ti ni sobre cómo lo usas.");
         c.y += ui.info(c.x, c.y, c.w, Tone::Good, text) + 4.;
-        let daily = if !self.data.private && install::installed() {
-            tr("Asks GitHub once a day whether there is a new version.", "Pregunta una vez al día a GitHub si hay una versión nueva.")
-        } else {
-            tr("Asks GitHub for a new version only when you press the button.", "Solo pregunta a GitHub por una versión nueva cuando pulsas el botón.")
+        let alone = !self.data.private && install::installed();
+        let daily = match self.data.own["update_check"].as_str() {
+            Some("week") if alone => tr("Asks GitHub once a week whether there is a new version.", "Pregunta una vez a la semana a GitHub si hay una versión nueva."),
+            how if alone && how != Some("never") => tr("Asks GitHub once a day whether there is a new version.", "Pregunta una vez al día a GitHub si hay una versión nueva."),
+            _ => tr("Asks GitHub for a new version only when you press the button.", "Solo pregunta a GitHub por una versión nueva cuando pulsas el botón."),
         };
         let downloads = self.data.general["download_updates_automatically"].as_bool().unwrap_or(true) && !crate::gpo::no_update_downloads();
         let state = if downloads { tr("It downloads it by itself.", "La descarga sola.") } else { tr("It does not download it by itself.", "No la descarga sola.") };

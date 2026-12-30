@@ -68,7 +68,7 @@ body:
     id: version
     attributes:
       label: ToysRust version
-      description: Leave it as it is if you have the newest one. Otherwise, the number is in Settings > General.
+      description: Leave it as it is if you have the newest one. Otherwise, the number is in Settings > Updates.
       value: Latest
     validations:
       required: true

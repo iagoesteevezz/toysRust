@@ -1526,5 +1526,6 @@
   "Windows starts another copy of ToysRust, not this one." : "Windows は、このコピーではなく別の ToysRust を起動します。",
   "Windows starts this copy." : "Windows はこのコピーを起動します。",
   "Your location" : "位置情報",
-  "{} runs as administrator and ToysRust does not: while it is in front, the shortcuts do not reach it." : "{} は管理者として実行されていますが ToysRust は違います。前面にある間はショートカットが届きません。"
+  "{} runs as administrator and ToysRust does not: while it is in front, the shortcuts do not reach it." : "{} は管理者として実行されていますが ToysRust は違います。前面にある間はショートカットが届きません。",
+  "Asks GitHub once a week whether there is a new version." : "1 週間に 1 回、新しいバージョンがあるか GitHub に問い合わせます。"
 }

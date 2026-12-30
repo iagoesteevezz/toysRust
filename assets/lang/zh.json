@@ -1526,5 +1526,6 @@
   "Windows starts another copy of ToysRust, not this one." : "Windows 启动的是另一个 ToysRust 副本，而不是这个。",
   "Windows starts this copy." : "Windows 启动的是此副本。",
   "Your location" : "你的位置",
-  "{} runs as administrator and ToysRust does not: while it is in front, the shortcuts do not reach it." : "{} 以管理员身份运行而 ToysRust 不是：当它位于前台时，快捷键无法生效。"
+  "{} runs as administrator and ToysRust does not: while it is in front, the shortcuts do not reach it." : "{} 以管理员身份运行而 ToysRust 不是：当它位于前台时，快捷键无法生效。",
+  "Asks GitHub once a week whether there is a new version." : "每周向 GitHub 查询一次是否有新版本。"
 }

@@ -1526,5 +1526,6 @@
   "Windows starts another copy of ToysRust, not this one." : "Windows lance une autre copie de ToysRust, pas celle-ci.",
   "Windows starts this copy." : "Windows lance cette copie.",
   "Your location" : "Votre position",
-  "{} runs as administrator and ToysRust does not: while it is in front, the shortcuts do not reach it." : "{} s’exécute en administrateur et pas ToysRust : tant qu’il est au premier plan, les raccourcis ne lui parviennent pas."
+  "{} runs as administrator and ToysRust does not: while it is in front, the shortcuts do not reach it." : "{} s’exécute en administrateur et pas ToysRust : tant qu’il est au premier plan, les raccourcis ne lui parviennent pas.",
+  "Asks GitHub once a week whether there is a new version." : "Demande une fois par semaine à GitHub s’il existe une nouvelle version."
 }
