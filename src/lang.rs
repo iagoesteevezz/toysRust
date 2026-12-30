@@ -6,10 +6,10 @@ use std::{collections::HashMap, path::Path, sync::{OnceLock, atomic::{AtomicU8, 
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u8)]
-pub enum Lang { En, Es, Fr, De, It, Pt, Ja, Zh }
+pub enum Lang { En, Es, Fr, De, It, Pt, Ja, Zh, Ar }
 
 /// PowerToys' tag, the name in its own language, and the table.
-pub const LANGS: [(Lang, &str, &str); 8] = [
+pub const LANGS: [(Lang, &str, &str); 9] = [
     (Lang::En, "en-US", "English"),
     (Lang::Es, "es-ES", "Español"),
     (Lang::Fr, "fr-FR", "Français"),
@@ -18,20 +18,22 @@ pub const LANGS: [(Lang, &str, &str); 8] = [
     (Lang::Pt, "pt-BR", "Português (Brasil)"),
     (Lang::Ja, "ja-JP", "日本語"),
     (Lang::Zh, "zh-CN", "简体中文"),
+    (Lang::Ar, "ar-SA", "العربية"),
 ];
 
-const PACKED: [&[u8]; 6] = [
+const PACKED: [&[u8]; 7] = [
     include_bytes!(concat!(env!("OUT_DIR"), "/fr.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/de.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/it.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/pt.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/ja.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/zh.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/ar.json.z")),
 ];
 
 /// PowerToys' texts (`assets/strings`, taken from its resources), in the order of `LANGS`; only the
 /// keys the code uses.
-const RES_PACKED: [&[u8]; 8] = [
+const RES_PACKED: [&[u8]; 9] = [
     include_bytes!(concat!(env!("OUT_DIR"), "/res-en.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/res-es.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/res-fr.json.z")),
@@ -40,8 +42,9 @@ const RES_PACKED: [&[u8]; 8] = [
     include_bytes!(concat!(env!("OUT_DIR"), "/res-pt.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/res-ja.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/res-zh.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/res-ar.json.z")),
 ];
-static RES_TABLES: [OnceLock<HashMap<String, &'static str>>; 8] = [const { OnceLock::new() }; 8];
+static RES_TABLES: [OnceLock<HashMap<String, &'static str>>; 9] = [const { OnceLock::new() }; 9];
 
 fn res_table(lang: Lang) -> &'static HashMap<String, &'static str> {
     RES_TABLES[lang as usize].get_or_init(|| {
@@ -59,7 +62,7 @@ pub fn res(key: &str) -> &'static str {
 }
 
 static CURRENT: AtomicU8 = AtomicU8::new(Lang::En as u8);
-static TABLES: [OnceLock<HashMap<&'static str, &'static str>>; 6] = [const { OnceLock::new() }; 6];
+static TABLES: [OnceLock<HashMap<&'static str, &'static str>>; 7] = [const { OnceLock::new() }; 7];
 
 pub fn current() -> Lang {
     LANGS[CURRENT.load(Ordering::Relaxed) as usize].0
@@ -80,6 +83,7 @@ pub fn of_tag(tag: &str) -> Lang {
         "it" => Lang::It,
         "pt" => Lang::Pt,
         "ja" => Lang::Ja,
+        "ar" => Lang::Ar,
         // Traditional Chinese is not here: better English than the wrong script.
         "zh" if !tag.to_ascii_lowercase().contains("tw") && !tag.to_ascii_lowercase().contains("hant") => Lang::Zh,
         _ => Lang::En,
@@ -352,7 +356,7 @@ mod tests {
 
     #[test]
     fn tags() {
-        assert_eq!((of_tag("es-MX"), of_tag("pt-PT"), of_tag("zh-TW"), of_tag("zh-CN"), of_tag("ar-SA")), (Lang::Es, Lang::Pt, Lang::En, Lang::Zh, Lang::En));
+        assert_eq!((of_tag("es-MX"), of_tag("pt-PT"), of_tag("zh-TW"), of_tag("zh-CN"), of_tag("ar-SA"), of_tag("ru-RU")), (Lang::Es, Lang::Pt, Lang::En, Lang::Zh, Lang::Ar, Lang::En));
     }
 
     /// Writes `target/lang/<code>.missing.json` with the texts each table lacks, for translating.
@@ -363,7 +367,7 @@ mod tests {
         let dir = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/target/lang"));
         std::fs::create_dir_all(dir).unwrap();
         let mut problems = vec![];
-        for (i, code) in ["fr", "de", "it", "pt", "ja", "zh"].iter().enumerate() {
+        for (i, code) in ["fr", "de", "it", "pt", "ja", "zh", "ar"].iter().enumerate() {
             let path = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/lang")).join(format!("{code}.json"));
             let table: BTreeMap<String, String> = std::fs::read_to_string(&path).ok().map(|t| serde_json::from_str(&t).unwrap()).unwrap_or_default();
             let missing: BTreeMap<&String, &String> = pairs.iter().filter(|(en, _)| !table.contains_key(*en)).collect();
