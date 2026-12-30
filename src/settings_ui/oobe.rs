@@ -440,7 +440,7 @@ impl View for Welcome {
     fn notice(&mut self, ui: &mut Ui, n: Notice) {
         match n {
             Notice::Signal | Notice::Active(true) => self.data.reload(),
-            Notice::SystemColors => ui.th = Theme::load(host::mode_of(&self.data.general)),
+            Notice::SystemColors => ui.th = Theme::load(general::mode_of(&self.data.general)),
             _ => {}
         }
     }
@@ -577,7 +577,7 @@ impl View for News {
 
     fn notice(&mut self, ui: &mut Ui, n: Notice) {
         if let Notice::SystemColors = n {
-            ui.th = Theme::load(host::mode_of(&self.data.general));
+            ui.th = Theme::load(general::mode_of(&self.data.general));
         }
     }
 }

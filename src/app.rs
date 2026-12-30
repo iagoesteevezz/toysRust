@@ -319,7 +319,7 @@ impl App {
 
 /// A balloon of the tray icon about a new version.
 /// Asks whether to install the new version: a downloaded one installs and restarts ToysRust, one not yet
-/// downloaded opens the General page, where it can be. Runs on the checking thread, so the host keeps going.
+/// downloaded opens the page of updates, where it can be. Runs on the checking thread, so the host keeps going.
 fn ask(host: HWND, dir: &std::path::Path, root: &std::path::Path, state: &update::State) {
     let ready = state.status == update::Status::Ready;
     let question = if ready {
@@ -334,9 +334,9 @@ fn ask(host: HWND, dir: &std::path::Path, root: &std::path::Path, state: &update
         return;
     }
     if !ready {
-        return settings_ui::open_page(root, false, host, "General");
+        return settings_ui::open_page(root, false, host, "Updates");
     }
-    // As the General page does: the new program closes this one and installs itself.
+    // As the page of updates does: the new program closes this one and installs itself.
     let started = update::unpack(dir, state).map_err(std::io::Error::other).and_then(|exe| {
         std::process::Command::new(exe).args(["--install", "--quiet", "--replace", &(host.0 as usize).to_string()]).spawn().map(drop)
     });

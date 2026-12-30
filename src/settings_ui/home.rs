@@ -233,7 +233,7 @@ impl Settings {
         let below = both > w;
         let at = if below { rect(x, by + ROW + 8., widths[1], ROW) } else { rect(bx + widths[0] + 8., by, widths[1], ROW) };
         if ui.button(id_of(5, "admin"), at, admin, Some('\u{E7EF}'), Button::Standard, true) {
-            self.go(ui, Page::General);
+            self.go(ui, Page::General(Part::Start));
         }
         c.y = at.bottom().max(y + 48.) + 12.;
 

@@ -209,7 +209,8 @@ mod tests {
         let doc = std::fs::read_to_string(root.join("docs/utilities.md")).unwrap();
         let anchors: Vec<String> = doc.lines().filter(|l| l.starts_with('#')).map(|l| anchor(l.trim_start_matches('#').trim())).collect();
         let mut used: Vec<String> = ENTRIES.iter().map(|e| e.learn.0.to_string()).collect();
-        for file in std::fs::read_dir(root.join("src/settings_ui")).unwrap() {
+        let files = ["src/settings_ui", "src/settings_ui/general"].into_iter().flat_map(|d| std::fs::read_dir(root.join(d)).unwrap());
+        for file in files.filter(|f| f.as_ref().unwrap().path().is_file()) {
             let code = std::fs::read_to_string(file.unwrap().path()).unwrap();
             used.extend(code.split("docs!(\"").skip(1).filter_map(|s| s.split_once('"')).map(|s| s.0.to_string()).filter(|a| !a.is_empty()));
         }

@@ -351,7 +351,7 @@ impl View for Panel {
     fn notice(&mut self, ui: &mut Ui, n: Notice) {
         match n {
             Notice::Signal => self.data.reload(),
-            Notice::SystemColors => ui.th = Theme::load(host::mode_of(&self.data.general)),
+            Notice::SystemColors => ui.th = Theme::load(general::mode_of(&self.data.general)),
             _ => {}
         }
     }
