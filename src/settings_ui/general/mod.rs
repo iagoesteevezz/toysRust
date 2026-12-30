@@ -121,9 +121,9 @@ impl Part {
             Self::Glass => vec![tr("Ready-made looks", "Estilos preparados"), tr("Window material", "Material de las ventanas"), tr("Flyouts and pop-ups material", "Material de los paneles emergentes"), tr("Solid when maximized", "Sólido al maximizar")],
             Self::Quick => vec![res("ShowSystemTrayIcon.Header"), tr("Click on the icon", "Clic en el icono"), tr("Double click on the icon", "Doble clic en el icono"), tr("Middle click on the icon", "Clic central en el icono"), res("GeneralPage_EnableQuickAccess.Header"), res("GeneralPage_QuickAccessShortcut.Header"), tr("Columns", "Columnas"), tr("Quick access icons", "Iconos del acceso rápido")],
             Self::Notices => vec![tr("Notification sound", "Sonido de las notificaciones"), tr("Not in full screen", "No en pantalla completa"), res("GeneralPage_ShowNewUpdatesToast.Header"), tr("Show a test notification", "Mostrar una notificación de prueba"), tr("Time on the screen", "Tiempo en pantalla")],
-            Self::Updates => vec![res("General_VersionAndUpdate.Header"), res("GeneralPage_AutoDownloadAndInstallUpdates.Header"), res("GeneralPage_ShowWhatsNewAfterUpdates.Content")],
-            Self::Backup => vec![res("General_SettingsBackupAndRestore.Header"), tr("Settings files", "Archivos de ajustes")],
-            Self::About => vec![tr("Tour", "Recorrido")],
+            Self::Updates => vec![res("General_VersionAndUpdate.Header"), tr("How often to look for a new version", "Cada cuánto buscar una versión nueva"), tr("Skip this version", "Saltar esta versión"), res("GeneralPage_AutoDownloadAndInstallUpdates.Header"), res("GeneralPage_ShowWhatsNewAfterUpdates.Content")],
+            Self::Backup => vec![res("General_SettingsBackupAndRestore.Header"), tr("Automatic copies", "Copias automáticas"), tr("Saved copies", "Copias guardadas"), tr("Export settings", "Exportar ajustes"), tr("Import settings", "Importar ajustes"), tr("Settings files", "Archivos de ajustes"), tr("Start again", "Empezar de cero")],
+            Self::About => vec![tr("Version", "Versión"), tr("Star on GitHub", "Dar una estrella en GitHub"), tr("Report a bug", "Informar de un error"), tr("Suggest something", "Proponer algo"), res("GeneralPage_Documentation.Text"), tr("Tour", "Recorrido"), tr("Welcome window", "Ventana de bienvenida"), tr("Release notes", "Notas de las versiones"), tr("Website", "Página web"), "Buy me a coffee", "GitHub Sponsors", tr("Licences", "Licencias")],
             Self::Keys | Self::Changed | Self::Performance | Self::Privacy | Self::Diagnostics => vec![],
         }
     }
@@ -171,6 +171,17 @@ pub(in crate::settings_ui) use start::opening;
 
 pub(in crate::settings_ui) fn now_seconds() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
+}
+
+/// A moment as the date and time of this computer, in the language of the window.
+pub(in crate::settings_ui) fn date_time(unix: i64) -> String {
+    use windows::Win32::{Foundation::{FILETIME, SYSTEMTIME}, System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime}};
+    let ticks = (unix.max(0) as u64 + 11_644_473_600) * 10_000_000;
+    let (mut utc, mut t) = (SYSTEMTIME::default(), SYSTEMTIME::default());
+    let time = FILETIME { dwLowDateTime: ticks as u32, dwHighDateTime: (ticks >> 32) as u32 };
+    let _ = unsafe { FileTimeToSystemTime(&time, &mut utc).and_then(|_| SystemTimeToTzSpecificLocalTime(None, &utc, &mut t)) };
+    let day = super::oobe::date((t.wYear, t.wMonth, t.wDay), windows::Win32::Globalization::DATE_SHORTDATE);
+    format!("{day} {:02}:{:02}", t.wHour, t.wMinute)
 }
 
 /// The appearance chosen in the settings, shared with PowerToys.

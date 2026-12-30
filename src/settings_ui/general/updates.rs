@@ -16,6 +16,15 @@ pub struct State {
 impl Settings {
     pub(super) fn updates_page(&mut self, ui: &mut Ui, c: &mut Col) {
         self.updates(ui, c);
+        let words = ["day", "week", "never"];
+        let names = [tr("Every day", "Cada día"), tr("Every week", "Cada semana"), tr("Only when I ask", "Solo cuando yo lo pida")];
+        let chosen = words.iter().position(|w| self.data.own["update_check"] == *w).unwrap_or(0);
+        let control = ui.dropdown_width(&names);
+        let desc = tr("The installed program looks on its own.", "El programa instalado mira por su cuenta.");
+        let at = cards::card(ui, c, &Card { art: Art::Glyph('\u{E787}'), desc, control, ..Card::new(tr("How often to look for a new version", "Cada cuánto buscar una versión nueva")) });
+        if let Some(n) = ui.dropdown(id_of(2, "update-check"), at, &names, Some(chosen), true) {
+            self.data.save_own("update_check", json!(words[n]));
+        }
         let news = self.data.general["show_whats_new_after_updates"].as_bool().unwrap_or(true);
         let what = Card { art: Art::Glyph('\u{E789}'), ..Card::new(res("GeneralPage_ShowWhatsNewAfterUpdates.Content")) };
         if cards::switch_card(ui, id_of(2, "news"), c, what, news, crate::gpo::no_news_after_updates()) {
@@ -47,6 +56,12 @@ impl Settings {
             Status::DownloadFailed => found(res("General_FailedToDownloadTheNewVersion.Title")),
             Status::NetworkError => tr("Could not check for updates.", "No se han podido buscar actualizaciones.").into(),
         };
+        let desc = if busy || state.checked == 0 {
+            desc
+        } else {
+            let when = tr("Last checked: {}", "Última comprobación: {}").replace("{}", &date_time(state.checked as i64));
+            format!("{desc}\n{when}")
+        };
         let button = match state.status {
             Status::Ready => res("General_InstallNow.Content"),
             Status::Available => res("General_DownloadAndInstall.Content"),
@@ -71,6 +86,9 @@ impl Settings {
                 cards::card(ui, c, &Card::new(""));
                 cards::web_link(ui, c.x + 58., (y + c.y) / 2., res("ReleaseNotes.Content"), &state.page);
             }
+            if !state.version.is_empty() {
+                self.skip_row(ui, c, &state.version);
+            }
             let title = res("GeneralPage_AutoDownloadAndInstallUpdates.Header");
             let locked = crate::gpo::no_update_downloads();
             if cards::check(ui, id_of(2, "auto-download"), c, title, res("GeneralPage_AutoDownloadAndInstallUpdates.Description"), automatic, !locked) {
@@ -83,6 +101,23 @@ impl Settings {
             cards::close(c);
         }
         self.install_card(ui, c);
+    }
+
+    /// A newer version that is not to be announced; it is still offered here.
+    fn skip_row(&mut self, ui: &mut Ui, c: &mut Col, version: &str) {
+        let title = tr("Skip this version", "Saltar esta versión");
+        if self.data.own["update_skipped"] == version {
+            let desc = tr("It is not announced again; you can still install it here.", "No se vuelve a avisar; puedes instalarla desde aquí.");
+            cards::card(ui, c, &Card { desc, ..Card::new(tr("Version skipped", "Versión saltada")) });
+            return;
+        }
+        let desc = tr("No more notices until there is a newer one.", "Sin más avisos hasta que haya una más nueva.");
+        let button = tr("Skip version", "Saltar versión");
+        let control = ui.button_width(button, None);
+        let at = cards::card(ui, c, &Card { desc, control, ..Card::new(title) });
+        if ui.button(id_of(2, "skip"), at, button, None, Button::Standard, true) {
+            self.data.save_own("update_skipped", json!(version));
+        }
     }
 
     fn check_updates(&mut self, ui: &mut Ui, dir: PathBuf, fetch: bool) {
@@ -130,5 +165,30 @@ impl Settings {
             ui.close |= started.is_ok();
             self.data.error = started.err().map(|e| e.to_string());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings_ui::tests::{click, start, temp};
+
+    #[test]
+    fn the_frequency_and_the_skipped_version_are_saved() {
+        let root = temp("updates");
+        let mut view = Settings::new(Data::new(root.clone(), true), HWND::default());
+        view.page = Page::General(Part::Updates);
+        let found = update::State { status: Status::Available, version: "999.0".into(), checked: 1_700_000_000, ..Default::default() };
+        view.host_page.updates.update = Some(found);
+        let mut ui = start(&mut view, (1000., 3000.));
+        assert_eq!(view.data.own["update_check"], Value::Null);
+        click(&mut ui, &mut view, "Skip this version: Skip version");
+        assert_eq!(view.data.own["update_skipped"], "999.0");
+        // Still offered.
+        assert!(ui.nodes.iter().any(|n| n.name.contains(res("General_DownloadAndInstall.Content"))));
+        click(&mut ui, &mut view, "How often to look for a new version");
+        click(&mut ui, &mut view, "Every week");
+        assert_eq!(view.data.own["update_check"], "week");
+        std::fs::remove_dir_all(root).unwrap();
     }
 }
