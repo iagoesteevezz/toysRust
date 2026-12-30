@@ -754,9 +754,9 @@ fn the_navigation_search_and_dashboard_lead_to_the_pages() {
     assert!(ui.cut.is_empty(), "{:?}", ui.cut);
     // Narrow, the navigation is behind a button.
     let mut ui = start(&mut view, (600., 800.));
-    assert!(!has(&ui, res("Shell_General.Content")));
+    assert!(!has(&ui, res("SettingsTooltip.Text")));
     click(&mut ui, &mut view, tr("Menu", "Menú"));
-    click(&mut ui, &mut view, res("Shell_General.Content"));
+    click(&mut ui, &mut view, res("SettingsTooltip.Text"));
     assert_eq!(view.page, Page::General(Part::Start));
     assert!(!ui.any_popup());
     fs::remove_dir_all(root).unwrap();

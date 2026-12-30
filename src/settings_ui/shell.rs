@@ -77,7 +77,7 @@ impl Settings {
             y += step;
             let inside = matches!(self.page, Page::General(_));
             let open = self.general_open.unwrap_or(inside);
-            let general = res("Shell_General.Content");
+            let general = res("SettingsTooltip.Text");
             let item = NavItem { art: Art::Glyph('\u{E713}'), label: general, current: inside && !open, child: false, group: Some(open) };
             if nav_item(ui, id_of(1, general), rect(x, y, w, step - 4.), &item) {
                 self.general_open = Some(!open);
