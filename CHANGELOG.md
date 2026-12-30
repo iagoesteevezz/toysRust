@@ -3,6 +3,41 @@
 The "What's new" window shows this file. Newest first, each release headed `## version - yyyy-mm-dd`;
 `###` headings, `-` lists and `**bold**` are understood.
 
+## 0.6.0 - 2026-12-30
+
+### New
+
+- **Settings:** General is now a group of thirteen pages, Settings, with many more options. The list of pages is in the guide.
+- **Shortcuts:** every shortcut of ToysRust on one page, with a search, the conflicts and a button to go back to the default. They can be left to full-screen programs, or to the programs you choose.
+- **Backup:** automatic copies every day or week, any copy can be restored, everything can be exported to one file for another computer, and there is a button to start again.
+- **Privacy:** what uses the network and which histories are kept, with a button to clear each one.
+- **Changed settings:** what you have set differently from the defaults, to go to it or put it back.
+- **Diagnostics:** checks that repair what they find, and a report to paste in an issue, without your name or your computer's.
+- **Appearance:** an accent color of your own, a black background for OLED screens and ready-made looks for the transparency.
+- **The icon by the clock:** choose what each click does, or hide it. Quick Access can have three, four or five columns.
+- **Notifications** can keep quiet while something is in full screen.
+- **Updates:** choose how often to look for a new version, or skip one.
+- **FancyZones:** send a window straight to a zone by its number.
+- **Power Display:** shortcuts for more and less brightness, for you to set.
+- **PowerRename:** `$PARENT_FOLDER_NAME` writes the name of the folder.
+- **A star:** now and then, a card in Settings reminds you that you can give ToysRust one on GitHub.
+
+### Fixes
+
+- **Quick Access** opens at the first click on its icon, without a wait, and always closes with a click elsewhere.
+- **Shortcuts** with the key below `Esc` use that key on every keyboard. On the Spanish one, the zones editor, Workspaces and Window Hopper were on `Ñ`.
+- **Keyboard Manager** and Mouse Without Borders no longer take a key as held after locking the computer or answering Windows' request for permission.
+- **FancyZones** keeps the layouts of two equal monitors when Windows swaps their numbers.
+- **Mouse Without Borders** sends the right button to a computer with its mouse buttons swapped.
+- **Light Switch** brings back the accent color of the taskbar with the dark theme, and applies the profile of a theme that changes while Windows starts.
+- **Peek** opens Markdown and SVG files that used to close it.
+- **Updating:** if copying the new version fails, the old one is put back.
+- **Hosts File Editor** does not write back lines that another program has changed.
+- **PowerToys Run** tells milli from mega when converting units.
+- **Command Palette:** a bookmark can be a program with spaces in its path and arguments.
+- **Damaged files** of options or backups are set aside instead of getting in the way.
+- **Texts** fit in every language in the tour, PowerRename, Quick Access and the zones editor.
+
 ## 0.5.0 - 2026-12-29
 
 ### New
