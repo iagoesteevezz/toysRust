@@ -1,5 +1,5 @@
 //! The first page, as PowerToys' `DashboardPage.xaml`: quick access, shortcuts and utilities.
-use super::{assets, cards::Col, catalog::{GROUPS, Item, MOUSE}, *};
+use super::{assets, cards::Col, catalog::{GROUPS, modules_of}, *};
 use crate::{lang::res, ui::widgets::Kind as Button};
 
 const HEAD: f32 = 44.;
@@ -121,12 +121,8 @@ impl Data {
         let usual = [res("Activation_Shortcut.Header"), res("Dashboard_Activation")];
         let mut groups = Vec::new();
         for (title, _, items) in GROUPS {
-            let keys = items.iter().flat_map(|item| match item {
-                Item::Module(key) => vec![*key],
-                Item::Mouse => MOUSE.iter().map(|m| m.0).collect(),
-            });
             let mut found = Vec::new();
-            for i in keys.filter_map(|key| ALL.iter().position(|m| m.key == key)).filter(|i| self.enabled(*i)) {
+            for i in modules_of(items).filter(|i| self.enabled(*i)) {
                 let (name, ways) = (catalog::name(i), self.ways(i));
                 if ALL[i].key == "CmdPal" {
                     found.extend(self.shortcut(i, "").map(|h| (name, None, h)));

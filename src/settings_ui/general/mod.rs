@@ -124,7 +124,8 @@ impl Part {
             Self::Updates => vec![res("General_VersionAndUpdate.Header"), res("GeneralPage_AutoDownloadAndInstallUpdates.Header"), res("GeneralPage_ShowWhatsNewAfterUpdates.Content")],
             Self::Backup => vec![res("General_SettingsBackupAndRestore.Header"), tr("Settings files", "Archivos de ajustes")],
             Self::About => vec![tr("Tour", "Recorrido")],
-            Self::Keys | Self::Changed | Self::Performance | Self::Privacy | Self::Diagnostics => vec![],
+            Self::Keys => vec![tr("Not while a full-screen program is in front", "No con un programa a pantalla completa delante"), tr("Not in these programs", "No en estos programas")],
+            Self::Changed | Self::Performance | Self::Privacy | Self::Diagnostics => vec![],
         }
     }
 }

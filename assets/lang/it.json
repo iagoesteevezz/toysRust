@@ -1325,5 +1325,18 @@
   "Keep your settings, move them to another computer or start again." : "Conserva le impostazioni, portale su un altro computer o ricomincia da capo.",
   "What you have set differently from how it came." : "Ciò che hai impostato diversamente dall'originale.",
   "What ToysRust keeps on this computer and when it uses the network." : "Cosa conserva ToysRust su questo computer e quando usa la rete.",
-  "For when something does not work as it should." : "Per quando qualcosa non funziona come dovrebbe."
+  "For when something does not work as it should." : "Per quando qualcosa non funziona come dovrebbe.",
+  "When they work" : "Quando funzionano",
+  "Not while a full-screen program is in front" : "Non con un programma a schermo intero in primo piano",
+  "Games, films and presentations keep their keys" : "Giochi, film e presentazioni mantengono i loro tasti",
+  "Not in these programs" : "Non in questi programmi",
+  "While one of them is in front, its keys reach it. One per line, such as game.exe" : "Quando uno di essi è in primo piano, i tasti arrivano a lui. Uno per riga, ad esempio game.exe",
+  "All the shortcuts" : "Tutte le scorciatoie",
+  "Of the utilities that are on" : "Delle utilità attive",
+  "With a conflict" : "In conflitto",
+  "Changed by me" : "Modificate da me",
+  "Search by utility, name or keys" : "Cerca per utilità, nome o tasti",
+  "Show" : "Mostra",
+  "Back to the default" : "Ripristina il predefinito",
+  "No shortcut matches." : "Nessuna scorciatoia corrisponde."
 }

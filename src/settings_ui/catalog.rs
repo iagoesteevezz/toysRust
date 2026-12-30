@@ -190,6 +190,15 @@ pub const GROUPS: [(Res, &str, &[Item]); 5] = {
     ]
 };
 
+/// The utilities of a group of the navigation, by their place in `ALL`.
+pub fn modules_of(items: &'static [Item]) -> impl Iterator<Item = usize> {
+    let keys = items.iter().flat_map(|item| match item {
+        Item::Module(key) => vec![*key],
+        Item::Mouse => MOUSE.iter().map(|m| m.0).collect(),
+    });
+    keys.filter_map(|key| ALL.iter().position(|m| m.key == key))
+}
+
 /// A text of PowerToys that talks about the program itself, with our name in it.
 pub fn own(text: &'static str) -> &'static str {
     static MADE: Mutex<Option<HashMap<&'static str, &'static str>>> = Mutex::new(None);
