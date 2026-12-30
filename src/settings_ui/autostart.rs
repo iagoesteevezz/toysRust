@@ -83,6 +83,12 @@ pub fn remove_at(software: &str, exe: &Path) -> io::Result<()> {
     }
 }
 
+/// There is an entry of ours and it starts some other executable.
+pub fn elsewhere() -> bool {
+    let run = value(&format!("Software\\{RUN}"));
+    !run.is_empty() && std::env::current_exe().is_ok_and(|exe| !starts(&run, &[], &exe))
+}
+
 /// Gives the entry of an earlier version its flag.
 pub fn renew() -> io::Result<()> {
     let exe = std::env::current_exe()?;

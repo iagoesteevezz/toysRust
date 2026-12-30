@@ -12,7 +12,7 @@ pub enum Undo {
 }
 
 /// The properties a setting writes.
-fn keys(f: &Field) -> Vec<&'static str> {
+pub(super) fn keys(f: &Field) -> Vec<&'static str> {
     let key = f.key.split('#').next().unwrap_or(f.key);
     match f.kind {
         Kind::Group | Kind::None | Kind::Info(..) | Kind::Legend(_) | Kind::Faq(_) | Kind::Link(_) | Kind::Open(..) | Kind::Signal(..) | Kind::JumpPreview | Kind::Timeline | Kind::LocationWarning => vec![],
@@ -46,7 +46,12 @@ impl Data {
     /// switch that turns it on, and what the page does not show, stay.
     pub fn reset(&mut self, i: usize) -> Option<Undo> {
         let page = pages::of(ALL[i].key)?;
-        let keys = page_keys(page);
+        self.reset_keys(i, page_keys(page))
+    }
+
+    /// The same for some properties only.
+    pub fn reset_keys(&mut self, i: usize, keys: Vec<&'static str>) -> Option<Undo> {
+        let page = pages::of(ALL[i].key)?;
         if matches!(page.shape, Shape::Registry) {
             let registry = zoomit::config::key_path(self.private, &self.store.root);
             let before = zoomit::config::Config::load(&registry);

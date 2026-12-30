@@ -147,7 +147,7 @@ impl Data {
 
 impl Settings {
     /// Shortcuts that two enabled utilities (or two actions) share.
-    fn conflicts(&self) -> Vec<(Hotkey, String)> {
+    pub(super) fn conflicts(&self) -> Vec<(Hotkey, String)> {
         let mut found: Vec<(Hotkey, String)> = Vec::new();
         for (i, info) in ALL.iter().enumerate().filter(|(i, _)| self.data.enabled(*i)) {
             for f in pages::of(info.key).map_or(&[][..], |p| p.fields) {

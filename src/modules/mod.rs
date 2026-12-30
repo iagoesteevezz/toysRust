@@ -37,6 +37,7 @@ pub mod zoomit;
 pub mod light_switch;
 mod text_extractor;
 mod keyboard_manager;
+pub use keyboard_manager::processes;
 pub mod quick_accent;
 mod ruler;
 mod run;

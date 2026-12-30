@@ -1,6 +1,7 @@
 //! What ToysRust itself costs. It is sampled once a second, and only while this page is painted.
-use super::*;
-use std::collections::VecDeque;
+use super::{cards::{Card, Col}, *};
+use crate::{modules, ui::widgets::Kind as Button, win};
+use std::collections::{HashMap, VecDeque};
 use windows::Win32::System::{ProcessStatus::*, Threading::*};
 
 const EVERY_MS: f64 = 1000.;
@@ -58,6 +59,33 @@ pub struct Monitor {
     history: VecDeque<(f32, f32)>,
     cpu: f32,
     at: f64,
+    /// The other processes of ToysRust: what they show and their private memory.
+    others: Vec<(String, usize)>,
+}
+
+/// What a process of ours shows: the title of its window.
+fn shown_by() -> HashMap<u32, String> {
+    unsafe extern "system" fn collect(w: HWND, lp: LPARAM) -> BOOL {
+        let found = unsafe { &mut *(lp.0 as *mut HashMap<u32, String>) };
+        let title = sys::window_text(w);
+        if !title.is_empty() && win::class(w).starts_with("ToysRust.") {
+            found.entry(win::thread_and_process(w).1).or_insert(title);
+        }
+        BOOL(1)
+    }
+    let mut found = HashMap::new();
+    let _ = unsafe { EnumWindows(Some(collect), LPARAM(&mut found as *mut _ as isize)) };
+    found
+}
+
+/// Every process of this same program but the resident one.
+fn others(resident: u32) -> Vec<(String, usize)> {
+    let Ok(exe) = std::env::current_exe() else { return vec![] };
+    let Some(file) = exe.file_name().and_then(|n| n.to_str()) else { return vec![] };
+    let exe = exe.to_string_lossy();
+    let titles = shown_by();
+    let ours = modules::processes(file).into_iter().filter(|pid| *pid != resident && sys::path_of_pid(*pid).eq_ignore_ascii_case(&exe));
+    ours.filter_map(|pid| Some((titles.get(&pid).cloned().unwrap_or_else(|| "ToysRust".into()), usage(pid)?.private))).collect()
 }
 
 impl Monitor {
@@ -83,6 +111,7 @@ impl Monitor {
             unsafe { GetWindowThreadProcessId(host, Some(&mut pid)) };
             self.record(ui.now, (pid != 0).then(|| usage(pid)).flatten());
             self.window = usage(std::process::id());
+            self.others = others(pid);
         }
         ui.wake_at(self.at + EVERY_MS);
     }
@@ -123,6 +152,25 @@ impl Monitor {
             let text = format!("{} {}. {}", tr("This window adds", "Esta ventana añade"), megabytes(own.private), tr("All of it is released when you close it.", "Todo se libera al cerrarla."));
             y += ui.paragraph(&text, CAPTION, x, y, w, ui.th.ink2);
         }
+        let mut c = Col { x, y, w, inside: false };
+        cards::group(ui, &mut c, tr("Other ToysRust processes", "Otros procesos de ToysRust"));
+        if self.others.is_empty() {
+            ui.label = Default::default();
+            c.y += ui.info(x, c.y, w, Tone::Info, tr("There are none open.", "No hay ninguno abierto.")) + 2.;
+        }
+        for (name, private) in &self.others {
+            let size = megabytes(*private);
+            let width = ui.measure(&size, BODY);
+            let at = cards::card(ui, &mut c, &Card { control: width.ceil(), ..Card::new(name) });
+            ui.say(&size, BODY, at.x, at.cy(), width + 1., ui.th.ink2);
+        }
+        let button = tr("Open Task Manager", "Abrir el Administrador de tareas");
+        let at = rect(x, c.y + 6., ui.button_width(button, None).min(w), ROW);
+        ui.label = Default::default();
+        if ui.button(id_of(2, "task-manager"), at, button, None, Button::Standard, true) {
+            log_err("open Task Manager", std::process::Command::new("taskmgr").spawn().map(drop));
+        }
+        y = at.bottom();
         y
     }
 }
@@ -167,5 +215,7 @@ mod tests {
         m.record(200_000., Some(Usage::default()));
         assert!(m.history.is_empty(), "a long pause starts again");
         assert!(usage(std::process::id()).is_some_and(|u| u.private > 0 && u.working > 0 && u.handles > 0));
+        // This test is a process of ours, unless it is taken for the resident one.
+        assert!(others(0).len() > others(std::process::id()).len());
     }
 }

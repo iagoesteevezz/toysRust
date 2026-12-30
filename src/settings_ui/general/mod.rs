@@ -124,7 +124,10 @@ impl Part {
             Self::Updates => vec![res("General_VersionAndUpdate.Header"), res("GeneralPage_AutoDownloadAndInstallUpdates.Header"), res("GeneralPage_ShowWhatsNewAfterUpdates.Content")],
             Self::Backup => vec![res("General_SettingsBackupAndRestore.Header"), tr("Settings files", "Archivos de ajustes")],
             Self::About => vec![tr("Tour", "Recorrido")],
-            Self::Keys | Self::Changed | Self::Performance | Self::Privacy | Self::Diagnostics => vec![],
+            Self::Performance => vec![tr("Other ToysRust processes", "Otros procesos de ToysRust")],
+            Self::Privacy => vec![tr("What uses the network", "Qué usa la red"), tr("What is kept on this computer", "Qué se guarda en este equipo"), tr("What can see your keys and mouse", "Qué puede ver tu teclado y tu ratón")],
+            Self::Diagnostics => vec![tr("Report for an issue", "Informe para una incidencia"), tr("Restart ToysRust", "Reiniciar ToysRust"), tr("Checks", "Comprobaciones"), tr("Last errors", "Últimos errores")],
+            Self::Keys | Self::Changed => vec![],
         }
     }
 }
