@@ -81,7 +81,7 @@ impl Part {
             Self::Start => tr("Startup and language", "Inicio e idioma"),
             Self::Look => tr("Appearance", "Aspecto"),
             Self::Glass => tr("Transparency", "Transparencia"),
-            Self::Quick => tr("Quick Access", "Acceso rápido"),
+            Self::Quick => tr("Quick Access and icon", "Acceso rápido e icono"),
             Self::Keys => tr("Shortcuts", "Atajos"),
             Self::Notices => tr("Notifications", "Notificaciones"),
             Self::Updates => tr("Updates", "Actualizaciones"),
@@ -119,8 +119,8 @@ impl Part {
             Self::Start => vec![res("GeneralPage_RunAtStartUp.Header"), res("GeneralSettings_AlwaysRunAsAdminText.Header"), res("LanguageHeader.Header"), tr("Open on the last page", "Abrir por la última página")],
             Self::Look => vec![res("ColorModeHeader.Header"), tr("Accent color", "Color de énfasis"), tr("Text size", "Tamaño del texto"), tr("Compact view", "Vista compacta"), tr("Wide scrollbars", "Barras de desplazamiento anchas"), tr("Animations", "Animaciones")],
             Self::Glass => vec![tr("Window material", "Material de las ventanas"), tr("Flyouts and pop-ups material", "Material de los paneles emergentes"), tr("Solid when maximized", "Sólido al maximizar")],
-            Self::Quick => vec![res("GeneralPage_EnableQuickAccess.Header"), res("GeneralPage_QuickAccessShortcut.Header"), tr("Quick access icons", "Iconos del acceso rápido")],
-            Self::Notices => vec![tr("Notification sound", "Sonido de las notificaciones")],
+            Self::Quick => vec![res("ShowSystemTrayIcon.Header"), tr("Click on the icon", "Clic en el icono"), tr("Double click on the icon", "Doble clic en el icono"), tr("Middle click on the icon", "Clic central en el icono"), res("GeneralPage_EnableQuickAccess.Header"), res("GeneralPage_QuickAccessShortcut.Header"), tr("Columns", "Columnas"), tr("Quick access icons", "Iconos del acceso rápido")],
+            Self::Notices => vec![tr("Notification sound", "Sonido de las notificaciones"), tr("Not in full screen", "No en pantalla completa"), res("GeneralPage_ShowNewUpdatesToast.Header"), tr("Show a test notification", "Mostrar una notificación de prueba"), tr("Time on the screen", "Tiempo en pantalla")],
             Self::Updates => vec![res("General_VersionAndUpdate.Header"), res("GeneralPage_AutoDownloadAndInstallUpdates.Header"), res("GeneralPage_ShowWhatsNewAfterUpdates.Content")],
             Self::Backup => vec![res("General_SettingsBackupAndRestore.Header"), tr("Settings files", "Archivos de ajustes")],
             Self::About => vec![tr("Tour", "Recorrido")],
@@ -213,7 +213,7 @@ impl Settings {
         for &(key, default, glyph, title, desc) in switches {
             let on = prefs::flag(&self.data.own, key, default);
             // Nothing to sound without them.
-            let enabled = key != "notification_sound" || prefs::flag(&self.data.own, "notifications", true);
+            let enabled = !["notification_sound", "quiet_full_screen"].contains(&key) || prefs::flag(&self.data.own, "notifications", true);
             if cards::switch_card(ui, id_of(4, key), c, Card { art: Art::Glyph(glyph), desc, enabled, ..Card::new(title) }, on, false) {
                 self.data.save_own(key, json!(!on));
             }

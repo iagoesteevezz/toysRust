@@ -15,6 +15,8 @@ use windows::{
 pub const WM_TRAY: u32 = WM_APP + 1;
 /// The same for ZoomIt's own icon.
 pub const WM_ZOOMIT_TRAY: u32 = WM_APP + 2;
+/// A window of the settings asks the host to show a notification.
+pub const WM_TEST_NOTIFICATION: u32 = WM_APP + 3;
 pub const CLASS_HOST: PCWSTR = w!("ToysRust.Host");
 pub const CLASS_OVERLAY: PCWSTR = w!("ToysRust.Overlay");
 pub const CLASS_PANEL: PCWSTR = w!("ToysRust.Panel");
@@ -43,6 +45,7 @@ pub enum Event {
     DisplayChange,
     Tray(u32),
     TaskbarCreated,
+    TestNotification,
     ZoomItTray(u32),
     Quit,
 }
@@ -549,6 +552,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         }
         WM_TRAY => push(Event::Tray(lp.0 as u32)),
         WM_ZOOMIT_TRAY => push(Event::ZoomItTray(lp.0 as u32)),
+        WM_TEST_NOTIFICATION => push(Event::TestNotification),
         WM_WTSSESSION_CHANGE => match wp.0 as u32 {
             WTS_SESSION_LOCK => push(Event::SessionLock(true)),
             WTS_SESSION_UNLOCK => push(Event::SessionLock(false)),
@@ -664,7 +668,7 @@ pub fn panel_cursor(hwnd: HWND, name: Option<PCWSTR>) {
 
 /// A balloon from the tray icon of `host`.
 pub fn notify(host: HWND, title: &str, text: &str) {
-    if crate::prefs::quiet() {
+    if crate::prefs::quiet() || crate::prefs::quiet_full_screen() && full_screen() {
         return;
     }
     let mut data = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: host, uID: 1, uFlags: NIF_INFO, dwInfoFlags: NIIF_WARNING, ..Default::default() };

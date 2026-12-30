@@ -27,6 +27,9 @@ static COMPACT: AtomicBool = AtomicBool::new(false);
 static QUIET: AtomicBool = AtomicBool::new(false);
 static WIDE: AtomicBool = AtomicBool::new(false);
 static MUTE: AtomicBool = AtomicBool::new(false);
+static QUIET_FULL: AtomicBool = AtomicBool::new(false);
+/// Milliseconds; 0 until something is read.
+static SIGN: AtomicUsize = AtomicUsize::new(0);
 
 /// The materials chosen; None until something is read, which means the defaults.
 #[cfg(windows)]
@@ -83,10 +86,19 @@ pub fn apply(v: &Value) {
     MUTE.store(!flag(v, "notification_sound", true), Relaxed);
     COMPACT.store(v["compact"].as_bool().unwrap_or(false), Relaxed);
     QUIET.store(!v["notifications"].as_bool().unwrap_or(true), Relaxed);
+    QUIET_FULL.store(flag(v, "quiet_full_screen", false), Relaxed);
+    SIGN.store(SIGN_TIMES[sign_time_of(v)].1 as usize, Relaxed);
 }
 
 pub fn accent_of(v: &Value) -> usize {
     ACCENTS.iter().position(|a| v["accent"].as_str() == Some(a.0)).map_or(0, |i| i + 1)
+}
+
+/// How long the signs of the utilities stay: (word saved, milliseconds).
+pub const SIGN_TIMES: [(&str, u32); 3] = [("short", 1000), ("normal", 2000), ("long", 4000)];
+
+pub fn sign_time_of(v: &Value) -> usize {
+    SIGN_TIMES.iter().position(|t| v["sign_time"].as_str() == Some(t.0)).unwrap_or(1)
 }
 
 /// An option that is on or off; anything else in the file is its default.
@@ -133,6 +145,19 @@ pub fn mute() -> bool {
 /// No balloons from the tray icon.
 pub fn quiet() -> bool {
     QUIET.load(Relaxed)
+}
+
+/// No balloons while a game, a film or a presentation has the screen.
+pub fn quiet_full_screen() -> bool {
+    QUIET_FULL.load(Relaxed)
+}
+
+/// Milliseconds a sign stays on the screen.
+pub fn sign_time() -> u32 {
+    match SIGN.load(Relaxed) {
+        0 => SIGN_TIMES[1].1,
+        ms => ms as u32,
+    }
 }
 
 #[cfg(test)]

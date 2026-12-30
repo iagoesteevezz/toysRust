@@ -228,7 +228,7 @@ impl MicMute {
         }
         sys::kill_timer(self.cx.timer(T_FADED));
         self.show(icon, ink, text);
-        sys::set_timer(self.cx.timer(T_SIGN), 2000);
+        sys::set_timer(self.cx.timer(T_SIGN), crate::prefs::sign_time());
     }
     fn show(&mut self, icon: char, ink: Argb, text: &str) {
         if self.plate.is_none() {
