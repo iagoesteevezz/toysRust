@@ -91,6 +91,10 @@ struct App {
     /// Last settings given to each module, to skip files that did not really change.
     given: Vec<Value>,
     general: Value,
+    /// What a click, a double click and a middle click on the icon do.
+    presses: [Opens; 3],
+    /// Whether the icon is next to the clock.
+    shown: bool,
     /// What group policies force on or off, by module.
     policies: Vec<Option<bool>>,
     icon: HICON,
@@ -105,27 +109,49 @@ struct Click {
     double: bool,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Opens {
     Nothing,
     Panel,
     Settings,
+    Menu,
+}
+
+/// The words the choices of the presses are saved as, in the order the settings offer them.
+pub(crate) const OPENS: [&str; 4] = ["panel", "settings", "menu", "nothing"];
+/// (our option, its default among `OPENS`) for a click, a double click and a middle click.
+pub(crate) const PRESSES: [(&str, usize); 3] = [("tray_click", 0), ("tray_double_click", 1), ("tray_middle_click", 3)];
+
+/// Which of `OPENS` is chosen for the press `n` of `PRESSES`.
+pub(crate) fn chosen(own: &Value, n: usize) -> usize {
+    let (key, default) = PRESSES[n];
+    OPENS.iter().position(|w| own[key].as_str() == Some(w)).unwrap_or(default)
+}
+
+/// What each press does; without the flyout, the settings take its place.
+fn presses(own: &Value, quick_access: bool) -> [Opens; 3] {
+    [0, 1, 2].map(|n| match [Opens::Panel, Opens::Settings, Opens::Menu, Opens::Nothing][chosen(own, n)] {
+        Opens::Panel if !quick_access => Opens::Settings,
+        o => o,
+    })
 }
 
 impl Click {
-    /// One click shows the flyout and a double one the settings. PowerToys waits to know which it is, half a second in which
-    /// nothing seems to happen: here the flyout comes at once, and goes by itself when the settings take its place.
-    fn opens(&mut self, msg: u32, quick_access: bool, panel_open: impl FnOnce() -> bool) -> Opens {
+    /// A click does its thing at once. PowerToys waits to know whether it is a double one, half a second in which nothing
+    /// seems to happen: here the flyout goes by itself when the settings take its place.
+    fn opens(&mut self, msg: u32, [click, double, middle]: [Opens; 3], panel_open: impl FnOnce() -> bool) -> Opens {
+        // The press that closes the flyout does not open it again.
+        let unless_closing = |o| if o == Opens::Panel && self.closing { Opens::Nothing } else { o };
         match msg {
             WM_LBUTTONDOWN => (self.closing, self.double) = (panel_open(), false),
-            WM_LBUTTONUP if self.double => {}
-            WM_LBUTTONUP if !quick_access => return Opens::Settings,
-            WM_LBUTTONUP if !self.closing => return Opens::Panel,
+            WM_MBUTTONDOWN => self.closing = panel_open(),
+            WM_LBUTTONUP if !self.double => return unless_closing(click),
+            WM_MBUTTONUP => return unless_closing(middle),
             WM_LBUTTONDBLCLK => {
                 self.double = true;
-                // Without the flyout, the first click has already opened them.
-                if quick_access {
-                    return Opens::Settings;
+                // The first click has done the same already.
+                if double != click {
+                    return double;
                 }
             }
             _ => {}
@@ -144,6 +170,9 @@ impl App {
             // Being written right now: try again shortly.
             Err(_) => return sys::set_timer(T_RELOAD, 500),
         }
+        let own = Store::read(&crate::prefs::path(&self.store.root)).unwrap_or_default();
+        self.presses = presses(&own, self.quick_access());
+        self.show_icon();
         for (index, info) in ALL.iter().enumerate() {
             if !self.policies[index].unwrap_or_else(|| is_enabled(&self.general, info.key, info.default_on)) {
                 self.modules[index] = None;
@@ -190,6 +219,15 @@ impl App {
             *d = s;
         }
         let _ = unsafe { Shell_NotifyIconW(action, &data) };
+    }
+
+    /// PowerToys' `show_tray_icon`: adds or takes away the icon when it changes.
+    fn show_icon(&mut self) {
+        let show = self.general["show_tray_icon"].as_bool().unwrap_or(true);
+        if show != self.shown {
+            self.tray(if show { NIM_ADD } else { NIM_DELETE });
+            self.shown = show;
+        }
     }
 
     /// PowerToys' `enable_quick_access`: without it, a click on the icon opens the settings.
@@ -285,20 +323,24 @@ impl App {
         }
         match ev {
             Event::Quit => return false,
-            Event::Tray(msg @ (WM_LBUTTONDOWN | WM_LBUTTONUP | WM_LBUTTONDBLCLK)) => {
-                let (quick_access, private) = (self.quick_access(), self.private);
-                match self.click.opens(msg, quick_access, || settings_ui::panel_open(private)) {
+            Event::Tray(msg @ (WM_LBUTTONDOWN | WM_LBUTTONUP | WM_LBUTTONDBLCLK | WM_MBUTTONDOWN | WM_MBUTTONUP)) => {
+                let private = self.private;
+                match self.click.opens(msg, self.presses, || settings_ui::panel_open(private)) {
                     Opens::Panel => self.panel(),
                     Opens::Settings => settings_ui::open(&self.store.root, private, sys::host()),
+                    Opens::Menu => return self.menu(),
                     Opens::Nothing => {}
                 }
             }
             Event::Tray(WM_RBUTTONUP | WM_CONTEXTMENU) => return self.menu(),
             Event::Tray(_) => {}
             Event::TaskbarCreated => {
-                self.tray(NIM_ADD);
+                if self.shown {
+                    self.tray(NIM_ADD);
+                }
                 self.modules.iter_mut().flatten().for_each(|m| m.event(&ev));
             }
+            Event::TestNotification => sys::notify(sys::host(), "ToysRust", tr("This is how a notification looks.", "Así se ve una notificación.")),
             Event::Timer(T_UPDATE) => {
                 sys::set_timer(T_UPDATE, 60 * 60 * 1000);
                 self.periodic_update_check();
@@ -321,6 +363,10 @@ impl App {
 /// Asks whether to install the new version: a downloaded one installs and restarts ToysRust, one not yet
 /// downloaded opens the page of updates, where it can be. Runs on the checking thread, so the host keeps going.
 fn ask(host: HWND, dir: &std::path::Path, root: &std::path::Path, state: &update::State) {
+    // shortcut: not asked again for this version, the page of updates still shows it; ask later if that is missed.
+    if crate::prefs::quiet_full_screen() && sys::full_screen() {
+        return;
+    }
     let ready = state.status == update::Status::Ready;
     let question = if ready {
         tr("Do you want to install it now? ToysRust will restart.", "¿Quieres instalarla ahora? ToysRust se reiniciará.")
@@ -371,6 +417,8 @@ fn start(root: PathBuf, private: bool, open: bool) -> Result<()> {
         modules: ALL.iter().map(|_| None).collect(),
         given: vec![Value::Null; ALL.len()],
         general: Value::Null,
+        presses: presses(&Value::Null, true),
+        shown: false,
         policies: gpo::modules(),
         icon: load_icon(icon_size())?,
         click: Default::default(),
@@ -412,7 +460,8 @@ fn start(root: PathBuf, private: bool, open: bool) -> Result<()> {
         sys::set_timer(T_UPDATE, 60 * 1000);
     }
     sys::install_keyboard_hook()?;
-    app.tray(NIM_ADD);
+    // In case the settings could not be read yet.
+    app.show_icon();
     // A private instance is one under test: nothing pops up by itself.
     if !private && let Some(which) = settings_ui::first_window(&app.store.root).or(open.then_some(Window::Settings)) {
         settings_ui::open_window(which, &app.store.root, private, host);
@@ -658,11 +707,23 @@ mod tests {
     fn one_click_opens_the_flyout_at_once_and_two_the_settings() {
         const TWO: [u32; 4] = [WM_LBUTTONDOWN, WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_LBUTTONUP];
         let mut click = Click::default();
-        let mut does = |quick, up| TWO.map(|m| click.opens(m, quick, || up));
+        let mut does = |quick, up| TWO.map(|m| click.opens(m, presses(&Value::Null, quick), || up));
         assert_eq!(does(true, false), [Opens::Nothing, Opens::Panel, Opens::Settings, Opens::Nothing]);
         // The press that closes the flyout does not open it again.
         assert_eq!(does(true, true), [Opens::Nothing, Opens::Nothing, Opens::Settings, Opens::Nothing]);
         // Without the flyout, the settings are opened once.
         assert_eq!(does(false, false), [Opens::Nothing, Opens::Settings, Opens::Nothing, Opens::Nothing]);
+    }
+
+    #[test]
+    fn each_press_does_what_was_chosen() {
+        let own = serde_json::json!({"tray_click": "menu", "tray_double_click": "nothing", "tray_middle_click": "panel"});
+        let chosen = presses(&own, true);
+        let mut click = Click::default();
+        let all = [WM_LBUTTONDOWN, WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP];
+        assert_eq!(all.map(|m| click.opens(m, chosen, || false)), [Opens::Nothing, Opens::Menu, Opens::Nothing, Opens::Nothing, Opens::Nothing, Opens::Panel]);
+        assert_eq!([WM_MBUTTONDOWN, WM_MBUTTONUP].map(|m| click.opens(m, chosen, || true)), [Opens::Nothing; 2]);
+        // Anything else in the file is the default.
+        assert_eq!(presses(&serde_json::json!({"tray_click": 2, "tray_middle_click": "x"}), true), [Opens::Panel, Opens::Settings, Opens::Nothing]);
     }
 }

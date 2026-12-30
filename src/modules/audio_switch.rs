@@ -124,7 +124,7 @@ impl AudioSwitch {
         if let Some(p) = &self.plate {
             log_err("audio device sign", p.show(Some((icon, INK)), text, 14., self.place));
         }
-        sys::set_timer(self.cx.timer(T_SIGN), 2000);
+        sys::set_timer(self.cx.timer(T_SIGN), crate::prefs::sign_time());
     }
 }
 
