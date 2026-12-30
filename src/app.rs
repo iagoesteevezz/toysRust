@@ -1,5 +1,5 @@
 //! The host: one thread, one message loop, one tray icon, one keyboard hook.
-use crate::{editors::{self, Editor}, file_explorer, file_windows::{self, Tool}, gpo, install, update, modules::{self, ALL, Cx, Module}, settings::{Props, Store, is_enabled}, settings_ui::{self, Window}, shell_menu::{self, Menu}, sys::{self, Bind, Event}};
+use crate::{backup, prefs, editors::{self, Editor}, file_explorer, file_windows::{self, Tool}, gpo, install, update, modules::{self, ALL, Cx, Module}, settings::{Props, Store, is_enabled}, settings_ui::{self, Window}, shell_menu::{self, Menu}, sys::{self, Bind, Event}};
 use serde_json::Value;
 use std::{fmt::Display, io::Write, path::PathBuf, rc::Rc, sync::OnceLock};
 use windows::{
@@ -13,7 +13,7 @@ use windows::{
 };
 
 const T_RELOAD: usize = 0xFF00;
-/// Looks whether the daily check for updates is due.
+/// Every hour: looks whether a check for updates or an automatic backup is due.
 const T_UPDATE: usize = 0xFF02;
 const MENU_EXIT: usize = 1;
 const MENU_DOCS: usize = 2;
@@ -261,9 +261,11 @@ impl App {
         let Some(dir) = log_folder().map(std::path::Path::to_path_buf) else { return };
         let before = update::read(&dir);
         let failed = matches!(before.status, update::Status::NetworkError | update::Status::DownloadFailed);
-        if update::now().saturating_sub(before.checked) < if failed { 2 } else { 24 } * 60 * 60 {
+        let own = Store::read(&prefs::path(&self.store.root)).unwrap_or_default();
+        if !update::due(own["update_check"].as_str().unwrap_or_default(), failed, update::now().saturating_sub(before.checked)) {
             return;
         }
+        let skipped = own["update_skipped"].as_str().unwrap_or_default().to_string();
         let fetch = self.general["download_updates_automatically"].as_bool().unwrap_or(true) && !gpo::no_update_downloads();
         let toast = self.general["show_new_updates_toast_notification"].as_bool().unwrap_or(true) && !gpo::no_update_toast();
         let window = sys::host().0 as usize;
@@ -271,10 +273,23 @@ impl App {
         std::thread::spawn(move || {
             let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
             let state = update::check(&dir, fetch, true);
-            if toast && !state.version.is_empty() && state.version != before.version {
+            if toast && update::announce(&state.version, &before.version, &skipped) {
                 ask(HWND(window as _), &dir, &root, &state);
             }
             unsafe { CoUninitialize() };
+        });
+    }
+
+    /// `backup_every`: the copy is made, if due, on a thread that ends with it.
+    fn automatic_backup(&self) {
+        let own = Store::read(&prefs::path(&self.store.root)).unwrap_or_default();
+        if !matches!(own["backup_every"].as_str(), Some("day" | "week")) {
+            return;
+        }
+        let root = self.store.root.clone();
+        std::thread::spawn(move || {
+            let computer = std::env::var("COMPUTERNAME").unwrap_or_default();
+            log_err("automatic backup", backup::automatic_run(&root, &backup::folder(), &own, update::now() as i64, &computer).map(drop));
         });
     }
 
@@ -301,7 +316,11 @@ impl App {
             }
             Event::Timer(T_UPDATE) => {
                 sys::set_timer(T_UPDATE, 60 * 60 * 1000);
-                self.periodic_update_check();
+                // Only the installed program looks for updates by itself.
+                if install::installed() {
+                    self.periodic_update_check();
+                }
+                self.automatic_backup();
             }
             Event::Timer(T_RELOAD) => {
                 sys::kill_timer(T_RELOAD);
@@ -406,9 +425,10 @@ fn start(root: PathBuf, private: bool, open: bool) -> Result<()> {
         log_err("start with Windows", settings_ui::autostart::renew());
     }
     app.reload();
-    // Only the installed program looks for updates by itself.
     if !private && install::installed() {
         std::env::current_exe().ok().and_then(|e| e.parent().map(install::clean_old));
+    }
+    if !private {
         sys::set_timer(T_UPDATE, 60 * 1000);
     }
     sys::install_keyboard_hook()?;
