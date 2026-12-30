@@ -1420,5 +1420,18 @@
   "Third-party notices" : "Avisos de terceiros",
   "The work of others that ToysRust includes." : "O trabalho de outros incluído no ToysRust.",
   "Version" : "Versão",
-  "Skip version" : "Pular versão"
+  "Skip version" : "Pular versão",
+  "When they work" : "Quando funcionam",
+  "Not while a full-screen program is in front" : "Não com um programa em tela cheia à frente",
+  "Games, films and presentations keep their keys" : "Jogos, filmes e apresentações ficam com as suas teclas",
+  "Not in these programs" : "Não nestes programas",
+  "While one of them is in front, its keys reach it. One per line, such as game.exe" : "Com um deles à frente, as teclas chegam a ele. Um por linha, como game.exe",
+  "All the shortcuts" : "Todos os atalhos",
+  "Of the utilities that are on" : "Dos utilitários ativados",
+  "With a conflict" : "Com conflito",
+  "Changed by me" : "Alterados por mim",
+  "Search by utility, name or keys" : "Pesquisar por utilitário, nome ou teclas",
+  "Show" : "Mostrar",
+  "Back to the default" : "Voltar ao padrão",
+  "No shortcut matches." : "Nenhum atalho corresponde."
 }

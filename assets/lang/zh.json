@@ -1420,5 +1420,18 @@
   "Third-party notices" : "第三方声明",
   "The work of others that ToysRust includes." : "ToysRust 中包含的他人成果。",
   "Version" : "版本",
-  "Skip version" : "跳过版本"
+  "Skip version" : "跳过版本",
+  "When they work" : "何时生效",
+  "Not while a full-screen program is in front" : "前台为全屏程序时不生效",
+  "Games, films and presentations keep their keys" : "游戏、影片和演示文稿保留自己的按键",
+  "Not in these programs" : "在这些程序中不生效",
+  "While one of them is in front, its keys reach it. One per line, such as game.exe" : "当其中某个程序位于前台时，按键直接传给它。每行一个，例如 game.exe",
+  "All the shortcuts" : "所有快捷键",
+  "Of the utilities that are on" : "已启用的实用工具",
+  "With a conflict" : "有冲突",
+  "Changed by me" : "我更改过的",
+  "Search by utility, name or keys" : "按实用工具、名称或按键搜索",
+  "Show" : "显示",
+  "Back to the default" : "恢复默认值",
+  "No shortcut matches." : "没有匹配的快捷键。"
 }

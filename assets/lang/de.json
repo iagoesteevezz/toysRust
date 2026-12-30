@@ -1420,5 +1420,18 @@
   "Third-party notices" : "Hinweise zu Drittanbietern",
   "The work of others that ToysRust includes." : "Die Arbeit anderer, die ToysRust enthält.",
   "Version" : "Version",
-  "Skip version" : "Überspringen"
+  "Skip version" : "Überspringen",
+  "When they work" : "Wann sie funktionieren",
+  "Not while a full-screen program is in front" : "Nicht, wenn ein Programm im Vollbild im Vordergrund ist",
+  "Games, films and presentations keep their keys" : "Spiele, Filme und Präsentationen behalten ihre Tasten",
+  "Not in these programs" : "Nicht in diesen Programmen",
+  "While one of them is in front, its keys reach it. One per line, such as game.exe" : "Ist eines davon im Vordergrund, kommen die Tasten bei ihm an. Eines pro Zeile, etwa game.exe",
+  "All the shortcuts" : "Alle Tastenkombinationen",
+  "Of the utilities that are on" : "Der aktivierten Hilfsprogramme",
+  "With a conflict" : "Mit Konflikt",
+  "Changed by me" : "Von mir geändert",
+  "Search by utility, name or keys" : "Nach Hilfsprogramm, Name oder Tasten suchen",
+  "Show" : "Anzeigen",
+  "Back to the default" : "Auf Standard zurücksetzen",
+  "No shortcut matches." : "Keine Tastenkombination passt."
 }

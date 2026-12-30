@@ -125,6 +125,8 @@ impl Part {
             Self::Backup => vec![res("General_SettingsBackupAndRestore.Header"), tr("Automatic copies", "Copias automáticas"), tr("Saved copies", "Copias guardadas"), tr("Export settings", "Exportar ajustes"), tr("Import settings", "Importar ajustes"), tr("Settings files", "Archivos de ajustes"), tr("Start again", "Empezar de cero")],
             Self::About => vec![tr("Version", "Versión"), tr("Star on GitHub", "Dar una estrella en GitHub"), tr("Report a bug", "Informar de un error"), tr("Suggest something", "Proponer algo"), res("GeneralPage_Documentation.Text"), tr("Tour", "Recorrido"), tr("Welcome window", "Ventana de bienvenida"), tr("Release notes", "Notas de las versiones"), tr("Website", "Página web"), "Buy me a coffee", "GitHub Sponsors", tr("Licences", "Licencias")],
             Self::Keys | Self::Changed | Self::Performance | Self::Privacy | Self::Diagnostics => vec![],
+            Self::Keys => vec![tr("Not while a full-screen program is in front", "No con un programa a pantalla completa delante"), tr("Not in these programs", "No en estos programas")],
+            Self::Changed | Self::Performance | Self::Privacy | Self::Diagnostics => vec![],
         }
     }
 }

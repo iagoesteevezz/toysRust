@@ -1420,5 +1420,18 @@
   "Third-party notices" : "サードパーティ通知",
   "The work of others that ToysRust includes." : "ToysRust に含まれる他者の成果物。",
   "Version" : "バージョン",
-  "Skip version" : "スキップ"
+  "Skip version" : "スキップ",
+  "When they work" : "動作するとき",
+  "Not while a full-screen program is in front" : "全画面のプログラムが前面にあるときは無効",
+  "Games, films and presentations keep their keys" : "ゲーム、映画、プレゼンテーションではキーがそのまま使えます",
+  "Not in these programs" : "次のプログラムでは無効",
+  "While one of them is in front, its keys reach it. One per line, such as game.exe" : "これらが前面にあるときは、キーがそのまま届きます。1 行に 1 つ（例: game.exe）",
+  "All the shortcuts" : "すべてのショートカット",
+  "Of the utilities that are on" : "有効なユーティリティ",
+  "With a conflict" : "競合あり",
+  "Changed by me" : "自分で変更したもの",
+  "Search by utility, name or keys" : "ユーティリティ、名前、キーで検索",
+  "Show" : "表示",
+  "Back to the default" : "既定に戻す",
+  "No shortcut matches." : "一致するショートカットはありません。"
 }

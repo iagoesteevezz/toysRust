@@ -295,6 +295,7 @@ impl Settings {
         Self { data, host, monitor: Default::default(), startup: None, host_page: Default::default(), page: Page::Home, groups: Default::default(), general_open: None, search: Default::default(), target: None, mode, undo: None, opened: Default::default(), dialog: None, picking: None, fonting: None, pending: None, mwb: Default::default(), tour: None, star: false }
     }
     fn flush(&mut self) {
+        self.flush_apps();
         if let Some((i, f, text)) = self.pending.take()
             && let Some(page) = pages::of(ALL[i].key)
         {

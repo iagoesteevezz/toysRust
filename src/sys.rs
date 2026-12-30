@@ -85,6 +85,8 @@ thread_local! {
     static REMAPS: RefCell<Vec<(usize, Rc<dyn KeyRemap>)>> = const { RefCell::new(Vec::new()) };
     static QUEUE: RefCell<VecDeque<Event>> = const { RefCell::new(VecDeque::new()) };
     static BINDS: RefCell<Vec<Bind>> = const { RefCell::new(Vec::new()) };
+    /// Where shortcuts do not work: with a full-screen program in front, and in these programs (upper case).
+    static OFF: RefCell<(bool, Vec<String>)> = const { RefCell::new((false, Vec::new())) };
     static WATCH_KEYS: Cell<bool> = const { Cell::new(false) };
     /// Modules (one bit each) that see every key for a while, besides those that always do.
     static KEY_WATCHERS: Cell<u64> = const { Cell::new(0) };
@@ -124,6 +126,22 @@ pub fn pop() -> Option<Event> {
 }
 pub fn set_binds(b: Vec<Bind>) {
     BINDS.set(b);
+}
+pub fn set_shortcuts_off(full_screen: bool, apps: Vec<String>) {
+    OFF.set((full_screen, apps));
+}
+/// Whether the program in front keeps the keys of our shortcuts. Asked inside the hook, only once keys have matched.
+pub fn shortcuts_off() -> bool {
+    OFF.with_borrow(|(off_full_screen, apps)| {
+        if !*off_full_screen && apps.is_empty() {
+            return false;
+        }
+        let front = unsafe { GetForegroundWindow() };
+        crate::logic::shortcuts_off(*off_full_screen, apps, full_screen, || process_path(front).to_uppercase())
+            // Neither the desktop nor a window or overlay of ours.
+            && !matches!(crate::win::class(front).as_str(), "Progman" | "WorkerW")
+            && !std::env::current_exe().is_ok_and(|exe| process_path(front).eq_ignore_ascii_case(&exe.to_string_lossy()))
+    })
 }
 pub fn set_remap(module: usize, filter: Option<Rc<dyn KeyRemap>>) {
     REMAPS.with_borrow_mut(|f| {
@@ -274,7 +292,7 @@ unsafe extern "system" fn keyboard_proc(code: i32, wp: WPARAM, lp: LPARAM) -> LR
     }
     if down {
         let key = Hotkey { win: win_down(), ctrl: is_down(VK_CONTROL), shift: is_down(VK_SHIFT), alt: is_down(VK_MENU), key: vk as u8 };
-        if let Some(b) = BINDS.with_borrow(|b| b.iter().find(|b| b.key == key).copied()) {
+        if let Some(b) = BINDS.with_borrow(|b| b.iter().find(|b| b.key == key).copied()).filter(|_| !shortcuts_off()) {
             if !repeated || b.repeat {
                 push(Event::Hotkey { module: b.module, id: b.id });
             }
