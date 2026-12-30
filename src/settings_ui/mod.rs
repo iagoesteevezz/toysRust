@@ -311,6 +311,8 @@ impl Settings {
     fn go(&mut self, ui: &mut Ui, page: Page) {
         self.flush();
         (self.page, self.target, self.undo) = (page, None, None);
+        // Looked at again each time their page is opened.
+        (self.host_page.privacy.counts, self.host_page.diagnostics.found) = (None, None);
         self.visited(page);
         ui.scroll_to(id_of(1, "page"), 0.);
     }

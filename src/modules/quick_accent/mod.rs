@@ -382,6 +382,14 @@ impl Module for QuickAccent {
             excluded: p.excluded_apps(),
         };
     }
+    fn files_changed(&mut self) {
+        // Cleared from the settings: the counts in memory must not be saved again.
+        let file = Store::read(&self.cx.store.root.join(KEY).join("UsageInfo.json")).unwrap_or_default();
+        if file["CharacterUsageCounters"].as_object().is_some_and(|c| c.is_empty()) {
+            (self.usage, self.used) = (Default::default(), false);
+        }
+    }
+
     fn event(&mut self, ev: &Event) {
         match *ev {
             Event::Timer(id) if id == self.cx.timer(0) => {

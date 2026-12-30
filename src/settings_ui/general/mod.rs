@@ -127,6 +127,10 @@ impl Part {
             Self::Keys | Self::Changed | Self::Performance | Self::Privacy | Self::Diagnostics => vec![],
             Self::Keys => vec![tr("Not while a full-screen program is in front", "No con un programa a pantalla completa delante"), tr("Not in these programs", "No en estos programas")],
             Self::Changed | Self::Performance | Self::Privacy | Self::Diagnostics => vec![],
+            Self::Performance => vec![tr("Other ToysRust processes", "Otros procesos de ToysRust")],
+            Self::Privacy => vec![tr("What uses the network", "Qué usa la red"), tr("What is kept on this computer", "Qué se guarda en este equipo"), tr("What can see your keys and mouse", "Qué puede ver tu teclado y tu ratón")],
+            Self::Diagnostics => vec![tr("Report for an issue", "Informe para una incidencia"), tr("Restart ToysRust", "Reiniciar ToysRust"), tr("Checks", "Comprobaciones"), tr("Last errors", "Últimos errores")],
+            Self::Keys | Self::Changed => vec![],
         }
     }
 }
