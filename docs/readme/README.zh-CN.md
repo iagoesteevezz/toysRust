@@ -158,7 +158,7 @@ ToysRust **启用 15 个工具时占用 3.6 MB 专用内存**。在 PowerToys �
 
 1. 从[最新版本](https://github.com/iagoesteevezz/toysRust/releases/latest)下载 `toysrust-…-x64.exe`(ARM 处理器的电脑请选择 `-arm64`)。
 2. 如果装有 PowerToys，请从通知区域图标退出它。两者不能同时运行。
-3. 打开该文件。若要安装，请在 Settings › General 中选择 **Install on this computer**（界面初始为英文）。
+3. 打开该文件。若要安装，请在 Settings › Updates 中选择 **Install on this computer**（界面初始为英文）。
 
 <details>
 <summary><b>更新、静默安装和卸载</b></summary>
@@ -175,7 +175,7 @@ ToysRust **启用 15 个工具时占用 3.6 MB 专用内存**。在 PowerToys �
 
 ToysRust 位于通知区域。点击图标会打开快速访问，其中有你的工具及其开关；再点一下即可进入设置。欢迎指南会介绍每个工具。首次使用时，徽标上的积木 Bricky 会带你参观。
 
-界面语言初始为英文，可在 Settings › General 中改为简体中文。窗口材质（Mica、亚克力或玻璃）、强调色和动画也在那里设置。
+界面语言初始为英文，可在 Settings 中改为简体中文。窗口材质（Mica、亚克力或玻璃）、强调色和动画也在那里设置。
 
 ## 现状
 

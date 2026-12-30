@@ -1,5 +1,5 @@
 //! The first page, as PowerToys' `DashboardPage.xaml`: quick access, shortcuts and utilities.
-use super::{assets, cards::Col, catalog::{GROUPS, Item, MOUSE}, *};
+use super::{assets, cards::Col, catalog::{GROUPS, modules_of}, *};
 use crate::{lang::res, ui::widgets::Kind as Button};
 
 const HEAD: f32 = 44.;
@@ -121,12 +121,8 @@ impl Data {
         let usual = [res("Activation_Shortcut.Header"), res("Dashboard_Activation")];
         let mut groups = Vec::new();
         for (title, _, items) in GROUPS {
-            let keys = items.iter().flat_map(|item| match item {
-                Item::Module(key) => vec![*key],
-                Item::Mouse => MOUSE.iter().map(|m| m.0).collect(),
-            });
             let mut found = Vec::new();
-            for i in keys.filter_map(|key| ALL.iter().position(|m| m.key == key)).filter(|i| self.enabled(*i)) {
+            for i in modules_of(items).filter(|i| self.enabled(*i)) {
                 let (name, ways) = (catalog::name(i), self.ways(i));
                 if ALL[i].key == "CmdPal" {
                     found.extend(self.shortcut(i, "").map(|h| (name, None, h)));
@@ -147,7 +143,7 @@ impl Data {
 
 impl Settings {
     /// Shortcuts that two enabled utilities (or two actions) share.
-    fn conflicts(&self) -> Vec<(Hotkey, String)> {
+    pub(super) fn conflicts(&self) -> Vec<(Hotkey, String)> {
         let mut found: Vec<(Hotkey, String)> = Vec::new();
         for (i, info) in ALL.iter().enumerate().filter(|(i, _)| self.data.enabled(*i)) {
             for f in pages::of(info.key).map_or(&[][..], |p| p.fields) {
@@ -233,7 +229,7 @@ impl Settings {
         let below = both > w;
         let at = if below { rect(x, by + ROW + 8., widths[1], ROW) } else { rect(bx + widths[0] + 8., by, widths[1], ROW) };
         if ui.button(id_of(5, "admin"), at, admin, Some('\u{E7EF}'), Button::Standard, true) {
-            self.go(ui, Page::General);
+            self.go(ui, Page::General(Part::Start));
         }
         c.y = at.bottom().max(y + 48.) + 12.;
 

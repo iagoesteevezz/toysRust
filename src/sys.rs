@@ -15,6 +15,8 @@ use windows::{
 pub const WM_TRAY: u32 = WM_APP + 1;
 /// The same for ZoomIt's own icon.
 pub const WM_ZOOMIT_TRAY: u32 = WM_APP + 2;
+/// A window of the settings asks the host to show a notification.
+pub const WM_TEST_NOTIFICATION: u32 = WM_APP + 3;
 pub const CLASS_HOST: PCWSTR = w!("ToysRust.Host");
 pub const CLASS_OVERLAY: PCWSTR = w!("ToysRust.Overlay");
 pub const CLASS_PANEL: PCWSTR = w!("ToysRust.Panel");
@@ -43,6 +45,7 @@ pub enum Event {
     DisplayChange,
     Tray(u32),
     TaskbarCreated,
+    TestNotification,
     ZoomItTray(u32),
     Quit,
 }
@@ -82,6 +85,8 @@ thread_local! {
     static REMAPS: RefCell<Vec<(usize, Rc<dyn KeyRemap>)>> = const { RefCell::new(Vec::new()) };
     static QUEUE: RefCell<VecDeque<Event>> = const { RefCell::new(VecDeque::new()) };
     static BINDS: RefCell<Vec<Bind>> = const { RefCell::new(Vec::new()) };
+    /// Where shortcuts do not work: with a full-screen program in front, and in these programs (upper case).
+    static OFF: RefCell<(bool, Vec<String>)> = const { RefCell::new((false, Vec::new())) };
     static WATCH_KEYS: Cell<bool> = const { Cell::new(false) };
     /// Modules (one bit each) that see every key for a while, besides those that always do.
     static KEY_WATCHERS: Cell<u64> = const { Cell::new(0) };
@@ -121,6 +126,22 @@ pub fn pop() -> Option<Event> {
 }
 pub fn set_binds(b: Vec<Bind>) {
     BINDS.set(b);
+}
+pub fn set_shortcuts_off(full_screen: bool, apps: Vec<String>) {
+    OFF.set((full_screen, apps));
+}
+/// Whether the program in front keeps the keys of our shortcuts. Asked inside the hook, only once keys have matched.
+pub fn shortcuts_off() -> bool {
+    OFF.with_borrow(|(off_full_screen, apps)| {
+        if !*off_full_screen && apps.is_empty() {
+            return false;
+        }
+        let front = unsafe { GetForegroundWindow() };
+        crate::logic::shortcuts_off(*off_full_screen, apps, full_screen, || process_path(front).to_uppercase())
+            // Neither the desktop nor a window or overlay of ours.
+            && !matches!(crate::win::class(front).as_str(), "Progman" | "WorkerW")
+            && !std::env::current_exe().is_ok_and(|exe| process_path(front).eq_ignore_ascii_case(&exe.to_string_lossy()))
+    })
 }
 pub fn set_remap(module: usize, filter: Option<Rc<dyn KeyRemap>>) {
     REMAPS.with_borrow_mut(|f| {
@@ -271,7 +292,7 @@ unsafe extern "system" fn keyboard_proc(code: i32, wp: WPARAM, lp: LPARAM) -> LR
     }
     if down {
         let key = Hotkey { win: win_down(), ctrl: is_down(VK_CONTROL), shift: is_down(VK_SHIFT), alt: is_down(VK_MENU), key: vk as u8 };
-        if let Some(b) = BINDS.with_borrow(|b| b.iter().find(|b| b.key == key).copied()) {
+        if let Some(b) = BINDS.with_borrow(|b| b.iter().find(|b| b.key == key).copied()).filter(|_| !shortcuts_off()) {
             if !repeated || b.repeat {
                 push(Event::Hotkey { module: b.module, id: b.id });
             }
@@ -549,6 +570,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         }
         WM_TRAY => push(Event::Tray(lp.0 as u32)),
         WM_ZOOMIT_TRAY => push(Event::ZoomItTray(lp.0 as u32)),
+        WM_TEST_NOTIFICATION => push(Event::TestNotification),
         WM_WTSSESSION_CHANGE => match wp.0 as u32 {
             WTS_SESSION_LOCK => push(Event::SessionLock(true)),
             WTS_SESSION_UNLOCK => push(Event::SessionLock(false)),
@@ -664,7 +686,7 @@ pub fn panel_cursor(hwnd: HWND, name: Option<PCWSTR>) {
 
 /// A balloon from the tray icon of `host`.
 pub fn notify(host: HWND, title: &str, text: &str) {
-    if crate::prefs::quiet() {
+    if crate::prefs::quiet() || crate::prefs::quiet_full_screen() && full_screen() {
         return;
     }
     let mut data = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: host, uID: 1, uFlags: NIF_INFO, dwInfoFlags: NIIF_WARNING, ..Default::default() };

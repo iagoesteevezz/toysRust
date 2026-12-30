@@ -20,7 +20,7 @@
  "install_h": "1 つのファイル、3 つの手順",
  "step_1": "最新リリースから <code>toysrust-…-x64.exe</code>(ARM プロセッサなら <code>-arm64.exe</code>) をダウンロードします。",
  "step_2": "PowerToys を使っている場合は、通知領域のアイコンから終了します。",
- "step_3": "ファイルを開きます。インストールするには Settings › General の <b>Install on this computer</b> を選びます。",
+ "step_3": "ファイルを開きます。インストールするには Settings › Updates の <b>Install on this computer</b> を選びます。",
  "warn": "新しいプログラムには Windows の警告が出ることがあります。その場合は<b>詳細情報 › 実行</b>を選んでください。アカウントも広告もテレメトリもありません。インストール版は 1 日 1 回 GitHub で更新を確認します。",
  "source": "ソースコード",
  "bug": "問題を報告",

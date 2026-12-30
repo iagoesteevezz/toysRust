@@ -440,7 +440,7 @@ impl View for Welcome {
     fn notice(&mut self, ui: &mut Ui, n: Notice) {
         match n {
             Notice::Signal | Notice::Active(true) => self.data.reload(),
-            Notice::SystemColors => ui.th = Theme::load(host::mode_of(&self.data.general)),
+            Notice::SystemColors => ui.th = Theme::load(general::mode_of(&self.data.general)),
             _ => {}
         }
     }
@@ -472,7 +472,7 @@ fn releases(text: &'static str) -> Vec<Release> {
 }
 
 /// "December 28, 2026" as the language of the interface writes it.
-fn date((year, month, day): (u16, u16, u16), form: ENUM_DATE_FORMATS_FLAGS) -> String {
+pub(super) fn date((year, month, day): (u16, u16, u16), form: ENUM_DATE_FORMATS_FLAGS) -> String {
     use windows::Win32::{Foundation::SYSTEMTIME, Globalization::GetDateFormatEx};
     let lang = crate::lang::current();
     let tag = sys::wide(crate::lang::LANGS.iter().find(|l| l.0 == lang).map_or("en-US", |l| l.1));
@@ -577,7 +577,7 @@ impl View for News {
 
     fn notice(&mut self, ui: &mut Ui, n: Notice) {
         if let Notice::SystemColors = n {
-            ui.th = Theme::load(host::mode_of(&self.data.general));
+            ui.th = Theme::load(general::mode_of(&self.data.general));
         }
     }
 }

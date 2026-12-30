@@ -519,7 +519,7 @@ impl Settings {
             }
             Kind::File(button) => {
                 if ui.button(id, at, t(*button), None, Button::Standard, enabled) {
-                    self.picking = Some((host::pick(owner(), false), i, f.key));
+                    self.picking = Some((general::pick(owner(), false), i, f.key));
                 }
                 None
             }
@@ -531,7 +531,7 @@ impl Settings {
             }
             Kind::Folder(button) => {
                 if ui.button(id, at, t(*button), None, Button::Standard, enabled) {
-                    self.picking = Some((host::pick(owner(), true), i, f.key));
+                    self.picking = Some((general::pick(owner(), true), i, f.key));
                 }
                 None
             }

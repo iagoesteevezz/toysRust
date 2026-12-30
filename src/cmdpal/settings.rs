@@ -169,6 +169,16 @@ pub fn hotkey_json(h: Hotkey) -> Value {
     json!({"win": h.win, "ctrl": h.ctrl, "alt": h.alt, "shift": h.shift, "code": h.key, "key": ""})
 }
 
+/// The global shortcut of a command; no key takes it away.
+pub fn set_command_hotkey(doc: &mut Value, command: &str, h: Hotkey) {
+    let mut all = doc["CommandHotkeys"].as_array().cloned().unwrap_or_default();
+    all.retain(|x| x["CommandId"] != command);
+    if h.key != 0 {
+        all.push(json!({"CommandId": command, "Hotkey": hotkey_json(h)}));
+    }
+    doc["CommandHotkeys"] = Value::Array(all);
+}
+
 /// C# writes enums as names; numbers are accepted too.
 fn choice(v: &Value, names: &[&str], default: i64) -> i64 {
     v.as_i64().or_else(|| names.iter().position(|n| v.as_str().is_some_and(|s| s.eq_ignore_ascii_case(n))).map(|i| i as i64)).unwrap_or(default)

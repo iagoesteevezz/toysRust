@@ -10,6 +10,11 @@ pub fn is_app_excluded(path_upper: &str, title_upper: &str, excluded: &[String])
     })
 }
 
+/// Whether keys that match a shortcut are left to the program in front. Each question is only asked if needed.
+pub fn shortcuts_off(off_full_screen: bool, apps: &[String], full_screen: impl FnOnce() -> bool, path_upper: impl FnOnce() -> String) -> bool {
+    (off_full_screen && full_screen()) || (!apps.is_empty() && is_app_excluded(&path_upper(), "", apps))
+}
+
 /// Whole notches of a wheel. Touchpads send many small turns, which only count once they add up to one.
 #[derive(Clone, Copy, Default)]
 pub struct Notches(i32);

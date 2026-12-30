@@ -20,7 +20,7 @@
  "install_h": "一个文件，三个步骤",
  "step_1": "从最新版本下载 <code>toysrust-…-x64.exe</code>(ARM 处理器请选 <code>-arm64.exe</code>)。",
  "step_2": "如果装有 PowerToys，请从通知区域图标退出它。",
- "step_3": "打开该文件。若要安装，请在 Settings › General 中选择 <b>Install on this computer</b>。",
+ "step_3": "打开该文件。若要安装，请在 Settings › Updates 中选择 <b>Install on this computer</b>。",
  "warn": "对于新下载的程序，Windows 可能会发出警告：选择<b>更多信息 › 仍要运行</b>。没有账户，没有广告，没有遥测；已安装的版本每天在 GitHub 检查一次更新。",
  "source": "源代码",
  "bug": "报告问题",

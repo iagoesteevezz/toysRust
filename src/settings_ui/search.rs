@@ -48,11 +48,12 @@ pub fn find(query: &str) -> (Vec<Hit>, Vec<Hit>) {
             }
         }
     }
-    let general = res("Shell_General.Content");
-    for title in [res("GeneralPage_RunAtStartUp.Header"), res("GeneralSettings_AlwaysRunAsAdminText.Header"), res("LanguageHeader.Header"), res("ColorModeHeader.Header"), res("General_SettingsBackupAndRestore.Header"), tr("Accent color", "Color de énfasis"), tr("Text size", "Tamaño del texto"), tr("Animations", "Animaciones"), tr("Compact view", "Vista compacta"), tr("Wide scrollbars", "Barras de desplazamiento anchas"), tr("Notifications", "Notificaciones"), tr("Notification sound", "Sonido de las notificaciones"), tr("Open on the last page", "Abrir por la última página"), res("General_VersionAndUpdate.Header"), res("GeneralPage_AutoDownloadAndInstallUpdates.Header"), tr("Tour", "Recorrido"), res("GeneralPage_EnableQuickAccess.Header"), res("GeneralPage_QuickAccessShortcut.Header"), tr("Quick access icons", "Iconos del acceso rápido"), tr("Window material", "Material de las ventanas"), tr("Flyouts and pop-ups material", "Material de los paneles emergentes")] {
-        // "Back up" is also "backup".
-        if has(title) || has(&title.replace(' ', "")) {
-            settings.push(Hit { page: Page::General, target: None, title, place: general, desc: "", icon: "PowerToys" });
+    for part in Part::ALL {
+        for title in std::iter::once(part.title()).chain(part.settings()) {
+            // "Back up" is also "backup".
+            if has(title) || has(&title.replace(' ', "")) {
+                settings.push(Hit { page: Page::General(part), target: None, title, place: part.title(), desc: "", icon: "PowerToys" });
+            }
         }
     }
     modules.sort_by_key(|h| !h.title.to_lowercase().starts_with(&q));

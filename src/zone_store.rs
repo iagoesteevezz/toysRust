@@ -104,6 +104,10 @@ impl ZoneStore {
     /// Reads again the files that others edit. Returns whether any layout may have changed.
     pub fn refresh(&mut self) -> bool {
         let mut changed = false;
+        // Cleared from the settings: what is remembered must not write it back.
+        if Store::read(&self.dir.join(HISTORY)).is_ok_and(|v| v["app-zone-history"].as_array().is_some_and(Vec::is_empty)) {
+            self.history.clear();
+        }
         for (i, file) in [APPLIED, CUSTOM, HOTKEYS, DEFAULTS].iter().enumerate() {
             // Unreadable means it is being written: keep what we have, another notification follows.
             let Ok(v) = Store::read(&self.dir.join(file)) else { continue };
@@ -471,5 +475,23 @@ mod tests {
         s.set_layout(&id("p1", 1, D1), LayoutData { uuid: Guid(1), kind: Kind::Custom, ..Default::default() });
         assert_eq!(s.layout_or_default(&id("p1", 1, D1), false).unwrap(), LayoutData { uuid: Guid(1), kind: Kind::Custom, show_spacing: false, spacing: 3, zone_count: 2, radius: 5 });
         done(s);
+    }
+}
+
+#[cfg(test)]
+mod cleared_tests {
+    use super::*;
+
+    #[test]
+    fn a_history_emptied_from_the_settings_is_forgotten() {
+        let dir = std::env::temp_dir().join(format!("toysrust-zones-cleared-{}", std::process::id()));
+        let mut store = ZoneStore::new(dir.clone());
+        store.history.insert("a.exe".into(), vec![]);
+        store.refresh();
+        assert_eq!(store.history.len(), 1, "without the file nothing is forgotten");
+        Store::write(&dir.join(HISTORY), &json!({"app-zone-history": []})).unwrap();
+        store.refresh();
+        assert!(store.history.is_empty());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

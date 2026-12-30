@@ -17,6 +17,8 @@ pub struct Theme {
     pub dark: bool,
     /// The user's high contrast colors: no tints and no transparency.
     pub contrast: bool,
+    /// The dark theme over pure black, for OLED screens.
+    pub black: bool,
     pub back: Argb,
     pub ink: Argb,
     pub ink2: Argb,
@@ -87,7 +89,17 @@ impl Theme {
             Mode::System => system_dark(),
             m => m == Mode::Dark,
         };
-        Self::plain(dark, crate::prefs::accent(dark).map_or_else(|| accent(dark), Argb::rgb))
+        let theme = Self::plain(dark, crate::prefs::accent(dark).map_or_else(|| accent(dark), Argb::rgb));
+        if crate::prefs::look().2 { theme.blackened() } else { theme }
+    }
+
+    /// Pure black behind and near black on it. The light theme and high contrast stay as they are.
+    pub fn blackened(self) -> Self {
+        if !self.dark || self.contrast {
+            return self;
+        }
+        // Cards are translucent, so they come out near black; their outline has to be light.
+        Self { black: true, back: Argb::rgb(0), flyout: Argb::rgb(0x141414), card_line: tone(0x19, 0xFF), ..self }
     }
 
     pub fn plain(dark: bool, accent: Argb) -> Self {
@@ -97,6 +109,7 @@ impl Theme {
             Self {
                 dark,
                 contrast: false,
+                black: false,
                 back: Argb::rgb(0x202020),
                 ink: Argb::rgb(0xFFFFFF),
                 ink2: tone(0xC5, 0xFF),
@@ -125,6 +138,7 @@ impl Theme {
             Self {
                 dark,
                 contrast: false,
+                black: false,
                 back: Argb::rgb(0xF3F3F3),
                 ink: Argb::rgb(0x1B1B1D),
                 ink2: tone(0xA3, 0),
@@ -158,6 +172,7 @@ impl Theme {
         Self {
             dark: back.luminance() < 0.5,
             contrast: true,
+            black: false,
             back,
             ink,
             ink2: ink,
@@ -199,8 +214,10 @@ mod tests {
     #[test]
     fn texts_and_states_are_readable() {
         let chosen = crate::prefs::ACCENTS.iter().flat_map(|a| [(false, a.1), (true, a.2)]);
-        for (dark, accent) in [(true, 0x4CC2FF), (false, 0x005FB8), (true, 0xFFB3B3), (false, 0x7A4B00)].into_iter().chain(chosen) {
-            let t = Theme::plain(dark, Argb::rgb(accent));
+        let custom = [0, 0xFFFFFF, 0xFF0000, 0x00FF00, 0x0000FF, 0xFFFF00, 0x808080, 0x0078D4, 0x202020, 0xF3F3F3];
+        let custom = custom.into_iter().flat_map(|c| [false, true].map(|dark| (dark, crate::prefs::readable(c, dark))));
+        let all = [(true, 0x4CC2FF), (false, 0x005FB8), (true, 0xFFB3B3), (false, 0x7A4B00)].into_iter().chain(chosen).chain(custom);
+        for t in all.flat_map(|(dark, accent)| [Theme::plain(dark, Argb::rgb(accent)), Theme::plain(dark, Argb::rgb(accent)).blackened()]) {
             assert!(ratio(t.ink, t.back) > 12., "text");
             assert!(ratio(t.ink2, t.back) > 4.5, "secondary text");
             assert!(ratio(t.ink3, t.back) > 3., "placeholder");

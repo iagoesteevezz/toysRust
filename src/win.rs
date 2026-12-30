@@ -84,7 +84,7 @@ fn with_desktops<T>(ask: impl FnOnce(&IVirtualDesktopManager) -> T) -> Option<T>
     MANAGER.with(|m| m.get_or_init(|| unsafe { CoCreateInstance(&VirtualDesktopManager, None, CLSCTX_INPROC_SERVER) }.ok()).as_ref().map(ask))
 }
 
-fn elevated_process(process: HANDLE) -> Option<bool> {
+pub(crate) fn elevated_process(process: HANDLE) -> Option<bool> {
     unsafe {
         let mut token = HANDLE::default();
         OpenProcessToken(process, TOKEN_QUERY, &mut token).ok()?;

@@ -134,6 +134,12 @@ fn notify() {
     unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None) };
 }
 
+/// Whether its entry is in the registry.
+pub fn registered(menu: Menu) -> bool {
+    let path = sys::wide(&format!("{CLASSES}{}", menu.roots()[0]));
+    unsafe { RegGetValueW(HKEY_CURRENT_USER, PCWSTR(path.as_ptr()), PCWSTR::null(), RRF_RT_ANY, None, None, None) }.is_ok()
+}
+
 /// Replaces what the menu had by `keys`. Never call it for a private instance.
 pub fn install(menu: Menu, keys: &[Key]) -> io::Result<()> {
     let r = delete(menu).and_then(|()| keys.iter().try_for_each(write));

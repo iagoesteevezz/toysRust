@@ -158,7 +158,7 @@ Every utility has its section in [the guide](docs/utilities.md): shortcut, optio
 
 1. Download `toysrust-…-x64.exe` (`-arm64` for a PC with an ARM processor) from the [latest release](https://github.com/iagoesteevezz/toysRust/releases/latest).
 2. Close PowerToys from its tray icon, if you have it. The two do not run together.
-3. Open the file. To keep it, choose **Install on this computer** in Settings › General.
+3. Open the file. To keep it, choose **Install on this computer** in Settings › Updates.
 
 <details>
 <summary><b>Updates, silent install and uninstall</b></summary>
@@ -175,7 +175,7 @@ Every utility has its section in [the guide](docs/utilities.md): shortcut, optio
 
 ToysRust lives in the notification area. A click on its icon opens Quick Access, with your utilities and their switches; Settings is one click further. The welcome guide explains each utility. The first time, Bricky, the brick of the logo, shows you around.
 
-The language, English at first, is changed in Settings › General. So are the material of the windows (Mica, acrylic or glass), the accent color and the animations.
+The language, English at first, is changed in Settings. So are the material of the windows (Mica, acrylic or glass), the accent color and the animations.
 
 ## Build from source
 
@@ -268,7 +268,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 
 Every release is built from this repository by [GitHub Actions](.github/workflows/release.yml), from a tagged commit of the main branch, with a build provenance attestation, and scanned on VirusTotal before it is offered.
 
-**Privacy.** ToysRust sends no telemetry and collects no personal data. It connects to other systems only to check this repository's releases for updates (Settings › General), and when you ask it to: Mouse Without Borders with the computers you connect, or a web search from PowerToys Run or Command Palette.
+**Privacy.** ToysRust sends no telemetry and collects no personal data. It connects to other systems only to check this repository's releases for updates (Settings › Updates), and when you ask it to: Mouse Without Borders with the computers you connect, or a web search from PowerToys Run or Command Palette.
 
 ## Thanks
 

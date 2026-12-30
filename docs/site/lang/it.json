@@ -20,7 +20,7 @@
  "install_h": "Un file, tre passi",
  "step_1": "Scarica <code>toysrust-…-x64.exe</code> (o <code>-arm64.exe</code> per un processore ARM) dall’ultima versione.",
  "step_2": "Chiudi PowerToys dalla sua icona nell’area di notifica, se lo hai.",
- "step_3": "Aprilo. Per tenerlo, scegli <b>Install on this computer</b> in Settings › General.",
+ "step_3": "Aprilo. Per tenerlo, scegli <b>Install on this computer</b> in Settings › Updates.",
  "warn": "Windows potrebbe avvisarti all’apertura di un nuovo download: <b>Ulteriori informazioni › Esegui comunque</b>. Nessun account, pubblicità o telemetria; la copia installata cerca aggiornamenti su GitHub una volta al giorno.",
  "source": "Codice sorgente",
  "bug": "Segnala un problema",

@@ -1,8 +1,8 @@
 //! The options PowerToys does not have, in `ToysRust\settings.json` inside its settings folder, so
 //! that none of its own files changes and its backup still takes them along.
-use crate::settings::Store;
+use crate::settings::{Argb, Store, parse_color};
 use serde_json::Value;
-use std::{path::{Path, PathBuf}, sync::{OnceLock, RwLock, atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed}}};
+use std::{path::{Path, PathBuf}, sync::{OnceLock, RwLock, atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering::Relaxed}}};
 
 /// Accent colors to choose instead of Windows': (word saved, on a light theme, on a dark one).
 pub const ACCENTS: [(&str, u32, u32); 7] = [
@@ -15,18 +15,26 @@ pub const ACCENTS: [(&str, u32, u32); 7] = [
     ("purple", 0x6B3FA0, 0xC4A7FF),
 ];
 
+/// The custom accent until one is picked.
+const CUSTOM_ACCENT: u32 = 0x0078D4;
+
 /// Text sizes to choose instead of Windows', in percent.
 pub const TEXT_SIZES: [usize; 4] = [100, 110, 125, 150];
 
 /// The percent chosen; 0 is Windows' own.
 static TEXT: AtomicUsize = AtomicUsize::new(0);
-/// Its place in `ACCENTS` plus one; 0 is Windows' own.
+/// Its place in `ACCENTS` plus one; 0 is Windows' own, and past the last one is the custom color.
 static ACCENT: AtomicUsize = AtomicUsize::new(0);
+static CUSTOM: AtomicU32 = AtomicU32::new(CUSTOM_ACCENT);
+static BLACK: AtomicBool = AtomicBool::new(false);
 static STILL: AtomicBool = AtomicBool::new(false);
 static COMPACT: AtomicBool = AtomicBool::new(false);
 static QUIET: AtomicBool = AtomicBool::new(false);
 static WIDE: AtomicBool = AtomicBool::new(false);
 static MUTE: AtomicBool = AtomicBool::new(false);
+static QUIET_FULL: AtomicBool = AtomicBool::new(false);
+/// Milliseconds; 0 until something is read.
+static SIGN: AtomicUsize = AtomicUsize::new(0);
 
 /// The materials chosen; None until something is read, which means the defaults.
 #[cfg(windows)]
@@ -76,17 +84,64 @@ pub fn apply(v: &Value) {
     if let Ok(mut m) = MATERIAL.write() {
         *m = Some(crate::material::Choice::read(v));
     }
-    ACCENT.store(accent_of(v), Relaxed);
+    let (accent, custom, black) = look_of(v);
+    ACCENT.store(accent, Relaxed);
+    CUSTOM.store(custom, Relaxed);
+    BLACK.store(black, Relaxed);
+    // For the resident process: on the thread of the keyboard hook, which is the one that reads it.
+    #[cfg(windows)]
+    {
+        let apps = v["shortcuts_off_apps"].as_str().unwrap_or("").lines().map(|l| l.trim().to_uppercase()).filter(|l| !l.is_empty()).collect();
+        crate::sys::set_shortcuts_off(flag(v, "shortcuts_off_fullscreen", false), apps);
+    }
     TEXT.store(text_size_of(v), Relaxed);
     STILL.store(!v["animations"].as_bool().unwrap_or(true), Relaxed);
     WIDE.store(flag(v, "wide_scrollbars", false), Relaxed);
     MUTE.store(!flag(v, "notification_sound", true), Relaxed);
     COMPACT.store(v["compact"].as_bool().unwrap_or(false), Relaxed);
     QUIET.store(!v["notifications"].as_bool().unwrap_or(true), Relaxed);
+    QUIET_FULL.store(flag(v, "quiet_full_screen", false), Relaxed);
+    SIGN.store(SIGN_TIMES[sign_time_of(v)].1 as usize, Relaxed);
 }
 
 pub fn accent_of(v: &Value) -> usize {
+    if v["accent"] == "custom" {
+        return ACCENTS.len() + 1;
+    }
     ACCENTS.iter().position(|a| v["accent"].as_str() == Some(a.0)).map_or(0, |i| i + 1)
+}
+
+/// How long the signs of the utilities stay: (word saved, milliseconds).
+pub const SIGN_TIMES: [(&str, u32); 3] = [("short", 1000), ("normal", 2000), ("long", 4000)];
+
+pub fn sign_time_of(v: &Value) -> usize {
+    SIGN_TIMES.iter().position(|t| v["sign_time"].as_str() == Some(t.0)).unwrap_or(1)
+}
+
+/// The custom accent color, as 0xRRGGBB.
+pub fn custom_of(v: &Value) -> u32 {
+    v["accent_color"].as_str().and_then(parse_color).map_or(CUSTOM_ACCENT, |c| (c.r as u32) << 16 | (c.g as u32) << 8 | c.b as u32)
+}
+
+/// What a theme takes from the file: a window made with another one is out of date.
+pub fn look_of(v: &Value) -> (usize, u32, bool) {
+    (accent_of(v), custom_of(v), flag(v, "black_dark", false))
+}
+
+pub fn look() -> (usize, u32, bool) {
+    (ACCENT.load(Relaxed), CUSTOM.load(Relaxed), BLACK.load(Relaxed))
+}
+
+/// A color as it is, or made lighter or darker until it reads well on the theme's background and takes text on it.
+pub fn readable(color: u32, dark: bool) -> u32 {
+    // The backgrounds of `Theme::plain`, and the contrast that keeps the text on the accent at 4.5 too.
+    let (back, to, least) = if dark { (0x202020, 0xFFFFFF, 6.) } else { (0xF3F3F3, 0, 4.5) };
+    let light = |c: Argb| c.luminance() + 0.05;
+    let c = (0..=20).map(|n| Argb::rgb(color).mix(Argb::rgb(to), n as f32 / 20.)).find(|c| {
+        let (a, b) = (light(*c), light(Argb::rgb(back)));
+        a.max(b) / a.min(b) >= least
+    });
+    c.map_or(to, |c| (c.r as u32) << 16 | (c.g as u32) << 8 | c.b as u32)
 }
 
 /// An option that is on or off; anything else in the file is its default.
@@ -107,8 +162,12 @@ pub fn text_size() -> Option<f32> {
 
 /// The chosen accent, if it is not Windows'.
 pub fn accent(dark: bool) -> Option<u32> {
-    let a = ACCENTS.get(ACCENT.load(Relaxed).checked_sub(1)?)?;
-    Some(if dark { a.2 } else { a.1 })
+    let n = ACCENT.load(Relaxed).checked_sub(1)?;
+    Some(match ACCENTS.get(n) {
+        Some(a) if dark => a.2,
+        Some(a) => a.1,
+        None => readable(CUSTOM.load(Relaxed), dark),
+    })
 }
 
 /// Animations are turned off for ToysRust, whatever Windows says.
@@ -133,6 +192,19 @@ pub fn mute() -> bool {
 /// No balloons from the tray icon.
 pub fn quiet() -> bool {
     QUIET.load(Relaxed)
+}
+
+/// No balloons while a game, a film or a presentation has the screen.
+pub fn quiet_full_screen() -> bool {
+    QUIET_FULL.load(Relaxed)
+}
+
+/// Milliseconds a sign stays on the screen.
+pub fn sign_time() -> u32 {
+    match SIGN.load(Relaxed) {
+        0 => SIGN_TIMES[1].1,
+        ms => ms as u32,
+    }
 }
 
 #[cfg(test)]
