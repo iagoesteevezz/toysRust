@@ -1,7 +1,7 @@
 //! The host: one thread, one message loop, one tray icon, one keyboard hook.
 use crate::{backup, prefs, editors::{self, Editor}, file_explorer, file_windows::{self, Tool}, gpo, install, update, modules::{self, ALL, Cx, Module}, settings::{Props, Store, is_enabled}, settings_ui::{self, Window}, shell_menu::{self, Menu}, sys::{self, Bind, Event}};
 use serde_json::Value;
-use std::{fmt::Display, io::Write, path::PathBuf, rc::Rc, sync::OnceLock};
+use std::{fmt::Display, io::Write, path::PathBuf, rc::Rc, sync::{OnceLock, atomic::{AtomicBool, Ordering::Relaxed}}};
 use windows::{
     Win32::{
         Foundation::*,
@@ -15,6 +15,8 @@ use windows::{
 const T_RELOAD: usize = 0xFF00;
 /// Every hour: looks whether a check for updates or an automatic backup is due.
 const T_UPDATE: usize = 0xFF02;
+/// The question about a new version came while something had the whole screen.
+static ASK_LATER: AtomicBool = AtomicBool::new(false);
 const MENU_EXIT: usize = 1;
 const MENU_DOCS: usize = 2;
 const MENU_DISPLAY: usize = 3;
@@ -358,6 +360,17 @@ impl App {
             Event::TestNotification => sys::notify(sys::host(), "ToysRust", tr("This is how a notification looks.", "Así se ve una notificación.")),
             Event::Timer(T_UPDATE) => {
                 sys::set_timer(T_UPDATE, 60 * 60 * 1000);
+                if ASK_LATER.swap(false, Relaxed) && let Some(dir) = log_folder().map(std::path::Path::to_path_buf) {
+                    let (window, root) = (sys::host().0 as usize, self.store.root.clone());
+                    std::thread::spawn(move || {
+                        // It may have been installed or skipped from the settings meanwhile.
+                        let state = update::read(&dir);
+                        let own = Store::read(&prefs::path(&root)).unwrap_or_default();
+                        if update::announce(&state.version, "", own["update_skipped"].as_str().unwrap_or_default()) {
+                            ask(HWND(window as _), &dir, &root, &state);
+                        }
+                    });
+                }
                 // Only the installed program looks for updates by itself.
                 if install::installed() {
                     self.periodic_update_check();
@@ -382,8 +395,9 @@ impl App {
 /// Asks whether to install the new version: a downloaded one installs and restarts ToysRust, one not yet
 /// downloaded opens the page of updates, where it can be. Runs on the checking thread, so the host keeps going.
 fn ask(host: HWND, dir: &std::path::Path, root: &std::path::Path, state: &update::State) {
-    // shortcut: not asked again for this version, the page of updates still shows it; ask later if that is missed.
     if crate::prefs::quiet_full_screen() && sys::full_screen() {
+        // Asked again at the next hourly look.
+        ASK_LATER.store(true, Relaxed);
         return;
     }
     let ready = state.status == update::Status::Ready;

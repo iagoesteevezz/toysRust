@@ -94,7 +94,6 @@ pub fn apply(v: &Value) {
         let apps = v["shortcuts_off_apps"].as_str().unwrap_or("").lines().map(|l| l.trim().to_uppercase()).filter(|l| !l.is_empty()).collect();
         crate::sys::set_shortcuts_off(flag(v, "shortcuts_off_fullscreen", false), apps);
     }
-    ACCENT.store(accent_of(v), Relaxed);
     TEXT.store(text_size_of(v), Relaxed);
     STILL.store(!v["animations"].as_bool().unwrap_or(true), Relaxed);
     WIDE.store(flag(v, "wide_scrollbars", false), Relaxed);

@@ -124,13 +124,11 @@ impl Part {
             Self::Updates => vec![res("General_VersionAndUpdate.Header"), tr("How often to look for a new version", "Cada cuánto buscar una versión nueva"), tr("Skip this version", "Saltar esta versión"), res("GeneralPage_AutoDownloadAndInstallUpdates.Header"), res("GeneralPage_ShowWhatsNewAfterUpdates.Content")],
             Self::Backup => vec![res("General_SettingsBackupAndRestore.Header"), tr("Automatic copies", "Copias automáticas"), tr("Saved copies", "Copias guardadas"), tr("Export settings", "Exportar ajustes"), tr("Import settings", "Importar ajustes"), tr("Settings files", "Archivos de ajustes"), tr("Start again", "Empezar de cero")],
             Self::About => vec![tr("Version", "Versión"), tr("Star on GitHub", "Dar una estrella en GitHub"), tr("Report a bug", "Informar de un error"), tr("Suggest something", "Proponer algo"), res("GeneralPage_Documentation.Text"), tr("Tour", "Recorrido"), tr("Welcome window", "Ventana de bienvenida"), tr("Release notes", "Notas de las versiones"), tr("Website", "Página web"), "Buy me a coffee", "GitHub Sponsors", tr("Licences", "Licencias")],
-            Self::Keys | Self::Changed | Self::Performance | Self::Privacy | Self::Diagnostics => vec![],
             Self::Keys => vec![tr("Not while a full-screen program is in front", "No con un programa a pantalla completa delante"), tr("Not in these programs", "No en estos programas")],
-            Self::Changed | Self::Performance | Self::Privacy | Self::Diagnostics => vec![],
             Self::Performance => vec![tr("Other ToysRust processes", "Otros procesos de ToysRust")],
             Self::Privacy => vec![tr("What uses the network", "Qué usa la red"), tr("What is kept on this computer", "Qué se guarda en este equipo"), tr("What can see your keys and mouse", "Qué puede ver tu teclado y tu ratón")],
             Self::Diagnostics => vec![tr("Report for an issue", "Informe para una incidencia"), tr("Restart ToysRust", "Reiniciar ToysRust"), tr("Checks", "Comprobaciones"), tr("Last errors", "Últimos errores")],
-            Self::Keys | Self::Changed => vec![],
+            Self::Changed => vec![],
         }
     }
 }

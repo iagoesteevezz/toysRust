@@ -15,6 +15,14 @@ fn pages() -> Vec<(&'static str, &'static str)> {
     Part::ALL.into_iter().map(|p| (p.word(), p.title())).chain(utilities).collect()
 }
 
+/// What is chosen, in words.
+pub(super) fn opening_name(own: &Value) -> &'static str {
+    if prefs::flag(own, "reopen_last_page", false) {
+        return tr("The last page I visited", "La última página que visité");
+    }
+    opening(own).and_then(|w| pages().into_iter().find(|p| p.0 == w)).map_or(res("DashboardTitle.Text"), |p| p.1)
+}
+
 #[derive(Default)]
 pub struct State {
     /// The expander, closed by the user or opened.

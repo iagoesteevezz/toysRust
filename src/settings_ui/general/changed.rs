@@ -1,6 +1,6 @@
 //! Every setting that is not as it came.
 use super::*;
-use crate::{material, modules::zoomit::config as zoomit, ui::hotkey::describe};
+use crate::{app, material, modules::zoomit::config as zoomit, ui::hotkey::describe};
 
 #[derive(Default)]
 pub struct State {
@@ -180,9 +180,12 @@ fn program(data: &Data) -> Vec<Change> {
         (false, Part::Updates, "download_updates_automatically", true, res("GeneralPage_AutoDownloadAndInstallUpdates.Header")),
         (false, Part::Updates, "show_new_updates_toast_notification", true, res("GeneralPage_ShowNewUpdatesToast.Header")),
         (false, Part::Updates, "show_whats_new_after_updates", true, res("GeneralPage_ShowWhatsNewAfterUpdates.Content")),
-        (true, Part::Start, "reopen_last_page", false, tr("Open on the last page", "Abrir por la última página")),
         (true, Part::Notices, "notifications", true, tr("Notifications", "Notificaciones")),
         (true, Part::Notices, "notification_sound", true, tr("Notification sound", "Sonido de las notificaciones")),
+        (true, Part::Notices, "quiet_full_screen", false, tr("Not in full screen", "No en pantalla completa")),
+        (true, Part::Keys, "shortcuts_off_fullscreen", false, tr("Not while a full-screen program is in front", "No con un programa a pantalla completa delante")),
+        (false, Part::Quick, "show_tray_icon", true, res("ShowSystemTrayIcon.Header")),
+        (true, Part::Look, "black_dark", false, tr("Black background in the dark theme", "Fondo negro en el tema oscuro")),
         (true, Part::Look, "compact", false, tr("Compact view", "Vista compacta")),
         (true, Part::Look, "wide_scrollbars", false, tr("Wide scrollbars", "Barras de desplazamiento anchas")),
         (true, Part::Look, "animations", true, tr("Animations", "Animaciones")),
@@ -202,11 +205,48 @@ fn program(data: &Data) -> Vec<Change> {
     let keys = Props(&json!({ "properties": { "keys": general["quick_access_shortcut"] } })).hotkey("keys", Default::default());
     add(Part::Quick, res("GeneralPage_QuickAccessShortcut.Header"), Set::General("quick_access_shortcut", None), keys_words(keys), keys_words(Default::default()));
 
-    let accents = [tr("Windows color", "Color de Windows"), tr("Blue", "Azul"), tr("Teal", "Verde azulado"), tr("Green", "Verde"), tr("Orange", "Naranja"), tr("Red", "Rojo"), tr("Pink", "Rosa"), tr("Purple", "Morado")];
+    let accents = [tr("Windows color", "Color de Windows"), tr("Blue", "Azul"), tr("Teal", "Verde azulado"), tr("Green", "Verde"), tr("Orange", "Naranja"), tr("Red", "Rojo"), tr("Pink", "Rosa"), tr("Purple", "Morado"), tr("Custom", "Personalizado")];
     add(Part::Look, tr("Accent color", "Color de énfasis"), Set::Own("accent", None), accents[prefs::accent_of(own)].into(), accents[0].into());
     let size = |n: usize| if n == 0 { tr("Same as Windows", "Como en Windows").to_string() } else { format!("{n} %") };
     add(Part::Look, tr("Text size", "Tamaño del texto"), Set::Own("text_size", None), size(prefs::text_size_of(own)), size(0));
 
+    if prefs::accent_of(own) > prefs::ACCENTS.len() {
+        let color = |v: &Value| format!("#{:06X}", prefs::custom_of(v));
+        add(Part::Look, tr("Custom color", "Color personalizado"), Set::Own("accent_color", None), color(own), color(&Value::Null));
+    }
+    let opens = [tr("Quick Access", "Acceso rápido"), tr("Settings", "Ajustes"), tr("Menu", "Menú"), tr("Nothing", "Nada")];
+    let presses = [tr("Click on the icon", "Clic en el icono"), tr("Double click on the icon", "Doble clic en el icono"), tr("Middle click on the icon", "Clic central en el icono")];
+    for (n, title) in presses.into_iter().enumerate() {
+        add(Part::Quick, title, Set::Own(app::PRESSES[n].0, None), opens[app::chosen(own, n)].into(), opens[app::chosen(&Value::Null, n)].into());
+    }
+    let columns = |v: &Value| panel::columns(v).to_string();
+    add(Part::Quick, tr("Columns", "Columnas"), Set::Own("quick_access_columns", None), columns(own), columns(&Value::Null));
+    let times = [tr("Short", "Poco"), tr("Normal", "Normal"), tr("Long", "Mucho")];
+    add(Part::Notices, tr("Time on the screen", "Tiempo en pantalla"), Set::Own("sign_time", None), times[prefs::sign_time_of(own)].into(), times[1].into());
+    let apps = own["shortcuts_off_apps"].as_str().unwrap_or("").lines().map(str::trim).filter(|l| !l.is_empty()).collect::<Vec<_>>().join(", ");
+    let none = tr("None", "Ninguno");
+    add(Part::Keys, tr("Not in these programs", "No en estos programas"), Set::Own("shortcuts_off_apps", None), if apps.is_empty() { none.into() } else { short(&apps) }, none.into());
+    let words = [("day", tr("Every day", "Cada día")), ("week", tr("Every week", "Cada semana")), ("never", tr("Only when I ask", "Solo cuando yo lo pida"))];
+    let often = |key: &str, d: usize| words.iter().find(|w| own[key] == w.0).unwrap_or(&words[d]).1.to_string();
+    add(Part::Updates, tr("How often to look for a new version", "Cada cuánto buscar una versión nueva"), Set::Own("update_check", None), often("update_check", 0), words[0].1.into());
+    add(Part::Backup, tr("Automatic copies", "Copias automáticas"), Set::Own("backup_every", None), often("backup_every", 2), words[2].1.into());
+    let page = |v: &Value| start::opening_name(v).to_string();
+    let (title, back) = (tr("When this window opens", "Al abrir esta ventana"), vec![Set::Own("reopen_last_page", None), Set::Own("open_page", None)]);
+    if page(own) != page(&Value::Null) {
+        out.push(Change { group: "ToysRust", title: title.into(), now: page(own), before: page(&Value::Null), place: Page::General(Part::Start), target: None, back });
+    }
+    out.extend(glass(own));
+    out
+}
+
+/// What the windows are made of.
+fn glass(own: &Value) -> Vec<Change> {
+    let mut out = vec![];
+    let mut add = |part: Part, title: &str, set: Set, now: String, before: String| {
+        if now != before {
+            out.push(Change { group: "ToysRust", title: title.into(), now, before, place: Page::General(part), target: None, back: vec![set] });
+        }
+    };
     let (now, start) = (material::Choice::read(own), material::Choice::default());
     let surfaces = |first: &'static str| [first, tr("None (solid)", "Ninguno (sólido)"), "Mica", "Mica Alt", tr("Acrylic", "Acrílico"), tr("Glass", "Cristal")];
     let surface = |names: [&'static str; 6], kind| material::KINDS.iter().position(|k| k.1 == kind).map_or(names[0], |n| names[n]).to_string();
@@ -374,6 +414,20 @@ mod tests {
         Store::write(&prefs::path(&root), &json!({"animations": true, "text_size": 0, "material": "default", "last_page": "Home"})).unwrap();
         let found: Vec<String> = all(&Data::new(root.clone(), true)).iter().map(|c| c.title.clone()).collect();
         assert!(found.is_empty(), "{found:?}");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn every_option_of_the_program_is_listed_and_put_back() {
+        let root = temp("changed-own");
+        let own = json!({"open_page": "About", "quiet_full_screen": true, "shortcuts_off_fullscreen": true, "shortcuts_off_apps": "game.exe", "black_dark": true, "accent": "custom", "accent_color": "#FF0000",
+            "tray_click": "menu", "tray_double_click": "menu", "tray_middle_click": "menu", "quick_access_columns": 5, "sign_time": "long", "update_check": "week", "backup_every": "day"});
+        Store::write(&prefs::path(&root), &own).unwrap();
+        let mut view = Settings::new(Data::new(root.clone(), true), HWND::default());
+        let found = all(&view.data);
+        assert_eq!(found.len(), own.as_object().unwrap().len(), "{:?}", found.iter().map(|c| &c.title).collect::<Vec<_>>());
+        found.into_iter().flat_map(|c| c.back).for_each(|s| view.write_setting(s));
+        assert!(all(&view.data).is_empty());
         std::fs::remove_dir_all(root).unwrap();
     }
 
