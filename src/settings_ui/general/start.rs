@@ -1,5 +1,19 @@
 //! Language, starting with Windows and running as administrator.
-use super::*;
+use super::{*, super::catalog::{self, GROUPS, Item, MOUSE}};
+
+/// The page the window starts on when none is asked for; None is Home.
+pub(in crate::settings_ui) fn opening(own: &Value) -> Option<&str> {
+    own[if prefs::flag(own, "reopen_last_page", false) { "last_page" } else { "open_page" }].as_str()
+}
+
+/// Every page that can be chosen to start on: (its word, its name), in the order of the navigation.
+fn pages() -> Vec<(&'static str, &'static str)> {
+    let utilities = GROUPS.iter().flat_map(|g| g.2).filter_map(|item| match item {
+        Item::Mouse => Some((MOUSE[0].0, res("MouseUtils.ModuleTitle"))),
+        Item::Module(key) => ALL.iter().position(|m| m.key == *key).map(|i| (*key, catalog::name(i))),
+    });
+    Part::ALL.into_iter().map(|p| (p.word(), p.title())).chain(utilities).collect()
+}
 
 #[derive(Default)]
 pub struct State {
@@ -20,11 +34,30 @@ impl Settings {
                 self.data.done(r);
             }
         }
+        let desc = tr("To turn off PowerToys there, or anything else that starts with Windows.", "Para desactivar ahí PowerToys o cualquier otra cosa que se inicie con Windows.");
+        let what = Card { art: Art::Glyph('\u{E71D}'), desc, ..Card::new(tr("Windows startup apps", "Aplicaciones de inicio de Windows")) };
+        if cards::link_card(ui, id_of(2, "startup_apps"), c, &what) {
+            cards::open_url("ms-settings:startupapps");
+        }
         self.administrator(ui, c);
         cards::group(ui, c, tr("This window", "Esta ventana"));
-        self.own_switches(ui, c, &[
-            ("reopen_last_page", false, '\u{E81C}', tr("Open on the last page", "Abrir por la última página"), tr("This window starts where you left it instead of on Home.", "Esta ventana empieza donde la dejaste y no en Inicio.")),
-        ]);
+        self.first_page(ui, c);
+    }
+
+    fn first_page(&mut self, ui: &mut Ui, c: &mut Col) {
+        let pages = pages();
+        let mut names = vec![res("DashboardTitle.Text"), tr("The last page I visited", "La última página que visité")];
+        names.extend(pages.iter().map(|p| p.1));
+        let own = &self.data.own;
+        let chosen = if prefs::flag(own, "reopen_last_page", false) { 1 } else { opening(own).and_then(|w| pages.iter().position(|p| p.0 == w)).map_or(0, |i| i + 2) };
+        let desc = tr("The page it starts on.", "La página por la que empieza.");
+        let control = ui.dropdown_width(&names).max(240.);
+        let at = cards::card(ui, c, &Card { art: Art::Glyph('\u{E81C}'), desc, control, ..Card::new(tr("When this window opens", "Al abrir esta ventana")) });
+        if let Some(n) = ui.dropdown(id_of(2, "open_page"), at, &names, Some(chosen), true) {
+            let word = n.checked_sub(2).map_or("Home", |i| pages[i].0);
+            let r = prefs::update(&self.data.store.root, |d| (d["reopen_last_page"], d["open_page"]) = (json!(n == 1), json!(word)));
+            self.data.done(r);
+        }
     }
 
     fn administrator(&mut self, ui: &mut Ui, c: &mut Col) {
@@ -84,6 +117,22 @@ impl Settings {
                 lang::set(lang::of_tag(tag));
             }
             self.data.done(saved);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_window_starts_where_it_is_told() {
+        assert_eq!(opening(&json!({"last_page": "Peek"})), None);
+        assert_eq!(opening(&json!({"reopen_last_page": true, "last_page": "Peek", "open_page": "Awake"})), Some("Peek"));
+        assert_eq!(opening(&json!({"reopen_last_page": false, "last_page": "Peek", "open_page": "Awake"})), Some("Awake"));
+        // Each one offered is a page that opens.
+        for (word, name) in pages() {
+            assert!(Page::named(word).is_some() && !name.is_empty(), "{word}");
         }
     }
 }

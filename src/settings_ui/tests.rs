@@ -954,9 +954,10 @@ fn toysrust_options_go_to_their_own_file_and_recent_pages_are_offered() {
     let mut view = Settings::new(Data::new(root.clone(), true), HWND::default());
     view.page = Page::General(Part::Start);
     let mut ui = start(&mut view, (1000., 4000.));
-    flip(&mut ui, &mut view, "Open on the last page");
+    click(&mut ui, &mut view, "When this window opens");
+    click(&mut ui, &mut view, "The last page I visited");
     let own = || Store::read(&crate::prefs::path(&root)).unwrap();
-    assert_eq!(own(), json!({"reopen_last_page": true}));
+    assert_eq!(own(), json!({"reopen_last_page": true, "open_page": "Home"}));
     assert_eq!(fs::read_to_string(root.join("settings.json")).unwrap(), general);
     view.go(&mut ui, of_module("AlwaysOnTop"));
     view.go(&mut ui, Page::General(Part::Start));
