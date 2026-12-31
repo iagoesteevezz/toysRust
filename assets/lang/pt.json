@@ -1527,5 +1527,15 @@
   "Windows starts this copy." : "O Windows inicia esta cópia.",
   "Your location" : "Sua localização",
   "{} runs as administrator and ToysRust does not: while it is in front, the shortcuts do not reach it." : "{} é executado como administrador e o ToysRust não: enquanto estiver em primeiro plano, os atalhos não chegam a ele.",
-  "Asks GitHub once a week whether there is a new version." : "Pergunta ao GitHub uma vez por semana se há uma nova versão."
+  "Asks GitHub once a week whether there is a new version." : "Pergunta ao GitHub uma vez por semana se há uma nova versão.",
+  "Opposite-edge resize modifier" : "Tecla da borda oposta",
+  "Hold this key together with the activation modifier and drag with either mouse button to resize the opposite edge or corner. Choose a key that avoids your input-language and application shortcuts." : "Mantenha-a pressionada com a tecla de ativação e arraste com qualquer botão do mouse para redimensionar a borda ou o canto oposto. Escolha uma tecla que não atrapalhe seu idioma nem os atalhos dos seus aplicativos.",
+  "Move windows" : "Mover janelas",
+  "Hold the modifier key and slide one finger on the touchpad or touchscreen to move a window." : "Mantenha a tecla modificadora pressionada e deslize um dedo no touchpad ou na tela touch para mover uma janela.",
+  "Resize windows with two fingers" : "Redimensionar janelas com dois dedos",
+  "Hold the modifier key and use two fingers on the touchpad or touchscreen." : "Mantenha a tecla modificadora pressionada e use dois dedos no touchpad ou na tela touch.",
+  "Resize gesture" : "Gesto de redimensionamento",
+  "For drag, start outside the center of the window and slide both fingers together. For pinch, spread two fingers apart or bring them together." : "Para arrastar, comece fora do centro da janela e deslize os dois dedos juntos. Para pinçar, afaste ou aproxime dois dedos.",
+  "Two-finger drag" : "Arrastar com dois dedos",
+  "Pinch to resize" : "Pinçar para redimensionar"
 }
