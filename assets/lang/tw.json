@@ -1574,5 +1574,7 @@
   "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "透明效果需要 Windows 11 22H2。在這台電腦上，ToysRust 的視窗為純色",
   "Portable mode" : "可攜模式",
   "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "將設定保存在程式旁邊的資料夾中，以便用隨身碟一起攜帶。ToysRust 會重新啟動。",
-  "Another copy of ToysRust is already running. Exit it from its tray icon first." : "另一個 ToysRust 複本已在執行。請先從其系統匣圖示結束。"
+  "Another copy of ToysRust is already running. Exit it from its tray icon first." : "另一個 ToysRust 複本已在執行。請先從其系統匣圖示結束。",
+  "Search with Everything" : "使用 Everything 搜尋",
+  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "voidtools 的 Everything 開啟時，結果來自它；否則來自 Windows 索引。"
 }

@@ -4,6 +4,8 @@ pub mod calc;
 #[cfg(windows)]
 mod com;
 #[cfg(windows)]
+mod everything;
+#[cfg(windows)]
 mod adapters;
 #[cfg(windows)]
 mod sqlite;
@@ -265,6 +267,7 @@ pub const PLUGINS: &[Spec] = &[
         switch("ShowHiddenProfiles", false, "Show hidden profiles", "Mostrar perfiles ocultos"),
     ] },
     Spec { id: PluginId::Indexer, guid: "2140FC9819AD43A3A616E2735815C27C", file_name: "Windows Indexer", name: ("Windows Search", "Búsqueda de Windows"), about: ("Search files and folders", "Buscar archivos y carpetas"), keyword: "?", on: true, global: true, icon: "indexer", options: &[
+        Opt { desc: ("The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index.", "Los resultados son de Everything, de voidtools, mientras esté abierto. Si no, del índice de Windows."), ..switch("UseEverything", true, "Search with Everything", "Buscar con Everything") },
         switch("DisableDriveDetectionWarning", false, "Disable non-indexed files warning", "Desactivar el aviso de archivos sin indexar"),
         Opt { key: "ExcludedPatterns", label: ("Excluded patterns", "Patrones excluidos"), desc: ("Files and folders matching a pattern are not shown. Add one pattern per line.", "No se muestran los archivos y carpetas que coincidan con un patrón. Un patrón por línea."), kind: OptKind::Lines },
     ] },

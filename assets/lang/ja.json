@@ -1574,5 +1574,7 @@
   "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "透明効果には Windows 11 22H2 が必要です。この PC では ToysRust のウィンドウは不透明になります",
   "Portable mode" : "ポータブル モード",
   "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "設定をプログラムと同じ場所のフォルダーに保存し、USB ドライブで一緒に持ち運べるようにします。ToysRust は再起動します。",
-  "Another copy of ToysRust is already running. Exit it from its tray icon first." : "ToysRust の別のコピーが既に実行されています。先にトレイ アイコンから終了してください。"
+  "Another copy of ToysRust is already running. Exit it from its tray icon first." : "ToysRust の別のコピーが既に実行されています。先にトレイ アイコンから終了してください。",
+  "Search with Everything" : "Everything で検索する",
+  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "voidtools の Everything が起動している間は、その結果を表示します。それ以外は Windows のインデックスを使います。"
 }

@@ -236,7 +236,7 @@ fn reads_this_computer() {
     let adapters = system.adapters();
     println!("adapters: {} {} up", adapters.len(), adapters.iter().filter(|a| a.up && !a.ipv4.is_empty()).count());
     println!("vscode: {:?}", system.vscode().iter().map(|s| super::vscode::query("", std::slice::from_ref(s), &|p| system.kind(p).is_some()).len()).collect::<Vec<_>>());
-    println!("index: {} files, partly {}", system.files("notepad", &[]).len(), system.partly_indexed());
+    println!("index: {} files, partly {}", system.files("notepad", &[], false).len(), system.partly_indexed());
     println!("terminals: {:?}", system.terminals().iter().map(|t| super::terminal::profiles(&t.settings).len()).collect::<Vec<_>>());
     println!("commands: {:?}", ["regedit", "winver.exe", "control", "nothing-like-it"].map(|n| system.command(n)));
     println!("{} apps without id: {:?}", system.apps().iter().filter(|a| a.aumid.is_empty()).count(), system.apps().iter().filter(|a| a.aumid.is_empty()).map(|a| a.path.rsplit('.').next().unwrap_or("").to_string()).collect::<std::collections::HashSet<_>>());

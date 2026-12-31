@@ -214,8 +214,11 @@ impl Host for Windows {
     fn terminals(&self) -> Vec<Terminal> {
         self.base.terminals()
     }
-    fn files(&self, text: &str, excluded: &[String]) -> Vec<(String, String)> {
-        self.base.files(text, excluded)
+    fn everything(&self) -> bool {
+        self.base.everything()
+    }
+    fn files(&self, text: &str, excluded: &[String], everything: bool) -> Vec<(String, String)> {
+        self.base.files(text, excluded, everything)
     }
     fn adapters(&self) -> Vec<Adapter> {
         self.base.adapters()

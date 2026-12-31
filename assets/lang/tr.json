@@ -1574,5 +1574,7 @@
   "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Saydamlık için Windows 11 22H2 gerekir. Bu bilgisayarda ToysRust pencereleri opaktır.",
   "Portable mode" : "Taşınabilir mod",
   "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "Ayarları programın yanındaki bir klasörde tutar; böylece USB bellekte programla birlikte taşınır. ToysRust yeniden başlar.",
-  "Another copy of ToysRust is already running. Exit it from its tray icon first." : "ToysRust'ın başka bir kopyası zaten çalışıyor. Önce tepsi simgesinden kapatın."
+  "Another copy of ToysRust is already running. Exit it from its tray icon first." : "ToysRust'ın başka bir kopyası zaten çalışıyor. Önce tepsi simgesinden kapatın.",
+  "Search with Everything" : "Everything ile ara",
+  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Sonuçlar, açık olduğu sürece voidtools'un Everything programından gelir. Aksi halde Windows dizininden alınır."
 }

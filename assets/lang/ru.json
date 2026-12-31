@@ -1574,5 +1574,7 @@
   "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Для прозрачности нужна Windows 11 22H2. На этом компьютере окна ToysRust непрозрачные.",
   "Portable mode" : "Портативный режим",
   "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "Хранит параметры в папке рядом с программой, чтобы носить их вместе с ней на USB-накопителе. ToysRust перезапустится.",
-  "Another copy of ToysRust is already running. Exit it from its tray icon first." : "Другая копия ToysRust уже запущена. Сначала закройте её через значок в области уведомлений."
+  "Another copy of ToysRust is already running. Exit it from its tray icon first." : "Другая копия ToysRust уже запущена. Сначала закройте её через значок в области уведомлений.",
+  "Search with Everything" : "Искать с помощью Everything",
+  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Результаты берутся из Everything от voidtools, пока программа открыта, иначе — из индекса Windows."
 }

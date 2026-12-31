@@ -104,8 +104,12 @@ pub trait Host {
     fn terminals(&self) -> Vec<terminal::Terminal> {
         vec![]
     }
-    /// (path, name) from Windows' index; empty while it is being searched.
-    fn files(&self, _text: &str, _excluded: &[String]) -> Vec<(String, String)> {
+    /// Whether voidtools' Everything is running.
+    fn everything(&self) -> bool {
+        false
+    }
+    /// (path, name) from Everything or else Windows' index; empty while it is being searched.
+    fn files(&self, _text: &str, _excluded: &[String], _everything: bool) -> Vec<(String, String)> {
         vec![]
     }
     fn adapters(&self) -> Vec<network::Adapter> {
@@ -167,7 +171,7 @@ pub fn query(spec: &Spec, cfg: &PluginCfg, q: &Query, host: &dyn Host) -> Vec<It
         PluginId::OneNote if search.is_empty() => vec![],
         PluginId::OneNote => onenote::items(host.onenote(search)),
         PluginId::VsCode => vscode::query(search, &host.vscode(), &|p| host.kind(p).is_some()),
-        PluginId::Indexer => indexer(search, &cfg.lines("ExcludedPatterns"), !flag("DisableDriveDetectionWarning"), host),
+        PluginId::Indexer => indexer(search, &cfg.lines("ExcludedPatterns"), !flag("DisableDriveDetectionWarning"), flag("UseEverything"), host),
         PluginId::PowerToys => powertoys::query(search, &host.general()),
         PluginId::Terminal => terminal::query(search, &host.terminals(), flag("OpenNewTab"), flag("OpenQuake"), flag("ShowHiddenProfiles")),
     }
@@ -305,12 +309,13 @@ pub fn calculator(search: &str, english_in: bool, english_out: bool, trig: i64, 
     }
 }
 
-fn indexer(text: &str, excluded: &[String], warn: bool, host: &dyn Host) -> Vec<Item> {
+fn indexer(text: &str, excluded: &[String], warn: bool, everything: bool, host: &dyn Host) -> Vec<Item> {
     if search::reserved(text) {
         return vec![];
     }
-    let mut out: Vec<Item> = (warn && host.partly_indexed()).then(search::warning).into_iter().collect();
-    out.extend(search::items(&host.files(text, excluded), |p| host.kind(p) == Some(true)));
+    let everything = everything && host.everything();
+    let mut out: Vec<Item> = (warn && !everything && host.partly_indexed()).then(search::warning).into_iter().collect();
+    out.extend(search::items(&host.files(text, excluded, everything), |p| host.kind(p) == Some(true)));
     out
 }
 
