@@ -1531,5 +1531,15 @@
   "Sort mappings" : "Ordina i mapping",
   "In the order added" : "Nell'ordine di aggiunta",
   "From A to Z" : "Dalla A alla Z",
-  "From Z to A" : "Dalla Z alla A"
+  "From Z to A" : "Dalla Z alla A",
+  "Opposite-edge resize modifier" : "Tasto per il bordo opposto",
+  "Hold this key together with the activation modifier and drag with either mouse button to resize the opposite edge or corner. Choose a key that avoids your input-language and application shortcuts." : "Tienilo premuto insieme al tasto di attivazione e trascina con uno dei pulsanti del mouse per ridimensionare il bordo o l’angolo opposto. Scegli un tasto che non interferisca con la lingua di input né con le scorciatoie delle app.",
+  "Move windows" : "Sposta finestre",
+  "Hold the modifier key and slide one finger on the touchpad or touchscreen to move a window." : "Tieni premuto il tasto modificatore e fai scorrere un dito sul touchpad o sul touchscreen per spostare una finestra.",
+  "Resize windows with two fingers" : "Ridimensiona le finestre con due dita",
+  "Hold the modifier key and use two fingers on the touchpad or touchscreen." : "Tieni premuto il tasto modificatore e usa due dita sul touchpad o sul touchscreen.",
+  "Resize gesture" : "Gesto di ridimensionamento",
+  "For drag, start outside the center of the window and slide both fingers together. For pinch, spread two fingers apart or bring them together." : "Per trascinare, inizia fuori dal centro della finestra e fai scorrere insieme le due dita. Per pizzicare, allontana o avvicina due dita.",
+  "Two-finger drag" : "Trascina con due dita",
+  "Pinch to resize" : "Pizzica per ridimensionare"
 }

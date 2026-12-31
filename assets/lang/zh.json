@@ -1531,5 +1531,15 @@
   "Sort mappings" : "排序映射",
   "In the order added" : "按添加顺序",
   "From A to Z" : "从 A 到 Z",
-  "From Z to A" : "从 Z 到 A"
+  "From Z to A" : "从 Z 到 A",
+  "Opposite-edge resize modifier" : "对侧边缘键",
+  "Hold this key together with the activation modifier and drag with either mouse button to resize the opposite edge or corner. Choose a key that avoids your input-language and application shortcuts." : "与激活键一起按住，并用任一鼠标按钮拖动，可调整对侧边缘或角的大小。请选择不会与输入语言和应用快捷键冲突的键。",
+  "Move windows" : "移动窗口",
+  "Hold the modifier key and slide one finger on the touchpad or touchscreen to move a window." : "按住修饰键，并用一根手指在触摸板或触摸屏上滑动以移动窗口。",
+  "Resize windows with two fingers" : "用两根手指调整窗口大小",
+  "Hold the modifier key and use two fingers on the touchpad or touchscreen." : "按住修饰键，并在触摸板或触摸屏上使用两根手指。",
+  "Resize gesture" : "调整大小手势",
+  "For drag, start outside the center of the window and slide both fingers together. For pinch, spread two fingers apart or bring them together." : "拖动时，请从窗口中心以外的位置开始，并让两根手指一起滑动。捏合时，请张开或并拢两根手指。",
+  "Two-finger drag" : "双指拖动",
+  "Pinch to resize" : "捏合调整大小"
 }

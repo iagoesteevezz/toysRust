@@ -20,6 +20,7 @@ mod file_explorer;
 mod file_menus;
 mod find_my_mouse;
 mod grab_and_move;
+mod grab_fingers;
 mod hide_cursor;
 mod highlighter;
 mod mic_mute;

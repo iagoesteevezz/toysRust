@@ -1,5 +1,5 @@
-use super::{Event, *};
-use crate::{app::log_err, comp::*, input::grab::*, settings::Argb, sys::{self, WinEventHook}, win::{self, dwm}, zones::Rect};
+use super::{Event, grab_fingers::{Catcher, Reader, follow_touchpads, touch_screen}, *};
+use crate::{app::log_err, comp::*, input::{grab::*, touch::{self, Gestures, Host, How, Screen, Slide}}, settings::Argb, sys::{self, WinEventHook}, win::{self, dwm}, zones::Rect};
 use std::{cell::RefCell, time::{Duration, Instant}};
 use windows::{
     UI::Composition::*,
@@ -15,6 +15,9 @@ use windows_numerics::Vector3;
 
 const T_WAKE: usize = 0;
 const T_STEP: usize = 1;
+const T_TOUCH: usize = 2;
+const T_TOUCHPAD: usize = 3;
+const T_SLIDE: usize = 4;
 const WASH: Argb = Argb { a: 0x66, r: 255, g: 255, b: 255 };
 const GOLD: Argb = Argb { a: 255, r: 255, g: 185, b: 0 };
 const BLACK: Argb = Argb { a: 255, r: 0, g: 0, b: 0 };
@@ -112,11 +115,19 @@ impl Frame {
     }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum By {
+    Mouse,
+    Touchpad,
+    Screen,
+}
+
 /// A window being moved or resized. Windows are asked to change without waiting for them, and not
 /// asked again until they did.
 struct Drag {
     w: HWND,
     press: Press,
+    by: By,
     handle: Handle,
     /// At the start when moving, at the last step when resizing.
     from: (i32, i32),
@@ -128,18 +139,24 @@ struct Drag {
     frame: Option<Frame>,
     /// It was maximized, so its invisible edges are changing.
     restoring: bool,
+    /// How it was when two fingers began to pinch it.
+    pinched: Option<Rect>,
+}
+
+/// Programs lay out faster when they know that more sizes are coming.
+fn tell_sizes(w: HWND, coming: bool) {
+    let _ = unsafe { PostMessageW(Some(w), if coming { WM_ENTERSIZEMOVE } else { WM_EXITSIZEMOVE }, WPARAM(0), LPARAM(0)) };
 }
 
 impl Drag {
-    fn new(w: HWND, press: Press, info: bool) -> Option<Self> {
+    fn new(w: HWND, press: Press, by: By, info: bool) -> Option<Self> {
         let rect = rect(w)?;
         let handle = Handle::closest(press.at, rect);
         let handle = if press.opposite { handle.across() } else { handle };
         if press.resizes() {
-            // Programs lay out faster when they know that more sizes are coming.
-            let _ = unsafe { PostMessageW(Some(w), WM_ENTERSIZEMOVE, WPARAM(0), LPARAM(0)) };
+            tell_sizes(w, true);
         }
-        let mut me = Self { w, press, handle, from: press.at, rect, seen: press.at, stepped: None, sent: None, want: None, frame: None, restoring: false };
+        let mut me = Self { w, press, by, handle, from: press.at, rect, seen: press.at, stepped: None, sent: None, want: None, frame: None, restoring: false, pinched: None };
         match Frame::new(w, info) {
             Ok(mut f) => {
                 log_err("grab and move frame", f.place(rect));
@@ -152,9 +169,16 @@ impl Drag {
         }
         Some(me)
     }
-    /// The frame catches the pointer to give it the right shape.
+    fn sizes(&self) -> bool {
+        self.press.resizes() || self.pinched.is_some()
+    }
+    /// The frame catches the pointer to give it the right shape. Not from the fingers on the screen: one more
+    /// may come.
     fn shape(&self) {
-        let shape = match (self.press.resizes(), self.handle) {
+        if self.by == By::Screen {
+            return;
+        }
+        let shape = match (self.press.resizes() && self.pinched.is_none(), self.handle) {
             (false, _) => IDC_SIZEALL,
             (_, Handle { x: 0, .. }) => IDC_SIZENS,
             (_, Handle { y: 0, .. }) => IDC_SIZEWE,
@@ -179,6 +203,12 @@ impl Drag {
     /// Brings the window to the last position of the pointer.
     fn step(&mut self, last: bool) {
         self.observe();
+        if self.pinched.is_some() {
+            if last {
+                self.request(self.rect, true);
+            }
+            return;
+        }
         let (at, resizes) = (self.seen, self.press.resizes());
         if at == self.from && self.stepped.is_none() {
             return;
@@ -196,6 +226,8 @@ impl Drag {
         self.from = at;
         if self.press.opposite {
             self.rect = self.handle.drag(self.rect, -dx, -dy);
+        } else if self.by != By::Mouse {
+            self.rect = self.handle.drag(self.rect, dx, dy);
         } else {
             let handle = Handle::closest(at, self.rect);
             if std::mem::replace(&mut self.handle, handle) != handle {
@@ -204,6 +236,32 @@ impl Drag {
             self.rect = handle.drag(self.rect, dx, dy);
         }
         self.request(self.rect, last);
+    }
+    fn pinch(&mut self) {
+        self.step(false);
+        if !self.press.resizes() {
+            self.rect = self.rect.offset(self.seen.0 - self.from.0, self.seen.1 - self.from.1);
+            tell_sizes(self.w, true);
+        }
+        if unsafe { IsZoomed(self.w) }.as_bool() {
+            self.unmaximize(self.seen);
+        }
+        (self.from, self.stepped, self.pinched) = (self.seen, Some(Instant::now()), Some(self.rect));
+        self.shape();
+    }
+    fn spread(&mut self, around: (f64, f64), by: (i32, i32)) {
+        let Some(from) = self.pinched else { return };
+        let limit = |x, y| unsafe { (GetSystemMetrics(x), GetSystemMetrics(y)) };
+        self.rect = touch::resize_around(from, around, by, limit(SM_CXMINTRACK, SM_CYMINTRACK), limit(SM_CXMAXTRACK, SM_CYMAXTRACK));
+        self.observe();
+        self.request(self.rect, false);
+    }
+    /// One of the two fingers was lifted and the other goes on moving the window.
+    fn move_again(&mut self, at: (i32, i32)) {
+        self.step(true);
+        self.pinched = None;
+        tell_sizes(self.w, false);
+        (self.from, self.seen) = (at, at);
     }
     fn unmaximize(&mut self, at: (i32, i32)) {
         let mut p = WINDOWPLACEMENT { length: size_of::<WINDOWPLACEMENT>() as u32, ..Default::default() };
@@ -228,7 +286,7 @@ impl Drag {
             Some((_, sent, _)) if sent == to => {}
             Some(_) if !now => self.want = Some(to),
             None if rect(self.w) == Some(to) => {}
-            _ => self.submit(to, self.press.resizes()),
+            _ => self.submit(to, self.sizes()),
         }
     }
     fn submit(&mut self, to: Rect, size: bool) {
@@ -250,11 +308,11 @@ impl Drag {
                 self.frame.iter_mut().for_each(|f| log_err("grab and move frame", f.measure(w)));
             }
             if let Some(want) = self.want.take() {
-                self.submit(want, self.press.resizes());
+                self.submit(want, self.sizes());
             }
         }
         // The frame goes with the window, not with the pointer: some programs take a while.
-        if self.press.resizes() {
+        if self.sizes() {
             self.place(now);
         }
     }
@@ -262,8 +320,8 @@ impl Drag {
 
 impl Drop for Drag {
     fn drop(&mut self) {
-        if self.press.resizes() {
-            let _ = unsafe { PostMessageW(Some(self.w), WM_EXITSIZEMOVE, WPARAM(0), LPARAM(0)) };
+        if self.sizes() {
+            tell_sizes(self.w, false);
         }
     }
 }
@@ -280,6 +338,12 @@ pub struct GrabAndMove {
     pointer: (i32, i32),
     hooked: bool,
     foreground: Option<WinEventHook>,
+    gestures: Gestures,
+    screen: Screen,
+    slide: Slide,
+    catcher: Rc<Catcher>,
+    touchpads: Rc<RefCell<Reader>>,
+    following: bool,
 }
 
 fn send(e: &mut Engine) {
@@ -359,18 +423,49 @@ fn window_at(at: (i32, i32)) -> Option<HWND> {
 
 impl GrabAndMove {
     pub fn new(cx: Cx) -> Self {
-        Self { cx, engine: Default::default(), skip_games: true, show_info: false, excluded: vec![], target: HWND::default(), drag: None, pointer: (0, 0), hooked: false, foreground: None }
+        Self { cx, engine: Default::default(), skip_games: true, show_info: false, excluded: vec![], target: HWND::default(), drag: None, pointer: (0, 0), hooked: false, foreground: None,
+            gestures: Gestures::default(), screen: Screen::default(), slide: Slide::default(), catcher: Default::default(), touchpads: Default::default(), following: false }
     }
     fn ask(&mut self, press: Press) -> Answer {
         if in_game(self.skip_games) {
             return Answer::NotNow;
         }
-        match window_at(press.at) {
-            Some(w) if !sys::is_excluded(w, &self.excluded) && (!press.resizes() || win::style(w).contains(WS_THICKFRAME)) => {
+        match self.window(press.at, press.resizes()) {
+            Some(w) => {
                 self.target = w;
                 Answer::Yes
             }
             _ => Answer::NotHere,
+        }
+    }
+    fn window(&self, at: (i32, i32), resize: bool) -> Option<HWND> {
+        let w = self.catcher.below(|| window_at(at))?;
+        (!sys::is_excluded(w, &self.excluded) && (!resize || win::style(w).contains(WS_THICKFRAME))).then_some(w)
+    }
+    /// The engine and the window, for `Screen` and `Slide`.
+    fn fingers(&mut self, by: By, f: impl FnOnce(&mut Fingers, &mut Screen, &mut Slide, &Gestures)) {
+        let (mut screen, mut slide, gestures) = (std::mem::take(&mut self.screen), std::mem::take(&mut self.slide), self.gestures);
+        f(&mut Fingers { module: self, by }, &mut screen, &mut slide, &gestures);
+        (self.screen, self.slide) = (screen, slide);
+        if self.slide.busy() {
+            sys::set_timer(self.cx.timer(T_SLIDE), 15);
+        } else {
+            sys::kill_timer(self.cx.timer(T_SLIDE));
+        }
+        self.look_for_fingers();
+    }
+    /// They are looked for only while the modifier is held.
+    fn look_for_fingers(&mut self) {
+        let e = self.engine.borrow();
+        let (session, waiting) = (e.in_session(), e.armed() && e.phase() == Phase::Idle);
+        drop(e);
+        if !session {
+            self.catcher.come_back();
+        }
+        self.catcher.show(self.screen.busy() || (waiting && self.gestures.any() && touch_screen()), self.cx.timer(T_TOUCH));
+        let follow = self.gestures.any() && (session || self.slide.busy());
+        if std::mem::replace(&mut self.following, follow) != follow {
+            follow_touchpads(&self.touchpads, follow, self.cx.timer(T_TOUCHPAD));
         }
     }
     /// Does what the engine decided inside the hooks.
@@ -389,18 +484,20 @@ impl GrabAndMove {
         if session != self.foreground.is_some() {
             self.foreground = session.then(|| WinEventHook::new(EVENT_SYSTEM_FOREGROUND, 0)).flatten();
         }
-        let press = if let Phase::Dragging(p) = phase { Some(p) } else { None };
+        let press = if let Phase::Dragging(p) | Phase::Gesture(p) = phase { Some(p) } else { None };
         if self.drag.as_ref().is_some_and(|d| press != Some(d.press)) {
             sys::kill_timer(self.cx.timer(T_STEP));
             if let Some(mut d) = self.drag.take() {
-                d.seen = self.pointer;
+                if d.by == By::Mouse {
+                    d.seen = self.pointer;
+                }
                 d.step(true);
             }
         }
         if self.drag.is_none()
             && let Some(p) = press
         {
-            self.drag = Drag::new(self.target, p, self.show_info);
+            self.drag = Drag::new(self.target, p, By::Mouse, self.show_info);
             if self.drag.is_some() {
                 sys::set_timer(self.cx.timer(T_STEP), 10);
             }
@@ -410,10 +507,13 @@ impl GrabAndMove {
         if std::mem::replace(&mut self.hooked, on) == on {
             return;
         }
-        let engine = self.engine.clone();
+        let (engine, catcher) = (self.engine.clone(), self.catcher.clone());
         sys::filter_mouse(self.cx.index, on.then(|| Box::new(move |msg: u32, info: &MSLLHOOKSTRUCT| {
             if info.flags & LLMHF_INJECTED != 0 {
                 return false;
+            }
+            if matches!(msg, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_XBUTTONDOWN) {
+                catcher.step_aside();
             }
             let (Ok(mut e), at) = (engine.try_borrow_mut(), (info.pt.x, info.pt.y)) else { return false };
             let taken = match msg {
@@ -438,6 +538,88 @@ impl GrabAndMove {
         send(&mut e);
         drop(e);
         self.settle();
+        (self.screen, self.slide) = Default::default();
+        sys::kill_timer(self.cx.timer(T_SLIDE));
+        self.look_for_fingers();
+    }
+}
+
+/// What the fingers ask of the window below them, or of the one below the pointer.
+struct Fingers<'a> {
+    module: &'a mut GrabAndMove,
+    by: By,
+}
+
+impl Host for Fingers<'_> {
+    fn held(&self) -> bool {
+        self.module.engine.borrow().armed()
+    }
+    fn idle(&self) -> bool {
+        self.module.engine.borrow().phase() == Phase::Idle && self.module.drag.is_none()
+    }
+    fn active(&self) -> bool {
+        matches!(self.module.engine.borrow().phase(), Phase::Gesture(_)) && self.module.drag.as_ref().is_some_and(|d| d.by == self.by)
+    }
+    fn can_move(&mut self, at: touch::At) -> bool {
+        !in_game(self.module.skip_games) && self.module.window(at, false).is_some()
+    }
+    fn begin(&mut self, how: How, at: touch::At) -> bool {
+        let m = &mut *self.module;
+        if m.drag.is_some() || in_game(m.skip_games) {
+            return false;
+        }
+        if self.by == By::Touchpad {
+            m.catcher.step_aside();
+        }
+        let resize = how != How::Move;
+        let Some(w) = m.window(at, resize) else { return false };
+        if how == How::Drag && rect(w).is_none_or(|r| touch::in_dead_zone(at, r)) {
+            return false;
+        }
+        let press = Press { button: if resize { Button::Right } else { Button::Left }, at, opposite: false };
+        if !m.engine.borrow_mut().gesture(press) {
+            return false;
+        }
+        m.drag = Drag::new(w, press, self.by, m.show_info);
+        let Some(d) = &mut m.drag else {
+            m.engine.borrow_mut().end_gesture();
+            return false;
+        };
+        if how == How::Pinch {
+            d.pinch();
+        }
+        sys::set_timer(m.cx.timer(T_STEP), 10);
+        true
+    }
+    fn to(&mut self, at: touch::At) {
+        self.module.drag.iter_mut().for_each(|d| d.moved(at));
+    }
+    fn pinch(&mut self) -> bool {
+        let Some(d) = self.module.drag.as_mut().filter(|d| win::style(d.w).contains(WS_THICKFRAME)) else { return false };
+        d.pinch();
+        true
+    }
+    fn spread(&mut self, around: (f64, f64), by: touch::At) {
+        self.module.drag.iter_mut().for_each(|d| d.spread(around, by));
+    }
+    fn move_again(&mut self, at: touch::At) {
+        self.module.drag.iter_mut().for_each(|d| d.move_again(at));
+    }
+    fn finish(&mut self) {
+        self.module.engine.borrow_mut().end_gesture();
+        self.module.settle();
+    }
+    fn cursor(&self) -> touch::At {
+        let p = sys::cursor();
+        (p.x, p.y)
+    }
+    fn lead(&mut self, at: touch::At) -> touch::At {
+        // Windows keeps it on the screens.
+        if unsafe { SetCursorPos(at.0, at.1) }.is_ok() { self.cursor() } else { at }
+    }
+    fn screen_width(&self, at: touch::At) -> i32 {
+        let r = sys::monitor_rect(POINT { x: at.0, y: at.1 });
+        r.right - r.left
     }
 }
 
@@ -457,6 +639,7 @@ impl Module for GrabAndMove {
             _ => Opposite::Ctrl,
         };
         e.threshold = unsafe { (GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG)) };
+        self.gestures = Gestures { one_moves: p.bool("separateMove", false), two_resize: p.bool("separateResize", false), pinch: p.bool("separatePinch", false), threshold: e.threshold };
         drop(e);
 
         let (engine, wake) = (self.engine.clone(), self.cx.timer(T_WAKE));
@@ -479,12 +662,31 @@ impl Module for GrabAndMove {
     }
     fn event(&mut self, ev: &Event) {
         match *ev {
-            Event::Timer(t) if t == self.cx.timer(T_WAKE) => self.settle(),
+            Event::Timer(t) if t == self.cx.timer(T_WAKE) => {
+                self.settle();
+                self.look_for_fingers();
+            }
+            Event::Timer(t) if t == self.cx.timer(T_TOUCH) => {
+                let (down, other) = Catcher::read();
+                self.fingers(By::Screen, |h, screen, _, o| {
+                    if other || !screen.contacts(h, o, &down) {
+                        h.module.catcher.step_aside();
+                    }
+                });
+            }
+            Event::Timer(t) if t == self.cx.timer(T_TOUCHPAD) => {
+                let touch = self.touchpads.borrow().pad.touch(sys::now());
+                self.fingers(By::Touchpad, |h, _, slide, o| slide.report(h, &touch, o));
+            }
+            Event::Timer(t) if t == self.cx.timer(T_SLIDE) => {
+                let touch = self.touchpads.borrow().pad.touch(sys::now());
+                self.fingers(By::Touchpad, |h, _, slide, o| slide.tick(h, &touch, o));
+            }
             Event::Timer(t) if t == self.cx.timer(T_STEP) => self.drag.iter_mut().for_each(|d| d.step(false)),
             Event::Mouse { pt, .. } if self.hooked => {
                 self.pointer = (pt.x, pt.y);
                 self.settle();
-                self.drag.iter_mut().for_each(|d| d.moved((pt.x, pt.y)));
+                self.drag.iter_mut().filter(|d| d.by == By::Mouse).for_each(|d| d.moved((pt.x, pt.y)));
             }
             // The release of a key goes unnoticed over an administrator's window or the lock screen.
             Event::Win { event: EVENT_SYSTEM_FOREGROUND, hwnd, .. } if self.foreground.is_some() && self.drag.as_ref().is_none_or(|d| d.w != hwnd) => {
@@ -504,5 +706,111 @@ impl Drop for GrabAndMove {
         sys::filter_keys(self.cx.index, None);
         self.abandon();
         self.hook(false);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::process::{Command, Stdio};
+    use windows::Win32::UI::Input::Pointer::*;
+
+    const TITLE: PCWSTR = w!("ToysRust touch test");
+    type Moment<'a> = (&'a [(i32, i32)], &'a [POINTER_FLAGS]);
+
+    fn pump(ms: u64, mut each: impl FnMut(&Event)) {
+        let end = Instant::now() + Duration::from_millis(ms);
+        while Instant::now() < end {
+            let mut msg = MSG::default();
+            while unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE) }.as_bool() {
+                unsafe { DispatchMessageW(&msg) };
+            }
+            while let Some(e) = sys::pop() {
+                each(&e);
+            }
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+
+    /// The window that `fingers_on_a_real_screen` touches: those of the same program are left alone.
+    #[test]
+    #[ignore = "started by another test"]
+    fn a_window_to_touch() {
+        let style = WS_OVERLAPPEDWINDOW | WS_VISIBLE;
+        unsafe { CreateWindowExW(WS_EX_TOPMOST | WS_EX_NOACTIVATE, w!("STATIC"), TITLE, style, 200, 200, 600, 400, None, None, None, None) }.unwrap();
+        pump(8000, |_| {});
+    }
+
+    /// Windows makes the touches, so it says whether they arrive as from a real screen. The transparent window
+    /// is over everything meanwhile, and gets them all.
+    #[test]
+    #[ignore = "needs a desktop: touches a window of its own for a second"]
+    fn fingers_on_a_real_screen() {
+        unsafe { windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) }.unwrap();
+        unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED) }.unwrap();
+        // Never in the middle of someone's work.
+        let idle = || {
+            let mut l = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+            unsafe { GetLastInputInfo(&mut l) }.unwrap();
+            (sys::now() as u32).wrapping_sub(l.dwTime)
+        };
+        while idle() < 20_000 {
+            std::thread::sleep(Duration::from_millis(500));
+        }
+        let mut child = Command::new(std::env::current_exe().unwrap()).args(["--exact", "modules::grab_and_move::tests::a_window_to_touch", "--ignored"]).stdout(Stdio::null()).spawn().unwrap();
+        sys::create_host().unwrap();
+        let mut found = Err(Error::empty());
+        for _ in 0..100 {
+            found = unsafe { FindWindowW(None, TITLE) };
+            if found.is_ok() {
+                break;
+            }
+            pump(20, |_| {});
+        }
+        let w = found.unwrap();
+        pump(300, |_| {});
+        unsafe { InitializeTouchInjection(2, TOUCH_FEEDBACK_NONE) }.unwrap();
+        let root = std::env::temp_dir().join(format!("toysrust-touch-{}", std::process::id()));
+        let mut m = GrabAndMove::new(Cx { index: 0, store: Rc::new(Store { root }), private: true });
+        m.skip_games = false;
+        let touch = |points: &[(i32, i32)], flags: &[POINTER_FLAGS]| {
+            let contact = |(i, (&(x, y), &flags)): (usize, (&(i32, i32), &POINTER_FLAGS))| POINTER_TOUCH_INFO {
+                pointerInfo: POINTER_INFO { pointerType: PT_TOUCH, pointerId: i as u32, pointerFlags: flags, ptPixelLocation: POINT { x, y }, ..Default::default() },
+                ..Default::default()
+            };
+            let all: Vec<_> = points.iter().zip(flags).enumerate().map(contact).collect();
+            unsafe { InjectTouchInput(&all) }.unwrap();
+        };
+        let down = POINTER_FLAG_DOWN | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT;
+        let on = POINTER_FLAG_UPDATE | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT;
+        let up = POINTER_FLAG_UP;
+        let mut gone = |pinch: bool, moments: &[Moment]| {
+            let start = rect(w).unwrap();
+            m.gestures = Gestures { one_moves: true, two_resize: true, pinch, threshold: (4, 4) };
+            assert!(m.engine.borrow_mut().key(Key { vk: 0xA4, scan: 0x38, extended: false }, true, || true));
+            m.catcher.show(true, m.cx.timer(T_TOUCH));
+            pump(50, |_| {});
+            for p in moments[0].0 {
+                assert_eq!(win::class(unsafe { WindowFromPoint(POINT { x: p.0, y: p.1 }) }), "ToysRust.Touch", "nothing else may be touched");
+            }
+            for (points, flags) in moments {
+                touch(points, flags);
+                pump(60, |e| m.event(e));
+            }
+            pump(150, |e| m.event(e));
+            assert!(m.drag.is_none() && !m.screen.busy());
+            m.engine.borrow_mut().key(Key { vk: 0xA4, scan: 0x38, extended: false }, false, || true);
+            m.look_for_fingers();
+            assert!(!unsafe { IsWindowVisible(FindWindowW(w!("ToysRust.Touch"), None).unwrap()) }.as_bool());
+            let r = rect(w).unwrap();
+            (r.left - start.left, r.top - start.top, r.width() - start.width(), r.height() - start.height())
+        };
+        let moved = gone(false, &[(&[(500, 400)], &[down]), (&[(520, 410)], &[on]), (&[(540, 430)], &[on]), (&[(540, 430)], &[up])]);
+        // Near the right edge, both fingers together.
+        let resized = gone(false, &[(&[(800, 380)], &[down]), (&[(800, 380), (800, 460)], &[on, down]), (&[(800, 380), (800, 460)], &[on, on]), (&[(830, 380), (830, 460)], &[on, on]), (&[(860, 380), (860, 460)], &[on, on]), (&[(860, 380), (860, 460)], &[up, up])]);
+        let pinched = gone(true, &[(&[(500, 400)], &[down]), (&[(500, 400), (600, 400)], &[on, down]), (&[(500, 400), (600, 400)], &[on, on]), (&[(480, 400), (620, 400)], &[on, on]), (&[(460, 380), (640, 420)], &[on, on]), (&[(460, 380), (640, 420)], &[up, up])]);
+        let _ = child.kill().and_then(|()| child.wait());
+        assert_eq!((moved, resized), ((40, 30, 0, 0), (0, 0, 60, 0)));
+        assert_eq!((pinched.2, pinched.3), (80, 40));
     }
 }

@@ -1531,5 +1531,15 @@
   "Sort mappings" : "マッピングを並べ替え",
   "In the order added" : "追加した順",
   "From A to Z" : "A から Z",
-  "From Z to A" : "Z から A"
+  "From Z to A" : "Z から A",
+  "Opposite-edge resize modifier" : "反対側の端用のキー",
+  "Hold this key together with the activation modifier and drag with either mouse button to resize the opposite edge or corner. Choose a key that avoids your input-language and application shortcuts." : "起動キーと一緒に押したまま、いずれかのマウス ボタンでドラッグすると、反対側の端または角のサイズを変更します。入力言語やアプリのショートカットと重ならないキーを選んでください。",
+  "Move windows" : "ウィンドウの移動",
+  "Hold the modifier key and slide one finger on the touchpad or touchscreen to move a window." : "修飾キーを押したまま、タッチパッドまたはタッチスクリーンで 1 本の指をスライドすると、ウィンドウを移動します。",
+  "Resize windows with two fingers" : "2 本の指でウィンドウのサイズを変更",
+  "Hold the modifier key and use two fingers on the touchpad or touchscreen." : "修飾キーを押したまま、タッチパッドまたはタッチスクリーンで 2 本の指を使います。",
+  "Resize gesture" : "サイズ変更のジェスチャ",
+  "For drag, start outside the center of the window and slide both fingers together. For pinch, spread two fingers apart or bring them together." : "ドラッグの場合は、ウィンドウの中央以外から始めて 2 本の指を一緒にスライドします。ピンチの場合は、2 本の指を広げるか近づけます。",
+  "Two-finger drag" : "2 本の指でドラッグ",
+  "Pinch to resize" : "ピンチでサイズを変更"
 }

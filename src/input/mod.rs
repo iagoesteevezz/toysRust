@@ -4,4 +4,5 @@ pub mod click_lock;
 pub mod cycle;
 pub mod grab;
 pub mod jump;
+pub mod touch;
 pub mod wrap;

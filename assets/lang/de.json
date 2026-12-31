@@ -1531,5 +1531,15 @@
   "Sort mappings" : "Zuordnungen sortieren",
   "In the order added" : "In der Reihenfolge des Hinzufügens",
   "From A to Z" : "Von A bis Z",
-  "From Z to A" : "Von Z bis A"
+  "From Z to A" : "Von Z bis A",
+  "Opposite-edge resize modifier" : "Taste für die gegenüberliegende Kante",
+  "Hold this key together with the activation modifier and drag with either mouse button to resize the opposite edge or corner. Choose a key that avoids your input-language and application shortcuts." : "Zusammen mit der Aktivierungstaste halten und mit einer beliebigen Maustaste ziehen, um die gegenüberliegende Kante oder Ecke zu ändern. Wählen Sie eine Taste, die weder Ihre Eingabesprache noch die Tastenkombinationen Ihrer Apps stört.",
+  "Move windows" : "Fenster verschieben",
+  "Hold the modifier key and slide one finger on the touchpad or touchscreen to move a window." : "Halten Sie die Zusatztaste gedrückt und streichen Sie mit einem Finger über das Touchpad oder den Touchscreen, um ein Fenster zu verschieben.",
+  "Resize windows with two fingers" : "Fenstergröße mit zwei Fingern ändern",
+  "Hold the modifier key and use two fingers on the touchpad or touchscreen." : "Halten Sie die Zusatztaste gedrückt und verwenden Sie zwei Finger auf dem Touchpad oder Touchscreen.",
+  "Resize gesture" : "Geste zum Ändern der Größe",
+  "For drag, start outside the center of the window and slide both fingers together. For pinch, spread two fingers apart or bring them together." : "Zum Ziehen beginnen Sie außerhalb der Fenstermitte und bewegen beide Finger gemeinsam. Zum Zusammendrücken spreizen Sie zwei Finger oder führen sie zusammen.",
+  "Two-finger drag" : "Mit zwei Fingern ziehen",
+  "Pinch to resize" : "Größe durch Zusammendrücken ändern"
 }

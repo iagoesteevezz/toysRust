@@ -560,13 +560,16 @@ pub const PAGES: &[Page] = &[
             open(field("modifierKey", res("GrabAndMove_ModifierKey.Header"), Kind::Choice { default: 0, options: &[res("GrabAndMove_ModifierKey_Alt.Content"), res("GrabAndMove_ModifierKey_Win.Content")] })),
             sub(only(field("shouldAbsorbAlt", res("GrabAndMove_ShouldAbsorbAlt.Content"), Kind::Check(true)), "modifierKey", 0, 0)),
             sub(card("useAltResize", res("GrabAndMove_UseAltResize.Header"), res("GrabAndMove_UseAltResize.Description"), Kind::Check(true))),
-            sub(with(card("oppositeResizeModifier", res("GrabAndMove_OppositeResizeModifier.Header"), res("GrabAndMove_OppositeResizeModifier.Description"), Kind::Choice { default: 0, options: &[
+            sub(with(card("oppositeResizeModifier", ("Opposite-edge resize modifier", "Tecla para el borde opuesto"), ("Hold this key together with the activation modifier and drag with either mouse button to resize the opposite edge or corner. Choose a key that avoids your input-language and application shortcuts.", "Mantenla pulsada junto con la tecla de activación y arrastra con cualquier botón del ratón para mover el borde o la esquina opuestos. Elige una tecla que no choque con tu idioma ni con los atajos de tus programas."), Kind::Choice { default: 0, options: &[
                 res("GrabAndMove_OppositeResizeModifier_Ctrl.Content"),
                 res("GrabAndMove_OppositeResizeModifier_Shift.Content"),
-                res("GrabAndMove_OppositeResizeModifier_Disabled.Content"),
+                ("Disabled", "Deshabilitado"),
             ] }), "useAltResize", true)),
             field("doNotActivateOnGameMode", res("GrabAndMove_DoNotActivateOnGameMode.Header"), Kind::Switch(true)),
             card("showGeometry", res("GrabAndMove_ShowGeometry.Header"), res("GrabAndMove_ShowGeometry.Description"), Kind::Switch(false)),
+            card("separateMove", ("Move windows", "Mover ventanas"), ("Hold the modifier key and slide one finger on the touchpad or touchscreen to move a window.", "Mantén pulsada la tecla modificadora y desliza un dedo por el panel táctil o la pantalla táctil para mover una ventana."), Kind::Switch(false)),
+            open(card("separateResize", ("Resize windows with two fingers", "Cambiar el tamaño de las ventanas con dos dedos"), ("Hold the modifier key and use two fingers on the touchpad or touchscreen.", "Mantén pulsada la tecla modificadora y usa dos dedos en el panel táctil o la pantalla táctil."), Kind::Switch(false))),
+            sub(with(card("separatePinch", ("Resize gesture", "Gesto para cambiar el tamaño"), ("For drag, start outside the center of the window and slide both fingers together. For pinch, spread two fingers apart or bring them together.", "Para arrastrar, empieza fuera del centro de la ventana y desliza los dos dedos a la vez. Para pellizcar, separa o junta dos dedos."), Kind::Flag { default: false, first: false, options: &[("Two-finger drag", "Arrastrar con dos dedos"), ("Pinch to resize", "Pellizcar para cambiar el tamaño")] }), "separateResize", true)),
             group(res("ExcludedApps.Header")),
             open(card("excluded", res("GrabAndMove_ExcludeApps.Header"), res("GrabAndMove_ExcludeApps.Description"), Kind::None)),
             apps("excluded_apps"),
