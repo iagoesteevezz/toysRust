@@ -23,7 +23,8 @@ fn dark() -> bool {
 
 impl Settings {
     pub fn load() -> Settings {
-        let root = std::env::var_os("LOCALAPPDATA").map(|d| Path::new(&d).join("Microsoft").join("PowerToys")).unwrap_or_default();
+        let portable = crate::preview::path().and_then(|dll| crate::portable::of(&dll)).map(|f| crate::portable::settings(&f));
+        let root = portable.or_else(|| std::env::var_os("LOCALAPPDATA").map(|d| Path::new(&d).join("Microsoft").join("PowerToys"))).unwrap_or_default();
         let language = read(&root.join("language.json"));
         let spanish = language["language"].as_str().is_some_and(|l| l.starts_with("es"));
         Settings { doc: read(&root.join("File Explorer").join("settings.json")), spanish, dark: dark() }

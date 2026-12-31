@@ -36,6 +36,13 @@ fn instance() -> HINSTANCE {
     HINSTANCE(handle as *mut c_void)
 }
 
+/// Where this DLL is.
+pub fn path() -> Option<std::path::PathBuf> {
+    let mut name = [0u16; 1024];
+    let len = unsafe { GetModuleFileNameW(Some(HMODULE(instance().0)), &mut name) } as usize;
+    (len > 0 && len < name.len()).then(|| String::from_utf16_lossy(&name[..len]).into())
+}
+
 struct State {
     view: View,
     target: Option<ID2D1DCRenderTarget>,

@@ -33,6 +33,12 @@ pub fn reload_soon() {
 
 pub use crate::lang::tr;
 
+/// The folder beside the program where everything is kept, in portable mode.
+pub fn portable() -> Option<&'static std::path::Path> {
+    static FOLDER: OnceLock<Option<PathBuf>> = OnceLock::new();
+    FOLDER.get_or_init(|| std::env::current_exe().ok().filter(|_| !install::installed()).and_then(|exe| crate::portable::of(&exe))).as_deref()
+}
+
 static LOG: OnceLock<PathBuf> = OnceLock::new();
 
 /// The folder of the log.
@@ -550,6 +556,9 @@ fn start(root: PathBuf, private: bool, open: bool) -> Result<()> {
     if !private && install::installed() {
         std::env::current_exe().ok().and_then(|e| e.parent().map(install::clean_old));
     }
+    if !private && portable().is_some() {
+        install::clean_replaced();
+    }
     if !private {
         sys::set_timer(T_UPDATE, 60 * 1000);
     }
@@ -713,7 +722,11 @@ pub fn run() {
         }
     }
     let local = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default());
-    let log_dir = private.clone().map_or_else(|| local.join("ToysRust"), |d| d.with_extension("log.d"));
+    let log_dir = match (&private, portable()) {
+        (Some(d), _) => d.with_extension("log.d"),
+        (None, Some(folder)) => folder.to_path_buf(),
+        (None, None) => local.join("ToysRust"),
+    };
     let _ = std::fs::create_dir_all(&log_dir);
     let log = log_dir.join("toysrust.log");
     // A window adds to the log of the resident process.
@@ -723,7 +736,7 @@ pub fn run() {
     let _ = LOG.set(log);
 
     let is_private = private.is_some();
-    let root = private.unwrap_or_else(|| local.join("Microsoft").join("PowerToys"));
+    let root = private.or_else(|| portable().map(crate::portable::settings)).unwrap_or_else(|| local.join("Microsoft").join("PowerToys"));
     crate::lang::load(&root);
     crate::prefs::load(&root);
     if let Some(installing) = setup {
@@ -765,7 +778,8 @@ pub fn run() {
     } else {
         if let Some(old) = replaced {
             replace(old);
-            open = false;
+            // One that restarts from the settings comes back with them.
+            open = page.is_some();
         }
         if !is_private {
             if !restarted && replaced.is_none() && elevates(&root, open) {
@@ -777,6 +791,10 @@ pub fn run() {
                 // Ours: its window is what was wanted.
                 if let Ok(host) = unsafe { FindWindowW(sys::CLASS_HOST, None) } {
                     if open {
+                        // One with other settings: its window would be about ours.
+                        if install::program_of(host).is_some_and(|exe| crate::portable::of(&exe).as_deref() != portable()) {
+                            return message(tr("Another copy of ToysRust is already running. Exit it from its tray icon first.", "Ya se está ejecutando otra copia de ToysRust. Ciérrala antes desde su icono de la bandeja."));
+                        }
                         settings_ui::open(&root, false, host);
                     }
                     return;

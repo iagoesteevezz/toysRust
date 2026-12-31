@@ -1571,5 +1571,8 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Синий, пока компьютер не засыпает, серый в остальное время. Щёлкните его, чтобы изменить режим",
   "Disconnect" : "Отключить",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows не удалось изменить этот монитор. Проверьте, что он включён и его кабель подключён.",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Для прозрачности нужна Windows 11 22H2. На этом компьютере окна ToysRust непрозрачные."
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Для прозрачности нужна Windows 11 22H2. На этом компьютере окна ToysRust непрозрачные.",
+  "Portable mode" : "Портативный режим",
+  "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "Хранит параметры в папке рядом с программой, чтобы носить их вместе с ней на USB-накопителе. ToysRust перезапустится.",
+  "Another copy of ToysRust is already running. Exit it from its tray icon first." : "Другая копия ToysRust уже запущена. Сначала закройте её через значок в области уведомлений."
 }

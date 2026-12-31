@@ -165,6 +165,7 @@ Every utility has its section in [the guide](docs/utilities.md): shortcut, optio
 
 - It installs for your user only, without administrator rights, in `%LOCALAPPDATA%\Programs\ToysRust`, with a Start menu shortcut.
 - The installed copy looks for a new version once a day and asks before installing it.
+- To carry it on a USB drive, do not install it: turn on **Portable mode** in Settings › Backup and restore, and the settings go in a folder beside the program.
 - From a terminal: `toysrust.exe --install`, or `toysrust.exe --install --quiet` for no questions.
 - To remove it, use Windows' "Installed apps" or `toysrust.exe --uninstall`. Your settings are kept.
 - It needs 64-bit Windows 11. It has not been tested on Windows 10.
