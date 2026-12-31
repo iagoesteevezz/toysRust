@@ -21,7 +21,10 @@ const EDGE: f32 = 16.;
 const HEADER: f32 = 24.;
 const SLIDER: f32 = 32.;
 const BRIGHTNESS: char = '\u{EC8A}';
-const CONTRAST: char = '\u{E7A1}';
+/// The half circle, which Windows 10's font lacks: there, its half sun.
+fn contrast_icon() -> char {
+    if crate::win::windows_10() { '\u{E793}' } else { '\u{E7A1}' }
+}
 const VOLUME: char = '\u{E994}';
 
 /// What the flyout wants from the monitors.
@@ -420,7 +423,7 @@ impl Flyout {
     fn slider_row(&mut self, ui: &mut Ui, id: Id, r: Rect, glyph: char, name: &str, value: u32) -> Option<u32> {
         let about = match glyph {
             BRIGHTNESS => tr("Brightness: how much light the screen gives off. Lower it in a dark room.", "Brillo: cuánta luz da la pantalla. Bájalo si la habitación está a oscuras."),
-            CONTRAST => tr("Contrast: the difference between the lightest and the darkest parts of the picture. If it is too high, details in the whites are lost.", "Contraste: la diferencia entre lo más claro y lo más oscuro de la imagen. Si es demasiado alto, se pierden detalles en los blancos."),
+            i if i == contrast_icon() => tr("Contrast: the difference between the lightest and the darkest parts of the picture. If it is too high, details in the whites are lost.", "Contraste: la diferencia entre lo más claro y lo más oscuro de la imagen. Si es demasiado alto, se pierden detalles en los blancos."),
             _ => tr("Volume: how loud the monitor's own speakers sound.", "Volumen: lo alto que suenan los altavoces del propio monitor."),
         };
         Self::sign(ui, id, r, glyph, 16., about);
@@ -461,7 +464,7 @@ impl Flyout {
         let has_color = m.shown(Feature::ColorTemperature, &s) && !m.caps.values(caps::COLOR_PRESET).is_empty();
         let has_input = m.shown(Feature::InputSource, &s) && !m.caps.values(caps::INPUT_SOURCE).is_empty();
         let has_power = m.shown(Feature::PowerState, &s) && !m.caps.values(caps::POWER_MODE).is_empty();
-        let sliders = [(Feature::Brightness, BRIGHTNESS, tr("Brightness", "Brillo")), (Feature::Contrast, CONTRAST, tr("Contrast", "Contraste")), (Feature::Volume, VOLUME, tr("Volume", "Volumen"))];
+        let sliders = [(Feature::Brightness, BRIGHTNESS, tr("Brightness", "Brillo")), (Feature::Contrast, contrast_icon(), tr("Contrast", "Contraste")), (Feature::Volume, VOLUME, tr("Volume", "Volumen"))];
         let sliders: Vec<_> = sliders.into_iter().filter(|(f, ..)| m.shown(*f, &s)).collect();
         let rows = sliders.len() + m.shown(Feature::RefreshRate, &s) as usize + m.shown(Feature::Rotation, &s) as usize;
         let height = 8. + 32. + rows as f32 * (SLIDER + 8.) + 8.;

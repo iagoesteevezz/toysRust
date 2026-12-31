@@ -95,14 +95,19 @@ pub fn layer(kind: Kind, flyout: bool, user: Glass) -> Option<Glass> {
     }
 }
 
-/// Whether Windows asks for no transparency: the switch in Personalization, or battery saver.
+/// Whether Windows has the materials: from Windows 11 22H2.
+pub fn supported() -> bool {
+    !(1..22621).contains(&crate::win::build())
+}
+
+/// Whether Windows cannot do or asks for no transparency: the switch in Personalization, or battery saver.
 pub fn system_plain() -> bool {
     use windows::{Win32::System::{Power::*, Registry::*}, core::w};
     let (mut v, mut n) = (1u32, 4u32);
     let _ = unsafe { RegGetValueW(HKEY_CURRENT_USER, w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"), w!("EnableTransparency"), RRF_RT_REG_DWORD, None, Some(&mut v as *mut _ as *mut _), Some(&mut n)) };
     let mut power = SYSTEM_POWER_STATUS::default();
     let saver = unsafe { GetSystemPowerStatus(&mut power) }.is_ok() && power.SystemStatusFlag == 1;
-    v == 0 || saver
+    v == 0 || saver || !supported()
 }
 
 /// An ink, maybe translucent, as it looks over an opaque color.

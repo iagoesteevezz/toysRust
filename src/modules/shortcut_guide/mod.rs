@@ -126,7 +126,11 @@ impl ShortcutGuide {
         let ids = applications(&index, &sys::process_path(front), |name| running.get(&name.to_lowercase()).cloned()).unwrap_or_default();
         let mut apps: Vec<App> = ids.into_iter().filter(|(id, _)| id != OWN).filter_map(|(id, path)| {
             let text = std::fs::read_to_string(dir.join(format!("{id}.en-US.yml"))).ok()?;
-            Some(App::new(id, path, Manifest::parse(&text)?))
+            let mut manifest = Manifest::parse(&text)?;
+            if id == SHELL && crate::win::windows_10() {
+                without_new(&mut manifest);
+            }
+            Some(App::new(id, path, manifest))
         }).collect();
         // Ours, whether or not a program called PowerToys is running, and in the user's language.
         let own = own_manifest("ToysRust", Data::new(self.cx.store.root.clone(), self.cx.private).shortcuts());
@@ -383,6 +387,12 @@ fn prepare(dir: &Path, private: bool) {
     }
 }
 
+/// Takes out what Windows 10 does not have.
+fn without_new(m: &mut Manifest) {
+    const NEW: [&str; 4] = ["Open widgets", "Open snap layouts", "Open notification center", "Open Click to Do"];
+    m.sections.iter_mut().for_each(|s| s.entries.retain(|e| !NEW.contains(&e.name.trim())));
+}
+
 /// Path of each running program, by its name without extension.
 fn running_programs() -> HashMap<String, String> {
     let mut ids = [0u32; 4096];
@@ -409,6 +419,16 @@ fn key_name(vk: u32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_10_is_not_offered_what_it_lacks() {
+        let mut m = Manifest::parse(&packed()[&format!("{SHELL}.en-US.yml")]).unwrap();
+        let count = |m: &Manifest| m.sections.iter().map(|s| s.entries.len()).sum::<usize>();
+        let all = count(&m);
+        without_new(&mut m);
+        // All four are still called so.
+        assert_eq!(count(&m), all - 4);
+    }
 
     /// A PC that never had PowerToys has shortcuts to show too.
     #[test]
