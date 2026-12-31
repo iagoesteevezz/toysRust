@@ -1567,5 +1567,6 @@
   "Single line" : "Une seule ligne",
   "Table" : "Tableau",
   "Skip confirmation for processes you own" : "Ne pas demander confirmation pour vos processus",
-  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "File Locksmith demande quand même s'il ne peut pas vérifier que le processus est à vous. Si l'option est désactivée, il demande avant de terminer chaque processus."
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "File Locksmith demande quand même s'il ne peut pas vérifier que le processus est à vous. Si l'option est désactivée, il demande avant de terminer chaque processus.",
+  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Bleue tant que l’ordinateur est maintenu éveillé, grise sinon. Cliquez dessus pour changer"
 }

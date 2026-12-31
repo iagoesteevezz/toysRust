@@ -1567,5 +1567,6 @@
   "Single line" : "Одна строка",
   "Table" : "Таблица",
   "Skip confirmation for processes you own" : "Не спрашивать подтверждение для ваших процессов",
-  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "File Locksmith все равно спросит, если не может проверить, что процесс ваш. Если выключено, спрашивает перед завершением любого процесса."
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "File Locksmith все равно спросит, если не может проверить, что процесс ваш. Если выключено, спрашивает перед завершением любого процесса.",
+  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Синий, пока компьютер не засыпает, серый в остальное время. Щёлкните его, чтобы изменить режим"
 }

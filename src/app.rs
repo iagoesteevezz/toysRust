@@ -23,6 +23,8 @@ const MENU_DISPLAY: usize = 3;
 const MENU_SETTINGS: usize = 4;
 const MENU_BUG: usize = 5;
 const MENU_AWAKE: usize = 100;
+/// Awake's icon among those of the host window: ours is 1 and ZoomIt's 2.
+const AWAKE_ICON: u32 = 3;
 
 /// For a module whose shortcuts changed outside the settings folder.
 pub fn reload_soon() {
@@ -97,6 +99,8 @@ struct App {
     presses: [Opens; 3],
     /// Whether the icon is next to the clock.
     shown: bool,
+    /// Awake's icon as it was last shown: whether it is on, and its text.
+    awake: Option<(bool, String)>,
     /// What group policies force on or off, by module.
     policies: Vec<Option<bool>>,
     icon: HICON,
@@ -162,6 +166,20 @@ impl Click {
     }
 }
 
+/// Which entry of Awake's menu is in use.
+fn awake_now(p: &Props, items: &[(i32, i32, String)]) -> Option<usize> {
+    let (mode, minutes) = (p.int("mode", 0, 0..=3), p.int("intervalHours", 0, 0..=9999) * 60 + p.int("intervalMinutes", 1, 0..=9999));
+    items.iter().position(|(m, mins, _)| *m == mode && (*mins == 0 || *mins == minutes))
+}
+
+/// Awake's icon by the clock, unless its settings hide it: whether it is on, and its text.
+fn awake_icon(p: &Props) -> Option<(bool, String)> {
+    let items = modules::awake_menu(p);
+    // A date, or a time that is not in the menu, has no name.
+    let text = awake_now(p, &items).map_or("Awake".into(), |i| format!("Awake: {}", items[i].2));
+    p.bool("show_tray_icon", true).then(|| (p.int("mode", 0, 0..=3) != 0, text))
+}
+
 impl App {
     /// Brings modules in line with the settings on disk.
     fn reload(&mut self) {
@@ -192,6 +210,7 @@ impl App {
                 self.given[index] = cfg;
             }
         }
+        self.show_awake();
         self.modules.iter_mut().flatten().for_each(|m| m.files_changed());
         let mut binds = vec![];
         for (module, m) in self.modules.iter().enumerate() {
@@ -232,6 +251,36 @@ impl App {
         }
     }
 
+    /// Awake's own icon, as PowerToys has: it tells whether it is on, and changes it.
+    fn show_awake(&mut self) {
+        let index = modules::index_of("Awake");
+        let want = self.modules[index].as_ref().and_then(|_| awake_icon(&Props(&self.given[index])));
+        if want == self.awake {
+            return;
+        }
+        let mut data = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: sys::host(), uID: AWAKE_ICON, ..Default::default() };
+        if let Some((on, text)) = &want {
+            let png: &[u8] = if *on { include_bytes!("../assets/icons/Awake.png") } else { include_bytes!("../assets/awake-off.png") };
+            let size = icon_size();
+            data.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+            data.uCallbackMessage = sys::WM_AWAKE_TRAY;
+            data.hIcon = unsafe { CreateIconFromResourceEx(png, true, 0x0003_0000, size, size, LR_DEFAULTCOLOR) }.unwrap_or_default();
+            // The last place stays empty, as the text must end in zero.
+            data.szTip[..127].iter_mut().zip(text.encode_utf16()).for_each(|(to, from)| *to = from);
+        }
+        let action = match (&self.awake, &want) {
+            (_, None) => NIM_DELETE,
+            (None, _) => NIM_ADD,
+            _ => NIM_MODIFY,
+        };
+        unsafe {
+            let _ = Shell_NotifyIconW(action, &data);
+            // The shell keeps a copy.
+            let _ = DestroyIcon(data.hIcon);
+        }
+        self.awake = want;
+    }
+
     /// PowerToys' `enable_quick_access`: without it, a click on the icon opens the settings.
     fn quick_access(&self) -> bool {
         self.general["enable_quick_access"].as_bool().unwrap_or(true)
@@ -246,37 +295,43 @@ impl App {
         settings_ui::open_panel(&self.store.root, self.private, sys::host(), at);
     }
 
-    /// Returns false if the user chose to exit.
-    fn menu(&mut self) -> bool {
+    /// Returns false if the user chose to exit. `own` is the menu of Awake's icon.
+    fn menu(&mut self, own: bool) -> bool {
         let awake = Store::read(&self.store.module_path("Awake")).unwrap_or(Value::Null);
         let p = Props(&awake);
         let awake_items = modules::awake_menu(&p);
-        let (mode, minutes) = (p.int("mode", 0, 0..=3), p.int("intervalHours", 0, 0..=9999) * 60 + p.int("intervalMinutes", 1, 0..=9999));
+        let now = awake_now(&p, &awake_items);
         let chosen = unsafe {
-            let (Ok(menu), Ok(sub)) = (CreatePopupMenu(), CreatePopupMenu()) else { return true };
+            let Ok(menu) = CreatePopupMenu() else { return true };
             let item = |m: HMENU, id: usize, text: &str, checked: bool| {
                 let text = sys::wide(text);
                 let _ = AppendMenuW(m, MF_STRING | if checked { MF_CHECKED } else { MF_UNCHECKED }, id, PCWSTR(text.as_ptr()));
             };
             if self.modules[modules::index_of("Awake")].is_some() {
-                for (i, (m, mins, text)) in awake_items.iter().enumerate() {
-                    item(sub, MENU_AWAKE + i, text, *m == mode && (*mins == 0 || *mins == minutes));
+                let sub = if own { menu } else { CreatePopupMenu().unwrap_or(menu) };
+                for (i, (_, _, text)) in awake_items.iter().enumerate() {
+                    item(sub, MENU_AWAKE + i, text, now == Some(i));
                 }
                 let _ = AppendMenuW(sub, MF_SEPARATOR, 0, None);
                 item(sub, MENU_DISPLAY, tr("Keep the screen on", "Mantener la pantalla encendida"), p.bool("keepDisplayOn", false));
-                let _ = AppendMenuW(menu, MF_POPUP, sub.0 as usize, w!("Awake"));
+                if sub != menu {
+                    let _ = AppendMenuW(menu, MF_POPUP, sub.0 as usize, w!("Awake"));
+                }
                 let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
             }
             item(menu, MENU_SETTINGS, tr("Settings", "Ajustes"), false);
             // As PowerToys' menu, with our pages.
-            item(menu, MENU_DOCS, tr("Documentation", "Documentación"), false);
-            item(menu, MENU_BUG, tr("Report a bug", "Informar de un error"), false);
-            let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
-            item(menu, MENU_EXIT, tr("Exit", "Salir"), false);
+            if !own {
+                item(menu, MENU_DOCS, tr("Documentation", "Documentación"), false);
+                item(menu, MENU_BUG, tr("Report a bug", "Informar de un error"), false);
+                let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
+                item(menu, MENU_EXIT, tr("Exit", "Salir"), false);
+            }
             sys::show_menu(menu, sys::cursor(), sys::host(), crate::comp::dark())
         };
         match chosen {
             MENU_EXIT => return false,
+            MENU_SETTINGS if own => settings_ui::open_page(&self.store.root, self.private, sys::host(), "Awake"),
             MENU_SETTINGS => settings_ui::open(&self.store.root, self.private, sys::host()),
             MENU_DOCS => settings_ui::cards::open_url("https://github.com/iagoesteevezz/toysRust/blob/main/docs/utilities.md"),
             MENU_BUG => settings_ui::cards::open_url("https://github.com/iagoesteevezz/toysRust/issues/new/choose"),
@@ -345,16 +400,20 @@ impl App {
                 match self.click.opens(msg, self.presses, || settings_ui::panel_open(private)) {
                     Opens::Panel => self.panel(),
                     Opens::Settings => settings_ui::open(&self.store.root, private, sys::host()),
-                    Opens::Menu => return self.menu(),
+                    Opens::Menu => return self.menu(false),
                     Opens::Nothing => {}
                 }
             }
-            Event::Tray(WM_RBUTTONUP | WM_CONTEXTMENU) => return self.menu(),
-            Event::Tray(_) => {}
+            Event::Tray(WM_RBUTTONUP | WM_CONTEXTMENU) => return self.menu(false),
+            // Both buttons open it, as in PowerToys.
+            Event::AwakeTray(WM_LBUTTONUP | WM_RBUTTONUP | WM_CONTEXTMENU) => return self.menu(true),
+            Event::Tray(_) | Event::AwakeTray(_) => {}
             Event::TaskbarCreated => {
                 if self.shown {
                     self.tray(NIM_ADD);
                 }
+                self.awake = None;
+                self.show_awake();
                 self.modules.iter_mut().flatten().for_each(|m| m.event(&ev));
             }
             Event::TestNotification => sys::notify(sys::host(), "ToysRust", tr("This is how a notification looks.", "Así se ve una notificación.")),
@@ -452,6 +511,7 @@ fn start(root: PathBuf, private: bool, open: bool) -> Result<()> {
         general: Value::Null,
         presses: presses(&Value::Null, true),
         shown: false,
+        awake: None,
         policies: gpo::modules(),
         icon: load_icon(icon_size())?,
         click: Default::default(),
@@ -540,8 +600,9 @@ fn start(root: PathBuf, private: bool, open: bool) -> Result<()> {
             _ => {}
         }
     }
-    app.modules.clear();
+    app.modules.iter_mut().for_each(|m| *m = None);
     app.tray(NIM_DELETE);
+    app.show_awake();
     sys::remove_keyboard_hook();
     Ok(())
 }
@@ -747,6 +808,19 @@ mod tests {
         assert_eq!(does(true, true), [Opens::Nothing, Opens::Nothing, Opens::Settings, Opens::Nothing]);
         // Without the flyout, the settings are opened once.
         assert_eq!(does(false, false), [Opens::Nothing, Opens::Settings, Opens::Nothing, Opens::Nothing]);
+    }
+
+    #[test]
+    fn awakes_icon_tells_whether_it_is_on() {
+        let icon = |v| awake_icon(&Props(&serde_json::json!({ "properties": v })));
+        let off = icon(serde_json::json!({})).unwrap();
+        assert_eq!(off, (false, format!("Awake: {}", tr("Off (use the power plan)", "Desactivado (según el plan de energía)"))));
+        let hour = icon(serde_json::json!({"mode": 2, "intervalHours": 1, "intervalMinutes": 0})).unwrap();
+        assert_eq!(hour, (true, format!("Awake: {}", tr("Keep awake for 1 hour", "Mantener activo 1 hora"))));
+        // Seven minutes are not in the menu, nor is a date.
+        assert_eq!(icon(serde_json::json!({"mode": 2, "intervalMinutes": 7})), Some((true, "Awake".into())));
+        assert_eq!(icon(serde_json::json!({"mode": 3})), Some((true, "Awake".into())));
+        assert_eq!(icon(serde_json::json!({"mode": 1, "show_tray_icon": false})), None);
     }
 
     #[test]

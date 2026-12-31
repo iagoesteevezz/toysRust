@@ -1567,5 +1567,6 @@
   "Single line" : "单行",
   "Table" : "表格",
   "Skip confirmation for processes you own" : "对自己的进程不再确认",
-  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "如果无法验证进程归你所有，File Locksmith 仍会询问。关闭时，结束每个进程前都会询问。"
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "如果无法验证进程归你所有，File Locksmith 仍会询问。关闭时，结束每个进程前都会询问。",
+  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "电脑保持唤醒时为蓝色，否则为灰色。单击即可更改"
 }

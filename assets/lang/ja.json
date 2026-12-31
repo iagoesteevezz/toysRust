@@ -1567,5 +1567,6 @@
   "Single line" : "1 行",
   "Table" : "表",
   "Skip confirmation for processes you own" : "自分のプロセスでは確認しない",
-  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "プロセスの所有者を確認できない場合は、File Locksmith が確認を求めます。オフの場合は、すべてのプロセスで終了前に確認します。"
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "プロセスの所有者を確認できない場合は、File Locksmith が確認を求めます。オフの場合は、すべてのプロセスで終了前に確認します。",
+  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "PC のスリープを防いでいる間は青、そうでないときは灰色です。クリックして切り替えます"
 }

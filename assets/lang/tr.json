@@ -1567,5 +1567,6 @@
   "Single line": "Tek satır",
   "Table": "Tablo",
   "Skip confirmation for processes you own": "Kendi işlemleriniz için onayı atla",
-  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process.": "File Locksmith, işlemin size ait olduğunu doğrulayamazsa yine sorar. Kapalıyken her işlemi sonlandırmadan önce sorar."
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process.": "File Locksmith, işlemin size ait olduğunu doğrulayamazsa yine sorar. Kapalıyken her işlemi sonlandırmadan önce sorar.",
+  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Bilgisayar uyanık tutulurken mavi, tutulmazken gri. Değiştirmek için tıklayın"
 }

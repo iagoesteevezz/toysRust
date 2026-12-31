@@ -1567,5 +1567,6 @@
   "Single line": "한 줄",
   "Table": "테이블",
   "Skip confirmation for processes you own": "본인 소유 프로세스는 확인 건너뛰기",
-  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process.": "File Locksmith는 프로세스 소유자를 확인할 수 없으면 계속 확인을 요청합니다. 끄면 모든 프로세스를 종료하기 전에 확인합니다."
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process.": "File Locksmith는 프로세스 소유자를 확인할 수 없으면 계속 확인을 요청합니다. 끄면 모든 프로세스를 종료하기 전에 확인합니다.",
+  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "컴퓨터를 깨어 있게 유지하는 동안에는 파란색, 그렇지 않으면 회색입니다. 클릭하여 변경하세요"
 }

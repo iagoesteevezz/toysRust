@@ -1567,5 +1567,6 @@
   "Single line": "Pojedynczy wiersz",
   "Table": "Tabela",
   "Skip confirmation for processes you own": "Pomijaj potwierdzenie dla własnych procesów",
-  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process.": "File Locksmith nadal pyta, jeśli nie może potwierdzić, że proces należy do Ciebie. Gdy wyłączone, pyta przed zakończeniem każdego procesu."
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process.": "File Locksmith nadal pyta, jeśli nie może potwierdzić, że proces należy do Ciebie. Gdy wyłączone, pyta przed zakończeniem każdego procesu.",
+  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Niebieska, gdy komputer jest utrzymywany w stanie aktywności, szara, gdy nie jest. Kliknij ją, aby to zmienić"
 }

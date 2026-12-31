@@ -1567,5 +1567,6 @@
   "With a conflict" : "مع تعارض",
   "Your current settings are saved first in a copy in {}." : "تُحفظ إعداداتك الحالية أولًا في نسخة في {}.",
   "Your location" : "موقعك",
-  "{} runs as administrator and ToysRust does not: while it is in front, the shortcuts do not reach it." : "يعمل {} بصلاحيات المسؤول بينما لا يعمل ToysRust بها: وأثناء وجوده في المقدمة لا تصل الاختصارات."
+  "{} runs as administrator and ToysRust does not: while it is in front, the shortcuts do not reach it." : "يعمل {} بصلاحيات المسؤول بينما لا يعمل ToysRust بها: وأثناء وجوده في المقدمة لا تصل الاختصارات.",
+  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "زرقاء ما دام الكمبيوتر في وضع التنبيه، ورمادية في غير ذلك. انقر فوقها للتغيير"
 }
