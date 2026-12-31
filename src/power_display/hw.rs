@@ -1,5 +1,5 @@
 //! The real monitors: DisplayConfig for the list, dxva2 for DDC/CI, WMI for built-in panels.
-use super::engine::{self, Hardware, Mode, Screen, Target};
+use super::{engine::{self, Hardware, Mode, Screen, Target}, windows::{Left, settle}};
 use crate::app::log_err;
 use std::{collections::HashMap, mem::size_of, thread::sleep, time::Duration};
 use windows::Win32::{
@@ -309,12 +309,14 @@ fn get(row: &IWbemClassObject, name: PCWSTR) -> Option<VARIANT> {
 pub struct Real {
     handles: HashMap<String, HANDLE>,
     wmi: Option<Wmi>,
+    /// The windows of the monitors disconnected here, by monitor.
+    left: HashMap<String, Left>,
 }
 
 impl Real {
     pub fn new() -> Self {
         let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-        Self { handles: HashMap::new(), wmi: Wmi::connect().map_err(|e| log_err("Power Display: WMI", Err::<(), _>(e))).ok() }
+        Self { handles: HashMap::new(), left: HashMap::new(), wmi: Wmi::connect().map_err(|e| log_err("Power Display: WMI", Err::<(), _>(e))).ok() }
     }
     fn release(&mut self) {
         for (_, handle) in self.handles.drain() {
@@ -368,7 +370,33 @@ impl Hardware for Real {
     }
 
     fn connect(&mut self, id: &str, on: bool) -> bool {
-        connect(id, on, SDC_APPLY).is_some()
+        let device = |id: &str| targets().into_iter().find(|t| super::data::same_id(&t.id, id)).map(|t| t.gdi);
+        if !on {
+            let left = device(id).and_then(|d| Left::take(&d));
+            let done = connect(id, on, SDC_APPLY).is_some();
+            if let Some(mut left) = left.filter(|_| done) {
+                settle();
+                left.land();
+                self.left.insert(id.into(), left);
+            }
+            return done;
+        }
+        let left = self.left.remove(id).map(|mut l| {
+            l.keep_untouched();
+            l
+        });
+        let done = connect(id, on, SDC_APPLY).is_some();
+        if let Some(left) = left {
+            if done {
+                settle();
+                if let Some(d) = device(id) {
+                    left.restore(&d);
+                }
+            } else {
+                self.left.insert(id.into(), left);
+            }
+        }
+        done
     }
 
     fn capabilities(&mut self, id: &str) -> Option<String> {
