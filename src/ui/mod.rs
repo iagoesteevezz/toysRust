@@ -8,6 +8,7 @@ pub mod gfx;
 pub mod glass;
 pub mod hotkey;
 mod markdown;
+mod quiet;
 pub mod theme;
 pub mod widgets;
 pub mod window;

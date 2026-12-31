@@ -1,5 +1,5 @@
 //! The real window around a `View`: messages, title bar, backdrop, painting and the message loop.
-use super::{access, gfx::Renderer, glass::{self, Glass}, hotkey, theme::Theme, *};
+use super::{access, gfx::Renderer, glass::{self, Glass}, hotkey, quiet, theme::Theme, *};
 use crate::{app::log_err, material::{self, Kind}, prefs, sys};
 use std::{cell::RefCell, mem::size_of_val};
 use windows::{
@@ -18,6 +18,10 @@ pub const CAP_MAX: Id = 4;
 pub const CAP_CLOSE: Id = 6;
 /// What Windows tells a bar of the screen's edge (`APPBARDATA::uCallbackMessage`).
 pub const APPBAR: u32 = WM_APP + 40;
+/// Asks a window of `run_quiet` to come back to the front.
+pub const COME: u32 = WM_APP + 41;
+/// A key taken for a window without the focus, or 0 when the user goes on with something else.
+pub(super) const KEY: u32 = WM_APP + 42;
 pub(super) const WM_ACTIONS: u32 = WM_APP + 10;
 const T_PAINT: usize = 1;
 const T_CLOSE: usize = 2;
@@ -55,6 +59,8 @@ struct Window {
     themed: Option<(bool, Kind, u8, u8)>,
     full: Option<Cover>,
     hidden: bool,
+    /// Never takes the focus from the program in front unless it has to.
+    quiet: bool,
 }
 
 thread_local!(static WINDOW: RefCell<Option<Window>> = const { RefCell::new(None) });
@@ -379,6 +385,9 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             hotkey::sync_hook(hwnd, active == Some(true));
         }
         WM_SIZE => {
+            if wp.0 as u32 == SIZE_MINIMIZED {
+                leave(hwnd);
+            }
             with(|w| w.resized(hwnd));
             repaint(hwnd);
             // Painted now, so the contents follow the edge being dragged.
@@ -497,6 +506,17 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 return default();
             }
         }
+        COME => come(hwnd, 0),
+        KEY if wp.0 == 0 => leave(hwnd),
+        KEY => input(hwnd, |ui, v| {
+            ui.key(v, wp.0 as u16, Mods { ctrl: lp.0 & 1 != 0, shift: lp.0 & 2 != 0, alt: false });
+        }),
+        WM_MOUSEACTIVATE if with(|w| w.quiet) == Some(true) => {
+            if with(|w| w.ui.active_window) == Some(false) {
+                come(hwnd, 0);
+            }
+            return LRESULT(MA_NOACTIVATE as isize);
+        }
         WM_CHAR => input(hwnd, |ui, v| ui.char(v, wp.0 as u16)),
         WM_IME_STARTCOMPOSITION => {
             if let Some(Some(c)) = with(|w| w.ui.caret) {
@@ -520,6 +540,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         }
         WM_ACTIVATE => {
             let on = wp.0 & 0xFFFF != 0;
+            quiet::stop();
             // A window kept alive between uses takes what was changed meanwhile.
             if on {
                 prefs::refresh();
@@ -533,6 +554,8 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 hotkey::sync_hook(hwnd, false);
                 if flyout {
                     dismiss(hwnd);
+                } else if with(|w| w.quiet) == Some(true) {
+                    let _ = unsafe { SetWindowPos(hwnd, Some(HWND_NOTOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
                 }
             }
             return default();
@@ -555,17 +578,20 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             return LRESULT(1);
         }
         WM_SHOWWINDOW => {
-            if with(|w| w.flyout && !w.hidden) == Some(true) {
+            if with(|w| (w.flyout || w.quiet) && !w.hidden) == Some(true) {
                 sys::raw_mouse_to(hwnd, wp.0 != 0);
             }
             return default();
         }
         // Windows does not always give a flyout the foreground, and then a click elsewhere does not deactivate it.
         WM_INPUT => {
-            if sys::raw_press(lp) && with(|w| w.flyout) == Some(true) && unsafe { IsWindowVisible(hwnd).as_bool() && GetForegroundWindow() != hwnd } {
+            if sys::raw_press(lp) && with(|w| w.flyout || w.quiet && w.ui.active_window) == Some(true) && unsafe { IsWindowVisible(hwnd).as_bool() && GetForegroundWindow() != hwnd } {
                 let mut r = RECT::default();
                 let _ = unsafe { GetWindowRect(hwnd, &mut r) };
-                if !unsafe { PtInRect(&r, sys::cursor()) }.as_bool() {
+                if unsafe { PtInRect(&r, sys::cursor()) }.as_bool() {
+                } else if with(|w| w.quiet) == Some(true) {
+                    leave(hwnd);
+                } else {
                     input(hwnd, |ui, v| v.notice(ui, Notice::Active(false)));
                     dismiss(hwnd);
                 }
@@ -607,6 +633,43 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
     LRESULT(0)
 }
 
+/// Shows a quiet window over the rest and takes the keys that are for it, or the focus if that is not enough.
+fn come(hwnd: HWND, opened: u16) {
+    let over = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW;
+    unsafe {
+        if IsIconic(hwnd).as_bool() {
+            let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        }
+        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, over);
+    }
+    if quiet::start(hwnd, opened) {
+        input(hwnd, |ui, v| {
+            ui.active_window = true;
+            v.notice(ui, Notice::Active(true));
+        });
+    } else {
+        sys::empty_input();
+        let _ = unsafe { SetForegroundWindow(hwnd) };
+    }
+}
+
+/// The user went on with their program: the window stops taking keys and being over the rest.
+fn leave(hwnd: HWND) {
+    // A flyout also goes when Windows did not give it the focus it needed.
+    if !quiet::stop() && with(|w| w.flyout) != Some(true) {
+        return;
+    }
+    input(hwnd, |ui, v| {
+        ui.active_window = false;
+        v.notice(ui, Notice::Active(false));
+    });
+    if with(|w| w.flyout) == Some(true) {
+        dismiss(hwnd);
+    } else {
+        let _ = unsafe { SetWindowPos(hwnd, Some(HWND_NOTOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
+    }
+}
+
 /// A flyout that is no longer wanted.
 fn dismiss(hwnd: HWND) {
     // A view that wants to stay only hides.
@@ -641,6 +704,16 @@ fn place(o: &Options, scale: f32, monitor: HMONITOR) -> RECT {
 
 /// Creates the window and runs until it is closed.
 pub fn run(o: Options, th: Theme, view: Box<dyn View>) -> Result<()> {
+    show(o, th, view, None)
+}
+
+/// The same without taking the focus from the program in front, so its menus and dialogs stay open. `opened` is
+/// the key of the shortcut that asked for it. Not for windows with text boxes: only the keys to choose arrive.
+pub fn run_quiet(o: Options, th: Theme, view: Box<dyn View>, opened: u8) -> Result<()> {
+    show(o, th, view, Some(opened))
+}
+
+fn show(o: Options, th: Theme, view: Box<dyn View>, quiet: Option<u8>) -> Result<()> {
     let mut ui = Ui::new(th)?;
     ui.motion = crate::comp::animations();
     let near = o.flyout.map_or(sys::cursor(), |r| POINT { x: r.left, y: r.top });
@@ -654,7 +727,7 @@ pub fn run(o: Options, th: Theme, view: Box<dyn View>) -> Result<()> {
         if RegisterClassW(&wc) == 0 {
             return Err(Error::from_thread());
         }
-        WINDOW.set(Some(Window { ui, view, renderer: None, min: o.min, flyout: o.flyout.is_some(), material: Kind::Solid, glass: None, look: Default::default(), themed: None, full: None, hidden: o.hidden }));
+        WINDOW.set(Some(Window { ui, view, renderer: None, min: o.min, flyout: o.flyout.is_some(), material: Kind::Solid, glass: None, look: Default::default(), themed: None, full: None, hidden: o.hidden, quiet: quiet.is_some() }));
         let style = if o.flyout.is_some() { WS_POPUP } else { WS_OVERLAPPEDWINDOW };
         let mut ex = WS_EX_NOREDIRECTIONBITMAP;
         if o.flyout.is_some() {
@@ -662,6 +735,10 @@ pub fn run(o: Options, th: Theme, view: Box<dyn View>) -> Result<()> {
         }
         if o.hidden {
             ex |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+        }
+        if quiet.is_some() {
+            // Without the second one a window with a title bar would have no button in the taskbar.
+            ex |= WS_EX_NOACTIVATE | if o.flyout.is_some() { Default::default() } else { WS_EX_APPWINDOW };
         }
         CreateWindowExW(ex, o.class, PCWSTR(title.as_ptr()), style, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, Some(sys::instance()), None)?
     };
@@ -681,8 +758,12 @@ pub fn run(o: Options, th: Theme, view: Box<dyn View>) -> Result<()> {
             w.resized(hwnd);
             w.paint(hwnd);
         });
-        let _ = ShowWindow(hwnd, if o.hidden { SW_SHOWNOACTIVATE } else { SW_SHOW });
-        if !o.hidden {
+        if let Some(opened) = quiet {
+            come(hwnd, opened as u16);
+        } else {
+            let _ = ShowWindow(hwnd, if o.hidden { SW_SHOWNOACTIVATE } else { SW_SHOW });
+        }
+        if !o.hidden && quiet.is_none() {
             // Input of our own lets us take the foreground.
             sys::empty_input();
             let _ = SetForegroundWindow(hwnd);
@@ -695,6 +776,7 @@ pub fn run(o: Options, th: Theme, view: Box<dyn View>) -> Result<()> {
         unsafe {
             while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
                 if msg.message == WM_QUIT {
+                    quiet::drain();
                     WINDOW.set(None);
                     return Ok(());
                 }

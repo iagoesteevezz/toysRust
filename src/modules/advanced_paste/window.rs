@@ -32,6 +32,8 @@ fn thumbnail((pixels, (w, h)): &Pixels) -> Image {
     Image { size: (THUMB, THUMB), pixels: Rc::new(out) }
 }
 
+type Picked = Rc<RefCell<Option<(What, (isize, isize))>>>;
+
 struct Paste {
     o: Options,
     clip: Clip,
@@ -40,12 +42,12 @@ struct Paste {
     stage: Stage,
     /// Signaled when the image has been read.
     done: isize,
-    /// What the user picked, to be pasted once the window is gone.
-    choice: Rc<RefCell<Option<What>>>,
+    /// What the user picked, to be pasted once the window is gone, and what had the focus.
+    choice: Picked,
 }
 
 impl Paste {
-    fn new(o: Options, clip: Clip, done: isize, choice: Rc<RefCell<Option<What>>>) -> Self {
+    fn new(o: Options, clip: Clip, done: isize, choice: Picked) -> Self {
         let mut p = Self { o, clip: Clip::default(), image: None, stage: Stage::Choose, done, choice };
         p.hold(clip);
         p
@@ -67,7 +69,7 @@ impl Paste {
                 self.stage = Stage::Reading(receive);
             }
             what => {
-                *self.choice.borrow_mut() = Some(what);
+                *self.choice.borrow_mut() = Some((what, focus()));
                 ui.close = true;
             }
         }
@@ -193,7 +195,7 @@ pub fn show(root: &Path, icon: HICON, class: PCWSTR) -> Result<()> {
     let o = options(&Props(&cfg));
     let done = unsafe { CreateEventW(None, false, false, None) }?;
     let choice = Rc::new(RefCell::new(None));
-    let quality = o.quality;
+    let (quality, opened) = (o.quality, o.open.key);
     let size = size(&o);
     let at = o.close_on_blur.then(|| {
         let p = sys::cursor();
@@ -201,10 +203,13 @@ pub fn show(root: &Path, icon: HICON, class: PCWSTR) -> Result<()> {
     });
     let options = window::Options { class, title: "Advanced Paste".into(), size, min: size, icon, flyout: at, hidden: false, signal: Some(done), on_signal: |_| {} };
     let view = Paste::new(o, clip::read(HWND::default()).unwrap_or_default(), done.0 as isize, choice.clone());
-    window::run(options, Theme::load(Mode::System), Box::new(view))?;
-    let Some(what) = choice.borrow_mut().take() else { return Ok(()) };
-    unsafe {
-        let _ = SetForegroundWindow(HWND(target.0 as _));
+    window::run_quiet(options, Theme::load(Mode::System), Box::new(view), opened)?;
+    let Some((what, at)) = choice.borrow_mut().take() else { return Ok(()) };
+    // Where the user is now, if the window did not have to take the focus.
+    let ours = crate::win::thread_and_process(HWND(at.0 as _)).1 == std::process::id();
+    let target = if ours || at.0 == 0 { target } else { at };
+    if focus().0 != target.0 {
+        let _ = unsafe { SetForegroundWindow(HWND(target.0 as _)) };
     }
     let end = Instant::now() + Duration::from_secs(1);
     while focus().0 != target.0 && Instant::now() < end {

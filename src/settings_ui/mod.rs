@@ -472,7 +472,11 @@ pub fn open_window(which: Window, root: &std::path::Path, private: bool, host: H
         return editors::open(e, root, private, None);
     }
     if let Ok(w) = unsafe { FindWindowW(class_of(which, private), None) } {
-        crate::win::activate(w);
+        if let Window::Paste = which {
+            let _ = unsafe { PostMessageW(Some(w), crate::ui::window::COME, WPARAM(0), LPARAM(0)) };
+        } else {
+            crate::win::activate(w);
+        }
     } else {
         launch(&[argument(which)], root, private, host);
     }
