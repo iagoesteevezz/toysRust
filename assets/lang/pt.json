@@ -1527,5 +1527,9 @@
   "Windows starts this copy." : "O Windows inicia esta cópia.",
   "Your location" : "Sua localização",
   "{} runs as administrator and ToysRust does not: while it is in front, the shortcuts do not reach it." : "{} é executado como administrador e o ToysRust não: enquanto estiver em primeiro plano, os atalhos não chegam a ele.",
-  "Asks GitHub once a week whether there is a new version." : "Pergunta ao GitHub uma vez por semana se há uma nova versão."
+  "Asks GitHub once a week whether there is a new version." : "Pergunta ao GitHub uma vez por semana se há uma nova versão.",
+  "Sort mappings" : "Ordenar mapeamentos",
+  "In the order added" : "Pela ordem em que foram adicionados",
+  "From A to Z" : "De A a Z",
+  "From Z to A" : "De Z a A"
 }
