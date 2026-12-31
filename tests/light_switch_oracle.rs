@@ -7,6 +7,7 @@ struct Fake {
     night: Option<bool>,
     broken: bool,
     announced: Vec<bool>,
+    busy: bool,
 }
 impl World for Fake {
     fn themes(&self) -> [Option<bool>; 2] {
@@ -19,6 +20,9 @@ impl World for Fake {
     }
     fn night_light(&self) -> Option<bool> {
         self.night
+    }
+    fn busy(&self) -> bool {
+        self.busy
     }
     fn sun(&mut self, _: (f64, f64), day: i64) -> (i32, i32) {
         (300 + (day % 7) as i32 * 20, 1100 - (day % 5) as i32 * 30)
@@ -59,7 +63,7 @@ fn matches_powertoys() {
         let (mut s, mut settings) = (Schedule::default(), Config::default());
         for (n, step) in v.as_array().unwrap().iter().enumerate() {
             let now = step[1].as_i64().unwrap();
-            let mut w = Fake { themes: [step[2].as_bool(), step[3].as_bool()], night: step[4].as_bool(), broken: step[5] == true, announced: vec![] };
+            let mut w = Fake { themes: [step[2].as_bool(), step[3].as_bool()], night: step[4].as_bool(), broken: step[5] == true, announced: vec![], busy: false };
             if step[6].is_array() {
                 settings = config(&step[6]);
             }
@@ -80,7 +84,7 @@ fn matches_powertoys() {
 
 #[test]
 fn wakes_only_when_something_changes() {
-    let (mut w, noon) = (Fake { themes: [Some(true); 2], night: Some(false), broken: false, announced: vec![] }, 1440 * 100 + 720);
+    let (mut w, noon) = (Fake { themes: [Some(true); 2], night: Some(false), broken: false, announced: vec![], busy: false }, 1440 * 100 + 720);
     let mut next = |mode, at| {
         let mut s = Schedule::default();
         s.update(Config { mode, place: Some((40., -3.)), light: 480, dark: 1200, system: true, apps: true, ..Default::default() }, at, &mut w);
@@ -109,4 +113,30 @@ fn reads_settings_and_registry() {
     data[24] = 1;
     assert_eq!(night_light_on(&data), Some(false));
     assert_eq!(night_light_on(&data[..24]), None);
+}
+
+#[test]
+fn waits_until_nothing_is_disturbed() {
+    let (mut w, day) = (Fake { themes: [Some(true); 2], night: None, broken: false, announced: vec![], busy: true }, 1440 * 100);
+    let config = Config { mode: Mode::FixedHours, light: 480, dark: 1200, system: true, apps: true, ..Default::default() };
+    let mut s = Schedule::default();
+    s.update(config, day + 1190, &mut w);
+    assert!(!s.waiting, "there was nothing to change yet");
+    s.update(config, day + 1200, &mut w);
+    s.update(config, day + 1201, &mut w);
+    assert!(s.waiting && !s.manual && w.themes == [Some(true); 2]);
+    w.busy = false;
+    s.update(config, day + 1202, &mut w);
+    assert!(!s.waiting && w.themes == [Some(false); 2] && w.announced == [false]);
+    // The shortcut does not wait, and what it chose stays.
+    w.busy = true;
+    s.toggle(day + 1203, &mut w);
+    s.update(config, day + 1204, &mut w);
+    assert!(!s.waiting && s.manual && w.themes == [Some(true); 2]);
+    // Nor does it when a change is waiting: the theme it leaves is the one of the schedule.
+    s.update(config, day + 1440 + 480, &mut w);
+    s.update(config, day + 1440 + 1200, &mut w);
+    assert!(s.waiting);
+    s.toggle(day + 1440 + 1201, &mut w);
+    assert!(!s.waiting && !s.manual && w.themes == [Some(false); 2]);
 }

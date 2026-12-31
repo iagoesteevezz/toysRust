@@ -44,6 +44,10 @@ pub trait World {
     /// Changes the given themes together, as announcing the change is slow.
     fn set_themes(&mut self, light: Themes);
     fn night_light(&self) -> Option<bool>;
+    /// Something is in front that the schedule must not disturb.
+    fn busy(&self) -> bool {
+        false
+    }
     /// Sunrise and sunset of a day, in minutes since midnight.
     fn sun(&mut self, place: (f64, f64), day: i64) -> (i32, i32);
     /// The theme changed; Power Display may want to know.
@@ -72,6 +76,8 @@ pub struct Schedule {
     /// Themes we last saw, to recognise changes made by others.
     seen: Themes,
     unannounced: Option<bool>,
+    /// The theme is to change as soon as `World::busy` is over.
+    pub waiting: bool,
 }
 
 impl Schedule {
@@ -228,6 +234,7 @@ impl Schedule {
     /// Sets the theme that the schedule asks for now, unless the user chose another one.
     fn apply(&mut self, now: i64, w: &mut impl World) {
         let Some(config) = self.config else { return };
+        self.waiting = false;
         self.update_times(now, w);
         if config.mode == Mode::Off || self.manual && (config.mode == Mode::FollowNightLight || !self.crossed(now)) {
             return self.record(now);
@@ -243,6 +250,11 @@ impl Schedule {
             wanted[i] = Some(light);
         }
         let write = wanted != [None; 2];
+        if write && w.busy() {
+            // Nothing is recorded, so that the next evaluation finds the same change to make.
+            self.waiting = true;
+            return;
+        }
         if write {
             w.set_themes(wanted);
         }
