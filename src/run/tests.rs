@@ -118,7 +118,7 @@ fn results_are_ranked_by_score_boost_and_use() {
     let chosen = ask("note").remove(1);
     let mut used = json!({});
     for _ in 0..40 {
-        record(&mut used, &chosen, "note", "2026-12-27T10:00:00Z");
+        record(&mut used, &chosen, &cfg(), "note", "2026-12-27T10:00:00Z");
     }
     assert_eq!(used["Records"][chosen.record_key()]["SelectedCount"], 40);
     assert_eq!(run_query("note", &cfg(), &Fake, &used)[0].title, chosen.title);

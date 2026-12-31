@@ -1579,5 +1579,18 @@
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Les résultats viennent d’Everything, de voidtools, tant qu’il est ouvert. Sinon, de l’index de Windows.",
   "Windows of every virtual desktop" : "Fenêtres de tous les bureaux virtuels",
   "The one in use" : "Celui utilisé",
-  "Opens on virtual desktop" : "S’ouvre sur le bureau virtuel"
+  "Opens on virtual desktop" : "S’ouvre sur le bureau virtuel",
+  "Preparing the plugins…" : "Préparation des plug-ins…",
+  "ToysRust is downloading .NET from Microsoft, only this time" : "ToysRust télécharge .NET depuis Microsoft, une seule fois",
+  "The plugins could not be started" : "Impossible de démarrer les plug-ins",
+  "This plugin could not be started. There may be a newer version of it." : "Impossible de démarrer ce plug-in. Il en existe peut-être une version plus récente.",
+  "One of them closed unexpectedly" : "L’un d’eux s’est fermé de façon inattendue",
+  "There is no PowerToys Run plugin in that file." : "Ce fichier ne contient aucun plug-in PowerToys Run.",
+  "Added:" : "Ajouté :",
+  "Add from a .zip…" : "Ajouter depuis un .zip…",
+  "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "Les plug-ins créés par la communauté pour PowerToys Run fonctionnent aussi ici. Le premier télécharge .NET depuis Microsoft, une seule fois, si ce PC ne l’a pas.",
+  "Community plugins" : "Plug-ins de la communauté",
+  "Plugins" : "Plug-ins",
+  "PowerToys Run plugins" : "Plug-ins de PowerToys Run",
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Ceux créés par d’autres peuvent utiliser le réseau de leur côté. Le premier que vous ajoutez télécharge .NET depuis Microsoft si ce PC ne l’a pas."
 }

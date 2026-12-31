@@ -122,6 +122,10 @@ pub trait Host {
     fn onenote(&self, _text: &str) -> Vec<onenote::Page> {
         vec![]
     }
+    /// What a plugin of the community answers by now.
+    fn community(&self, _plugin: &super::community::Outside, _q: &Query) -> Vec<Item> {
+        vec![]
+    }
     /// Whether some of the computer is left out of the index.
     fn partly_indexed(&self) -> bool {
         false
@@ -196,7 +200,7 @@ fn parent(path: &str) -> String {
 }
 
 pub(super) fn extra(glyph: char, title: &'static str, key: (u16, bool, bool), action: Action) -> Extra {
-    Extra { glyph, title, key, action }
+    Extra { glyph, title: title.into(), key, action }
 }
 
 pub(super) fn open_folder(path: &str) -> Extra {

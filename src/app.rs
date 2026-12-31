@@ -707,6 +707,7 @@ pub fn run() {
             Some("--launch-workspace") => launched = Some(vec![]),
             // Everything after it is Awake's.
             Some(crate::run::FLAG) => launcher = true,
+            Some(crate::run::community::FLAG) => std::process::exit(crate::run::community::host(&args.by_ref().map(PathBuf::from).collect::<Vec<_>>()).unwrap_or(1)),
             Some(crate::power_display::process::FLAG) => display = Some(false),
             Some(crate::power_display::process::SHOW) if display.is_some() => display = Some(true),
             Some(crate::cmdpal::FLAG) => palette = Some(false),

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Wox.Plugin/Wox.Plugin.csproj" />
+    <InternalsVisibleTo Include="ToysRust.Plugins" />
+  </ItemGroup>
+</Project>

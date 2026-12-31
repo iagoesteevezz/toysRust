@@ -792,6 +792,59 @@ fn the_plugins_of_powertoys_run_are_written_as_powertoys_writes_them() {
     fs::remove_dir_all(root).unwrap();
 }
 
+/// A plugin that others make, with an option of each kind.
+fn community_plugin(root: &std::path::Path) -> Value {
+    let dir = crate::run::community::folder(root).join("Zed");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("a.dll"), "").unwrap();
+    let plugin = json!({"ID": "AB", "ActionKeyword": "zz", "IsGlobal": false, "Name": "Zed", "Author": "Ada", "Version": "1.2.0", "Language": "csharp", "Website": "https://example.com", "ExecuteFileName": "a.dll", "IcoPathDark": "d.png", "IcoPathLight": "l.png"});
+    fs::write(dir.join("plugin.json"), plugin.to_string()).unwrap();
+    let items = json!([{"Key": "Red", "Value": "3"}, {"Key": "Blue", "Value": "7"}]);
+    let options = json!([
+        {"Key": "a", "DisplayLabel": "Tick", "PluginOptionType": 0, "Value": false, "ComboBoxValue": 0, "NumberValue": 0},
+        {"Key": "b", "DisplayLabel": "Choice", "DisplayDescription": "Which one", "PluginOptionType": 1, "Value": false, "ComboBoxValue": 7, "ComboBoxItems": items, "NumberValue": 0},
+        {"Key": "c", "DisplayLabel": "Words", "PluginOptionType": 2, "Value": false, "ComboBoxValue": 0, "TextValue": "hi", "NumberValue": 0},
+        {"Key": "d", "DisplayLabel": "Number", "PluginOptionType": 3, "Value": false, "ComboBoxValue": 0, "NumberValue": 4.5, "NumberBoxMin": 0},
+        {"Key": "e", "DisplayLabel": "Both", "SecondDisplayLabel": "Several lines", "PluginOptionType": 14, "Value": true, "ComboBoxValue": 0, "TextValue": "one\rtwo", "NumberValue": 0},
+    ]);
+    json!({"Id": "AB", "Name": "Zed", "Disabled": false, "IsGlobal": false, "ActionKeyword": "zz", "WeightBoost": 0, "AdditionalOptions": options})
+}
+
+#[test]
+fn the_plugins_of_others_have_their_options_in_the_page() {
+    let root = temp("run-others");
+    let entry = community_plugin(&root);
+    let mut view = Settings::new(Data::new(root.clone(), true), HWND::default());
+    view.page = of_module("PowerToys Run");
+    let mut ui = start(&mut view, (1000., 6000.));
+    let read = || {
+        let doc = Store::read(&root.join("PowerToys Run").join("settings.json")).unwrap();
+        doc["plugins"].as_array().unwrap().iter().find(|p| p["Id"] == "AB").unwrap().clone()
+    };
+    // Without an entry yet, it gets one.
+    click(&mut ui, &mut view, "Zed");
+    flip(&mut ui, &mut view, res("PowerLauncher_IncludeInGlobalResultTitle.Text"));
+    assert_eq!((&read()["IsGlobal"], &read()["ActionKeyword"], &read()["Version"]), (&json!(true), &json!("zz"), &json!("1.2.0")));
+    Store::update(&root.join("PowerToys Run").join("settings.json"), |doc| {
+        let all = doc["plugins"].as_array_mut().unwrap();
+        *all.iter_mut().find(|p| p["Id"] == "AB").unwrap() = entry;
+    })
+    .unwrap();
+    view.data.reload();
+    for width in [600., 1000.] {
+        ui = start(&mut view, (width, 6000.));
+        assert!(ui.cut.is_empty(), "{width}: {:?}", ui.cut);
+    }
+    flip(&mut ui, &mut view, "Tick");
+    flip(&mut ui, &mut view, "Both");
+    let options = read()["AdditionalOptions"].clone();
+    assert_eq!((&options[0]["Value"], &options[4]["Value"], &options[4]["TextValue"]), (&json!(true), &json!(false), &json!("one\rtwo")));
+    for name in ["Choice", "Words", "Number", "Several lines"] {
+        assert!(ui.nodes.iter().any(|n| n.name == name), "{name}");
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
 /// `cargo test capture_run_page -- --ignored`
 #[test]
 #[ignore = "needs a desktop: opens a window off screen"]
@@ -807,6 +860,8 @@ fn capture_run_page() {
         fn notice(&mut self, _: &mut Ui, _: Notice) {}
     }
     let root = temp("run-page");
+    let entry = community_plugin(&root);
+    Store::write(&root.join("PowerToys Run").join("settings.json"), &json!({"plugins": [entry]})).unwrap();
     let data = root.clone();
     capture::shot("run-page", (1200., 1500.), true, move || {
         let mut view = Settings::new(Data::new(data, true), HWND::default());
@@ -814,7 +869,12 @@ fn capture_run_page() {
         // `TOYSRUST_PLUGIN=Indexer` unfolds that one.
         let wanted = std::env::var("TOYSRUST_PLUGIN").unwrap_or_default();
         let spec = crate::run::PLUGINS.iter().find(|p| format!("{:?}", p.id) == wanted).unwrap_or(&crate::run::PLUGINS[0]);
-        view.opened.insert((usize::MAX, spec.guid), true);
+        if wanted == "Zed" {
+            view.data.reload();
+            view.run.open.insert("AB".into());
+        } else {
+            view.opened.insert((usize::MAX, spec.guid), true);
+        }
         Box::new(Scrolled(view))
     });
     fs::remove_dir_all(root).unwrap();

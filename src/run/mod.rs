@@ -1,6 +1,7 @@
 //! PowerToys Run: the launcher. The files are PowerToys' own (`PowerToys Run\settings.json` and its
 //! `Settings` folder), so both programs share options and history. The window is a process of its own.
 pub mod calc;
+pub mod community;
 #[cfg(windows)]
 mod com;
 #[cfg(windows)]
@@ -46,6 +47,10 @@ pub enum Icon {
     Picture(&'static str),
     /// The icon Windows shows for a path or `shell:` name.
     Shell(String),
+    /// A picture on the disk.
+    File(String),
+    /// The bytes of a picture.
+    Png(std::rc::Rc<[u8]>),
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -98,6 +103,8 @@ pub enum Action {
     Activate { aumid: String, args: String },
     /// A command of the Shell plugin, counted in its history.
     Command(String, Box<Action>),
+    /// The result `at` of an answer (its number, and whether it is the slow one) of a community plugin, or one of its buttons; -1 is none.
+    Community { id: String, answer: (u32, bool), at: usize, button: i32 },
 }
 
 impl Action {
@@ -113,7 +120,7 @@ impl Action {
 #[derive(Clone, Debug)]
 pub struct Extra {
     pub glyph: char,
-    pub title: &'static str,
+    pub title: std::borrow::Cow<'static, str>,
     /// (virtual key, ctrl, shift)
     pub key: (u16, bool, bool),
     pub action: Action,
@@ -129,7 +136,7 @@ pub struct Item {
     pub menu: Vec<Extra>,
     /// Text for the search box when the result is selected; empty means the title.
     pub text: String,
-    /// Position in `PLUGINS`.
+    /// Position in `PLUGINS`, and after them in `Config::others`.
     pub plugin: usize,
     /// Usage does not raise it.
     pub fixed: bool,
@@ -288,6 +295,21 @@ pub struct PluginCfg {
 }
 
 impl PluginCfg {
+    /// The entry of a plugin, and what counts where it says nothing.
+    fn read(entry: Option<&Value>, on: bool, keyword: &str, global: bool) -> Self {
+        let e = entry.unwrap_or(&Value::Null);
+        PluginCfg {
+            on: !e["Disabled"].as_bool().unwrap_or(!on),
+            keyword: e["ActionKeyword"].as_str().unwrap_or(keyword).to_string(),
+            global: e["IsGlobal"].as_bool().unwrap_or(global),
+            boost: e["WeightBoost"].as_i64().unwrap_or(0).clamp(-1_000_000, 1_000_000) as i32,
+            options: e["AdditionalOptions"].clone(),
+        }
+    }
+    /// The options as the file has them.
+    pub fn options(&self) -> &[Value] {
+        self.options.as_array().map_or(&[], |a| a)
+    }
     fn option(&self, key: &str) -> &Value {
         self.options.as_array().and_then(|a| a.iter().find(|o| o["Key"] == key)).unwrap_or(&Value::Null)
     }
@@ -325,8 +347,10 @@ pub struct Config {
     pub delay: Option<(u32, u32)>,
     pub pinyin: bool,
     pub thumbnails: bool,
-    /// In the order of `PLUGINS`.
+    /// In the order of `PLUGINS`, and then of `others`.
     pub plugins: Vec<PluginCfg>,
+    /// Those that others make.
+    pub others: Vec<community::Outside>,
 }
 
 /// The `plugins` entry of a plugin, by id or else by name, as PowerToys matches them.
@@ -338,6 +362,10 @@ pub fn entry<'a>(doc: &'a Value, spec: &Spec) -> Option<&'a Value> {
 
 impl Config {
     pub fn read(doc: &Value) -> Config {
+        Self::with(doc, vec![])
+    }
+    /// The settings with the plugins found in the folder.
+    pub fn with(doc: &Value, others: Vec<community::Outside>) -> Config {
         let p = crate::settings::Props(doc);
         let int = |k: &str, d: i32, r: std::ops::RangeInclusive<i32>| p.int(k, d, r);
         Config {
@@ -354,18 +382,21 @@ impl Config {
             thumbnails: p.bool("generate_thumbnails_from_files", true),
             plugins: PLUGINS
                 .iter()
-                .map(|spec| {
-                    let e = entry(doc, spec).unwrap_or(&Value::Null);
-                    PluginCfg {
-                        on: !e["Disabled"].as_bool().unwrap_or(!spec.on),
-                        keyword: e["ActionKeyword"].as_str().unwrap_or(spec.keyword).to_string(),
-                        global: e["IsGlobal"].as_bool().unwrap_or(spec.global),
-                        boost: e["WeightBoost"].as_i64().unwrap_or(0).clamp(-1_000_000, 1_000_000) as i32,
-                        options: e["AdditionalOptions"].clone(),
-                    }
-                })
+                .map(|spec| PluginCfg::read(entry(doc, spec), spec.on, spec.keyword, spec.global))
+                .chain(others.iter().map(|p| PluginCfg::read(community::entry(doc, p), p.on, &p.keyword, p.global)))
                 .collect(),
+            others,
         }
+    }
+    /// The community plugin at that place.
+    pub fn other(&self, plugin: usize) -> Option<&community::Outside> {
+        plugin.checked_sub(PLUGINS.len()).and_then(|i| self.others.get(i))
+    }
+    pub fn name(&self, plugin: usize) -> &str {
+        self.other(plugin).map_or_else(|| text(PLUGINS[plugin].name), |p| &p.name)
+    }
+    fn guid(&self, plugin: usize) -> &str {
+        self.other(plugin).map_or_else(|| PLUGINS[plugin].guid, |p| &p.id)
     }
 }
 
@@ -444,20 +475,20 @@ pub fn rank(mut items: Vec<Item>, cfg: &Config, used: &Value) -> Vec<Item> {
         it.score = it.score.saturating_add(boost).saturating_add(if it.fixed { 0 } else { count.saturating_mul(cfg.click_weight) });
     }
     items.sort_by_key(|it| std::cmp::Reverse(it.score));
-    let history = |it: &Item| PLUGINS[it.plugin].id == PluginId::History;
+    let history = |it: &Item| PLUGINS.get(it.plugin).is_some_and(|p| p.id == PluginId::History);
     let others: Vec<String> = items.iter().filter(|i| !history(i)).map(Item::record_key).collect();
     items.retain(|i| !history(i) || !others.contains(&i.record_key()));
     items
 }
 
 /// Counts a chosen result in `UserSelectedRecord.json`.
-pub fn record(used: &mut Value, item: &Item, search: &str, now: &str) {
+pub fn record(used: &mut Value, item: &Item, cfg: &Config, search: &str, now: &str) {
     if !used["Records"].is_object() {
         used["Records"] = json!({});
     }
     let r = &mut used["Records"][item.record_key()];
     if r.is_null() {
-        *r = json!({"SelectedCount": 0, "Search": "", "Score": 0, "PluginID": PLUGINS[item.plugin].guid, "IconPath": ""});
+        *r = json!({"SelectedCount": 0, "Search": "", "Score": 0, "PluginID": cfg.guid(item.plugin), "IconPath": ""});
     }
     r["SelectedCount"] = json!(r["SelectedCount"].as_i64().unwrap_or(0) + 1);
     r["LastSelected"] = json!(now);
@@ -476,7 +507,11 @@ pub fn run_query(text: &str, cfg: &Config, host: &dyn plugins::Host, used: &Valu
         if q.keyword.is_empty() && q.search.is_empty() {
             continue;
         }
-        let mut found = if PLUGINS[i].id == PluginId::History { history(&q, cfg, host, used) } else { plugins::query(&PLUGINS[i], &cfg.plugins[i], &q, host) };
+        let mut found = match cfg.other(i) {
+            Some(p) => host.community(p, &q),
+            None if PLUGINS[i].id == PluginId::History => history(&q, cfg, host, used),
+            None => plugins::query(&PLUGINS[i], &cfg.plugins[i], &q, host),
+        };
         for it in &mut found {
             if it.text.is_empty() {
                 it.text = it.title.clone();
@@ -485,7 +520,9 @@ pub fn run_query(text: &str, cfg: &Config, host: &dyn plugins::Host, used: &Valu
                 it.text = format!("{} {}", q.keyword, it.text);
             }
             it.plugin = i;
-            it.marks = marks(&PLUGINS[i], &q.search, &it.title);
+            if let Some(spec) = PLUGINS.get(i) {
+                it.marks = marks(spec, &q.search, &it.title);
+            }
         }
         all.append(&mut found);
     }

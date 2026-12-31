@@ -200,6 +200,13 @@ target/release/toysrust.exe --settings-dir C:/path/to/a/folder
 
 Its shortcuts are PowerToys' in that mode too: change them in that folder's `settings.json` files if both programs are going to be open.
 
+`plugins/` is what runs the community plugins of PowerToys Run, in C#. It needs the .NET 10 SDK, and the program carries it only if it is told where it is:
+
+```sh
+dotnet build plugins/Host -c Release -o target/plugins
+TOYSRUST_PLUGINS_DIR="$PWD/target/plugins" cargo build --release
+```
+
 #### Tests
 
 ```sh
@@ -269,7 +276,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 
 Every release is built from this repository by [GitHub Actions](.github/workflows/release.yml), from a tagged commit of the main branch, with a build provenance attestation, and scanned on VirusTotal before it is offered.
 
-**Privacy.** ToysRust sends no telemetry and collects no personal data. It connects to other systems only to check this repository's releases for updates (Settings › Updates), and when you ask it to: Mouse Without Borders with the computers you connect, or a web search from PowerToys Run or Command Palette.
+**Privacy.** ToysRust sends no telemetry and collects no personal data. It connects to other systems only to check this repository's releases for updates (Settings › Updates), and when you ask it to: Mouse Without Borders with the computers you connect, a web search from PowerToys Run or Command Palette, or .NET, downloaded from Microsoft the first time you add a community plugin to PowerToys Run.
 
 ## Contributors
 

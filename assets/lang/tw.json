@@ -1579,5 +1579,18 @@
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "voidtools 的 Everything 開啟時，結果來自它；否則來自 Windows 索引。",
   "Windows of every virtual desktop" : "所有虛擬桌面的視窗",
   "The one in use" : "目前的桌面",
-  "Opens on virtual desktop" : "開啟於虛擬桌面"
+  "Opens on virtual desktop" : "開啟於虛擬桌面",
+  "Preparing the plugins…" : "正在準備外掛程式…",
+  "ToysRust is downloading .NET from Microsoft, only this time" : "ToysRust 正在從 Microsoft 下載 .NET，僅此一次",
+  "The plugins could not be started" : "無法啟動外掛程式",
+  "This plugin could not be started. There may be a newer version of it." : "無法啟動此外掛程式。它可能有較新的版本。",
+  "One of them closed unexpectedly" : "其中一個意外關閉",
+  "There is no PowerToys Run plugin in that file." : "該檔案中沒有 PowerToys Run 外掛程式。",
+  "Added:" : "已新增：",
+  "Add from a .zip…" : "從 .zip 新增…",
+  "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "社群為 PowerToys Run 製作的外掛程式在這裡也能使用。如果這台電腦沒有 .NET，第一個外掛程式會從 Microsoft 下載一次。",
+  "Community plugins" : "社群外掛程式",
+  "Plugins" : "外掛程式",
+  "PowerToys Run plugins" : "PowerToys Run 外掛程式",
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "他人製作的外掛程式可能會自行使用網路。如果這台電腦沒有 .NET，新增第一個外掛程式時會從 Microsoft 下載。"
 }

@@ -74,3 +74,10 @@ jobs:
             kill $pid
           done
           if [ -s "$RUNNER_TEMP/settings.log.d/toysrust.log" ]; then cat "$RUNNER_TEMP/settings.log.d/toysrust.log"; exit 1; fi
+
+  plugins:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: dotnet build plugins/Host/ToysRust.Plugins.csproj -c Release -o target/plugins -p:RestoreLockedMode=true

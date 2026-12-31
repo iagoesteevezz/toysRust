@@ -1579,5 +1579,18 @@
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "voidtools의 Everything이 열려 있는 동안에는 그 결과를 표시합니다. 그렇지 않으면 Windows 색인을 사용합니다.",
   "Windows of every virtual desktop" : "모든 가상 데스크톱의 창",
   "The one in use" : "사용 중인 데스크톱",
-  "Opens on virtual desktop" : "열리는 가상 데스크톱"
+  "Opens on virtual desktop" : "열리는 가상 데스크톱",
+  "Preparing the plugins…" : "플러그인을 준비하는 중…",
+  "ToysRust is downloading .NET from Microsoft, only this time" : "ToysRust가 Microsoft에서 .NET을 다운로드하고 있습니다(이번 한 번만)",
+  "The plugins could not be started" : "플러그인을 시작할 수 없습니다",
+  "This plugin could not be started. There may be a newer version of it." : "이 플러그인을 시작할 수 없습니다. 새 버전이 있을 수 있습니다.",
+  "One of them closed unexpectedly" : "그중 하나가 예기치 않게 종료되었습니다",
+  "There is no PowerToys Run plugin in that file." : "이 파일에는 PowerToys Run 플러그인이 없습니다.",
+  "Added:" : "추가됨:",
+  "Add from a .zip…" : ".zip에서 추가…",
+  "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "커뮤니티에서 만든 PowerToys Run 플러그인은 여기서도 작동합니다. 이 PC에 .NET이 없으면 첫 번째 플러그인이 Microsoft에서 한 번 다운로드합니다.",
+  "Community plugins" : "커뮤니티 플러그인",
+  "Plugins" : "플러그인",
+  "PowerToys Run plugins" : "PowerToys Run 플러그인",
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "다른 사람이 만든 플러그인은 자체적으로 네트워크를 사용할 수 있습니다. 이 PC에 .NET이 없으면 처음 추가할 때 Microsoft에서 다운로드합니다."
 }

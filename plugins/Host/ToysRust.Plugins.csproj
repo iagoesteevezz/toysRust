@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- ToysRust starts it itself, see src/run/community.rs: it needs no .exe. -->
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <AssemblyName>ToysRust.Plugins</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Wox.Infrastructure/Wox.Infrastructure.csproj" />
+    <ProjectReference Include="../PowerToys.PowerLauncher/PowerToys.PowerLauncher.csproj" />
+    <!-- Libraries of PowerToys that plugins count on. -->
+    <PackageReference Include="LazyCache" Version="2.4.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.1" />
+    <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.161" />
+  </ItemGroup>
+</Project>

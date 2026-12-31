@@ -1579,5 +1579,18 @@
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Sonuçlar, açık olduğu sürece voidtools'un Everything programından gelir. Aksi halde Windows dizininden alınır.",
   "Windows of every virtual desktop" : "Tüm sanal masaüstlerinin pencereleri",
   "The one in use" : "Kullanılan",
-  "Opens on virtual desktop" : "Açılacağı sanal masaüstü"
+  "Opens on virtual desktop" : "Açılacağı sanal masaüstü",
+  "Preparing the plugins…" : "Eklentiler hazırlanıyor…",
+  "ToysRust is downloading .NET from Microsoft, only this time" : "ToysRust, .NET'i Microsoft'tan indiriyor, yalnızca bu seferlik",
+  "The plugins could not be started" : "Eklentiler başlatılamadı",
+  "This plugin could not be started. There may be a newer version of it." : "Bu eklenti başlatılamadı. Daha yeni bir sürümü olabilir.",
+  "One of them closed unexpectedly" : "İçlerinden biri beklenmedik şekilde kapandı",
+  "There is no PowerToys Run plugin in that file." : "Bu dosyada PowerToys Run eklentisi yok.",
+  "Added:" : "Eklendi:",
+  "Add from a .zip…" : ".zip dosyasından ekle…",
+  "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "Topluluğun PowerToys Run için yaptığı eklentiler burada da çalışır. Bu bilgisayarda yoksa, ilk eklenti .NET'i Microsoft'tan bir kez indirir.",
+  "Community plugins" : "Topluluk eklentileri",
+  "Plugins" : "Eklentiler",
+  "PowerToys Run plugins" : "PowerToys Run eklentileri",
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Başkalarının yaptıkları ağı kendi başlarına kullanabilir. Bu bilgisayarda yoksa, eklediğiniz ilk eklenti .NET'i Microsoft'tan indirir."
 }

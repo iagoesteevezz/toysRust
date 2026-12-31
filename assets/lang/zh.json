@@ -1579,5 +1579,18 @@
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "voidtools 的 Everything 打开时，结果来自它；否则来自 Windows 索引。",
   "Windows of every virtual desktop" : "所有虚拟桌面的窗口",
   "The one in use" : "当前桌面",
-  "Opens on virtual desktop" : "在虚拟桌面上打开"
+  "Opens on virtual desktop" : "在虚拟桌面上打开",
+  "Preparing the plugins…" : "正在准备插件…",
+  "ToysRust is downloading .NET from Microsoft, only this time" : "ToysRust 正在从 Microsoft 下载 .NET，仅此一次",
+  "The plugins could not be started" : "无法启动插件",
+  "This plugin could not be started. There may be a newer version of it." : "无法启动此插件。它可能有更新的版本。",
+  "One of them closed unexpectedly" : "其中一个意外关闭",
+  "There is no PowerToys Run plugin in that file." : "该文件中没有 PowerToys Run 插件。",
+  "Added:" : "已添加：",
+  "Add from a .zip…" : "从 .zip 添加…",
+  "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "社区为 PowerToys Run 制作的插件在这里也能使用。如果这台电脑没有 .NET，第一个插件会从 Microsoft 下载一次。",
+  "Community plugins" : "社区插件",
+  "Plugins" : "插件",
+  "PowerToys Run plugins" : "PowerToys Run 插件",
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "他人制作的插件可能会自行使用网络。如果这台电脑没有 .NET，添加第一个插件时会从 Microsoft 下载。"
 }

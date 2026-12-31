@@ -136,21 +136,27 @@ fn latest() -> windows::core::Result<Option<String>> {
     Ok(Some(answer.Content()?.ReadAsStringAsync()?.join()?.to_string_lossy()))
 }
 
-fn download(asset: &Asset, dir: &Path) -> Result<(), String> {
+/// The file at `url`, if it is the one with that SHA-256.
+pub fn fetch(url: &str, sha256: &str) -> Result<Vec<u8>, String> {
     let text = |e: windows::core::Error| e.to_string();
-    let buffer = client().map_err(text)?.GetBufferAsync(&Uri::CreateUri(&HSTRING::from(&asset.url)).map_err(text)?).map_err(text)?.join().map_err(text)?;
+    let buffer = client().map_err(text)?.GetBufferAsync(&Uri::CreateUri(&HSTRING::from(url)).map_err(text)?).map_err(text)?.join().map_err(text)?;
     let hash = HashAlgorithmProvider::OpenAlgorithm(&HashAlgorithmNames::Sha256().map_err(text)?).map_err(text)?.HashData(&buffer).map_err(text)?;
-    if CryptographicBuffer::EncodeToHexString(&hash).map_err(text)?.to_string_lossy() != asset.sha256 {
-        return Err("the download does not match the release".into());
+    if CryptographicBuffer::EncodeToHexString(&hash).map_err(text)?.to_string_lossy() != sha256 {
+        return Err("the download is not the file expected".into());
     }
     let mut bytes = windows::core::Array::new();
     CryptographicBuffer::CopyToByteArray(&buffer, &mut bytes).map_err(text)?;
+    Ok(bytes.to_vec())
+}
+
+fn download(asset: &Asset, dir: &Path) -> Result<(), String> {
+    let bytes = fetch(&asset.url, &asset.sha256)?;
     let folder = dir.join(FOLDER);
     // Under another name until it is whole.
     let part = folder.join("part");
     // Older downloads go first.
     let _ = fs::remove_dir_all(&folder);
-    fs::create_dir_all(&folder).and_then(|_| fs::write(&part, &*bytes)).and_then(|_| fs::rename(&part, folder.join(&asset.name))).map_err(|e| e.to_string())
+    fs::create_dir_all(&folder).and_then(|_| fs::write(&part, bytes)).and_then(|_| fs::rename(&part, folder.join(&asset.name))).map_err(|e| e.to_string())
 }
 
 /// PowerToys does not download on a connection that is paid by use.

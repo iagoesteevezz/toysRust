@@ -42,10 +42,10 @@ impl State {
     }
 }
 
-/// The system's dialog to save the settings in a file, or to choose one, on a thread of its own.
-fn pick_file(owner: isize, save: bool) -> Receiver<PathBuf> {
+/// The system's dialog to save the settings in a file, or to choose one with that ending, on a thread of its own.
+pub fn pick_file(owner: isize, save: bool, kind: &str, end: &str) -> Receiver<PathBuf> {
     let (send, receive) = channel();
-    let kind = sys::wide(tr("Settings copy", "Copia de ajustes"));
+    let (kind, all, end) = (sys::wide(kind), sys::wide(&format!("*.{end}")), sys::wide(end));
     std::thread::spawn(move || unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let chosen = || -> Result<PathBuf> {
@@ -54,8 +54,8 @@ fn pick_file(owner: isize, save: bool) -> Receiver<PathBuf> {
             } else {
                 CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?
             };
-            dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(kind.as_ptr()), pszSpec: w!("*.ptb") }])?;
-            dialog.SetDefaultExtension(w!("ptb"))?;
+            dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(kind.as_ptr()), pszSpec: PCWSTR(all.as_ptr()) }])?;
+            dialog.SetDefaultExtension(PCWSTR(end.as_ptr()))?;
             if save {
                 dialog.SetFileName(w!("ToysRust.ptb"))?;
             }
@@ -232,7 +232,7 @@ impl Settings {
             let control = ui.button_width(button, None);
             let at = cards::card(ui, c, &Card { art: Art::Glyph(glyph), desc, control, ..Card::new(title) });
             if ui.button(id_of(2, ("file", save)), at, button, None, Button::Standard, self.host_page.backup.file.is_none()) {
-                self.host_page.backup.file = Some((save, pick_file(sys::host().0 as isize, save)));
+                self.host_page.backup.file = Some((save, pick_file(sys::host().0 as isize, save, tr("Settings copy", "Copia de ajustes"), "ptb")));
                 ui.wake_at(ui.now + 200.);
             }
         }
