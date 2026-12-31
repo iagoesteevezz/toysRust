@@ -518,13 +518,13 @@ fn empty_bin(tell: bool) {
         Err(e) => format!("{} {}", tr("Failed to empty the Recycle Bin:", "No se pudo vaciar la papelera:"), e.message()),
     };
     let (text, title) = (sys::wide(&text), sys::wide("PowerToys Run"));
-    unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), MB_OK | MB_ICONINFORMATION | MB_TOPMOST | MB_SETFOREGROUND) };
+    unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), crate::sys::reading() | MB_OK | MB_ICONINFORMATION | MB_TOPMOST | MB_SETFOREGROUND) };
 }
 
 fn confirmed(question: &str) -> bool {
     let text = sys::wide(question);
     let title = sys::wide(tr("PowerToys Run", "PowerToys Run"));
-    unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND) == IDYES }
+    unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), crate::sys::reading() | MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND) == IDYES }
 }
 
 /// Does what a result says. `Action::Query` is the window's business.

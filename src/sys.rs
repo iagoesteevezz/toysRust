@@ -107,6 +107,7 @@ thread_local! {
     /// Pointer over the overlays that can be clicked.
     static CURSOR: Cell<HCURSOR> = const { Cell::new(HCURSOR(std::ptr::null_mut())) };
     static RAW: Cell<u64> = const { Cell::new(0) };
+    static TOUCHPADS: RefCell<Option<RawFilter>> = const { RefCell::new(None) };
     static WATCHED: RefCell<Vec<(HANDLE, usize)>> = const { RefCell::new(Vec::new()) };
     static TASKBAR_CREATED: Cell<u32> = const { Cell::new(0) };
 }
@@ -188,6 +189,10 @@ pub fn cursor() -> POINT {
     let _ = unsafe { GetCursorPos(&mut p) };
     p
 }
+/// The side from which a message box is read in the language of the interface.
+pub fn reading() -> MESSAGEBOX_STYLE {
+    if crate::lang::rtl() { MB_RTLREADING | MB_RIGHT } else { Default::default() }
+}
 /// Shows a menu at a point of the screen, destroys it, and tells what was chosen (0: nothing).
 pub fn show_menu(menu: HMENU, at: POINT, owner: HWND, dark: bool) -> usize {
     use crate::ui::gfx::import;
@@ -201,7 +206,7 @@ pub fn show_menu(menu: HMENU, at: POINT, owner: HWND, dark: bool) -> usize {
         }
         // Required for the menu to close when clicking elsewhere.
         let _ = SetForegroundWindow(owner);
-        let id = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, at.x, at.y, None, owner, None);
+        let id = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON | if crate::lang::rtl() { TPM_LAYOUTRTL } else { Default::default() }, at.x, at.y, None, owner, None);
         let _ = DestroyMenu(menu);
         id.0 as usize
     }
@@ -460,6 +465,21 @@ pub fn raw_mouse_to(hwnd: HWND, on: bool) {
     let _ = unsafe { RegisterRawInputDevices(&[dev], size_of::<RAWINPUTDEVICE>() as u32) };
 }
 
+pub type RawFilter = Box<dyn FnMut(HRAWINPUT)>;
+
+/// Gives the raw reports of the precision touchpads to `f`, whatever program is in front, or stops.
+pub fn watch_touchpads(f: Option<RawFilter>) {
+    let on = f.is_some();
+    TOUCHPADS.set(f);
+    let dev = RAWINPUTDEVICE {
+        usUsagePage: 0x0D,
+        usUsage: 5,
+        dwFlags: if on { RIDEV_INPUTSINK } else { RIDEV_REMOVE },
+        hwndTarget: if on { host() } else { HWND::default() },
+    };
+    let _ = unsafe { RegisterRawInputDevices(&[dev], size_of::<RAWINPUTDEVICE>() as u32) };
+}
+
 /// What the mouse did, from a WM_INPUT.
 fn raw_mouse(lp: LPARAM) -> Option<RAWMOUSE> {
     let mut raw = RAWINPUT::default();
@@ -481,7 +501,9 @@ pub fn raw_press(lp: LPARAM) -> bool {
 
 fn on_raw_input(lp: LPARAM) {
     thread_local!(static LAST_ABS: Cell<Option<(i32, i32)>> = const { Cell::new(None) });
-    let Some(m) = raw_mouse(lp) else { return };
+    let Some(m) = raw_mouse(lp) else {
+        return TOUCHPADS.with_borrow_mut(|f| f.iter_mut().for_each(|f| f(HRAWINPUT(lp.0 as *mut c_void))));
+    };
     let (mut dx, mut dy) = (m.lLastX, m.lLastY);
     // VMs and remote sessions report absolute positions.
     if m.usFlags.0 & MOUSE_MOVE_ABSOLUTE.0 != 0 {

@@ -333,7 +333,7 @@ fn crop(link: window::Link, mode: Mode, target: HWND) -> Result<()> {
     let made = create(mode, target, area);
     if let (Mode::Reparent, Err(_)) = (mode, &made) {
         let text = tr("That window cannot be put inside another one.", "Esa ventana no se puede meter dentro de otra.");
-        unsafe { MessageBoxW(None, &HSTRING::from(text), w!("Crop And Lock"), MB_ICONERROR) };
+        unsafe { MessageBoxW(None, &HSTRING::from(text), w!("Crop And Lock"), crate::sys::reading() | MB_ICONERROR) };
     }
     let w = made?;
     if link.set(w) {

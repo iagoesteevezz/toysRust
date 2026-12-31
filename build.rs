@@ -9,13 +9,13 @@ fn main() {
     println!("cargo::rerun-if-changed=assets");
     println!("cargo::rerun-if-changed=src");
     let dir = env::var("OUT_DIR").unwrap();
-    for code in ["fr", "de", "it", "pt", "ja", "zh"] {
+    for code in ["fr", "de", "it", "pt", "ja", "zh", "ru", "pl", "tr", "ko", "uk", "nl", "tw", "ar"] {
         let text = fs::read(format!("assets/lang/{code}.json")).unwrap_or_else(|_| b"{}".to_vec());
         fs::write(format!("{dir}/{code}.json.z"), miniz_oxide::deflate::compress_to_vec(&text, 10)).unwrap();
     }
     // PowerToys' own texts, by the name of the resource: all of them would make the program much bigger.
     let used = res_keys::used(Path::new("."));
-    for code in ["en", "es", "fr", "de", "it", "pt", "ja", "zh"] {
+    for code in ["en", "es", "fr", "de", "it", "pt", "ja", "zh", "ru", "pl", "tr", "ko", "uk", "nl", "tw", "ar"] {
         let text = fs::read_to_string(format!("assets/strings/{code}.json")).unwrap_or_else(|_| "{}".into());
         let all: serde_json::Map<String, serde_json::Value> = serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap();
         let kept: serde_json::Map<_, _> = all.into_iter().filter(|(key, _)| used.contains(key)).collect();

@@ -72,9 +72,10 @@ impl Screen {
         }
         // The release of the button, wherever it happens.
         let released = matches!(ui.event, Some(Ev::Click(_)));
+        let all = rect(0., 0., ui.size.0, ui.size.1);
         match self.layout.shape {
-            Shape::Grid { .. } => self.grid_view(ui, released),
-            Shape::Canvas { .. } => self.canvas_view(ui),
+            Shape::Grid { .. } => ui.straight(all, |ui| self.grid_view(ui, released)),
+            Shape::Canvas { .. } => ui.straight(all, |ui| self.canvas_view(ui)),
         }
         let done = self.toolbar(ui);
         if released {

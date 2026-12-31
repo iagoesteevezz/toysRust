@@ -646,7 +646,7 @@ impl View for Peek {
         let media = media.try_borrow().ok();
         let player = media.as_ref().and_then(|m| m.audio.as_ref().or_else(|| m.host.as_ref()?.video.as_ref()));
         let mut env = content::Env { area, id: id_of(6, id), look: &mut self.look, wrap: self.settings.wrap, font: self.settings.font, job, player, follow: None };
-        ui.clipped(area, |ui| content::show(ui, &mut self.shown, &mut env, handle, &card));
+        ui.clipped(area, |ui| ui.straight(area, |ui| content::show(ui, &mut self.shown, &mut env, handle, &card)));
         if let Some(link) = env.follow.filter(|l| ["http://", "https://", "mailto:"].iter().any(|s| l.starts_with(s))) {
             shell::open(Path::new(&link), false);
         }

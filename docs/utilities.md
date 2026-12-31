@@ -67,6 +67,7 @@ Snaps windows into zones of a layout.
 
 - Shortcut: hold `Shift` while dragging a window. Editor: `Win+Shift+` the key below `Esc`.
 - Options: zone appearance, window switching within a zone, moving with `Win` and arrows, sending the window to a zone by its number (`Win+Alt+1`…, off at first), excluded apps.
+- The zone of each browser profile and web app is remembered on its own.
 
 ## Mouse utilities
 
@@ -116,7 +117,7 @@ Saves a set of applications with their window positions and opens them again.
 
 ## Grab And Move
 
-Moves a window by dragging anywhere in it with `Alt` held; the right button resizes it.
+Moves a window by dragging anywhere in it with `Alt` held; the right button resizes it. On a touch screen or touchpad, also with the key held, one finger moves it and two can resize it.
 
 - Options: modifier key, excluded apps, off in games.
 
@@ -156,7 +157,7 @@ Uses one mouse and keyboard on several of your computers, and shares clipboard a
 Changes Windows between light and dark by time, by sunrise and sunset, or following Night light.
 
 - Shortcut: `Win+Ctrl+Shift+D`.
-- Options: schedule, what changes (system, apps), Power Display profiles.
+- Options: schedule, what changes (taskbar and Start, apps, accent color), waiting while something is in full screen or a chosen app is in front, Power Display profiles.
 
 ## Text Extractor
 

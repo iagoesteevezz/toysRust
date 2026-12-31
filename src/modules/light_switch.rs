@@ -92,6 +92,9 @@ impl Drop for NightWatch {
 struct Windows {
     store: Rc<Store>,
     private: bool,
+    wait_full_screen: bool,
+    wait_apps: Vec<String>,
+    keep_accent: bool,
 }
 
 fn write(name: PCWSTR, on: bool) -> Result<()> {
@@ -154,9 +157,10 @@ impl World for Windows {
     fn set_themes(&mut self, light: [Option<bool>; 2]) {
         for (theme, light) in light.iter().enumerate().filter_map(|(i, l)| Some((i, (*l)?))) {
             log_err("change theme", write(THEMES[theme], light));
-            if theme == schedule::SYSTEM {
-                self.accent(light);
-            }
+        }
+        // After both themes: browsers watch the registry and would paint once with only one of them changed.
+        if let Some(light) = light[schedule::SYSTEM].filter(|_| !self.keep_accent) {
+            self.accent(light);
         }
         announce();
     }
@@ -165,6 +169,9 @@ impl World for Windows {
         let mut size = data.len() as u32;
         unsafe { RegGetValueW(HKEY_CURRENT_USER, NIGHT_LIGHT, w!("Data"), RRF_RT_REG_BINARY, None, Some(data.as_mut_ptr() as *mut _), Some(&mut size)) }.ok().ok()?;
         schedule::night_light_on(&data[..size as usize])
+    }
+    fn busy(&self) -> bool {
+        self.wait_full_screen && sys::full_screen() || sys::is_excluded(unsafe { GetForegroundWindow() }, &self.wait_apps)
     }
     fn sun(&mut self, place: (f64, f64), day: i64) -> (i32, i32) {
         let (light, dark) = sun_of_day(place, day);
@@ -209,12 +216,15 @@ pub struct LightSwitch {
 
 impl LightSwitch {
     pub fn new(cx: Cx) -> Self {
-        let world = Windows { store: cx.store.clone(), private: cx.private };
+        let world = Windows { store: cx.store.clone(), private: cx.private, wait_full_screen: false, wait_apps: vec![], keep_accent: false };
         Self { cx, hotkey: Hotkey::default(), config: Config::default(), schedule: Schedule::default(), world, night: None }
     }
     /// Sleeps until the next scheduled change.
     fn arm(&self) {
         let timer = self.cx.timer(0);
+        if self.schedule.waiting {
+            return sys::set_timer(timer, 30_000);
+        }
         let now = now();
         let Some(minutes) = self.schedule.next(now) else { return sys::kill_timer(timer) };
         let left = (to_utc((now + minutes) * MINUTE) - filetime(&unsafe { GetSystemTime() })) / 10_000;
@@ -244,6 +254,9 @@ impl Module for LightSwitch {
             system: p.bool("changeSystem", true),
             apps: p.bool("changeApps", true),
         };
+        self.world.wait_full_screen = p.bool("wait_full_screen", false);
+        self.world.wait_apps = p.excluded_apps();
+        self.world.keep_accent = p.bool("keep_accent", false);
         if mode != Mode::FollowNightLight {
             self.night = None;
         } else if self.night.is_none() {

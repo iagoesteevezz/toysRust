@@ -44,6 +44,8 @@ fn d2d(r: Rect) -> D2D_RECT_F {
 /// A veil over the window with a hole, whose outline is `ring`.
 fn veil(ui: &mut Ui, hole: Rect, c: Argb, ring: Argb) {
     let all = rect(0., 0., ui.size.0, ui.size.1);
+    // It covers the window, so only the hole changes sides.
+    let hole = if ui.rtl { hole.mirror(ui.size.0) } else { hole };
     let look = ([hole.x, hole.y, hole.w, hole.h].map(f32::to_bits), [c, ring].map(|c| [c.a, c.r, c.g, c.b]));
     ui.custom_as(all, look, move |ctx| unsafe {
         let factory = ctx.GetFactory()?;

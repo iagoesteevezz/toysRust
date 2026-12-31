@@ -85,6 +85,33 @@ fn a_mapping_is_added_disabled_and_deleted_in_powertoys_files() {
 }
 
 #[test]
+fn mappings_are_shown_in_the_order_chosen() {
+    let root = temp("sort");
+    let path = root.join(super::KEY);
+    let one = |keys: &str, app: &str| json!({"originalKeys": keys, "newRemapKeys": "17;90", "targetApp": app});
+    let file = json!({"remapShortcuts": {"global": [one("18;66", ""), one("17;65", "")], "appSpecific": [one("17;65", "notepad.exe"), one("17;65", "code.exe")]}});
+    Store::write(&path.join("default.json"), &file).unwrap();
+    let mut view = Editor::new(root.clone(), true);
+    let shown = |v: &Editor| v.sorted(false).into_iter().map(|i| (v.entries[i].m.from[1], v.entries[i].m.app.clone())).collect::<Vec<_>>();
+    let added = shown(&view);
+    let mut ui = start(&mut view, (900., 3000.));
+    click(&mut ui, &mut view, tr("Sort mappings", "Ordenar asignaciones"));
+    click(&mut ui, &mut view, tr("From Z to A", "De la Z a la A"));
+    assert_eq!(Store::read(&path.join("editorSettings.json")).unwrap()["SortOrder"], 2);
+    let mut view = Editor::new(root.clone(), true);
+    let down = shown(&view);
+    assert_eq!(down.len(), 4);
+    view.sort = 1;
+    let up = shown(&view);
+    assert_eq!(up.iter().rev().collect::<Vec<_>>(), down.iter().collect::<Vec<_>>());
+    let apps: Vec<_> = up.iter().filter(|u| u.0 == 65).map(|u| u.1.as_str()).collect();
+    assert_eq!(apps, ["", "code.exe", "notepad.exe"]);
+    view.sort = 0;
+    assert_eq!(shown(&view), added);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn every_kind_of_mapping_lays_out() {
     let root = temp("layout");
     sample(&root);

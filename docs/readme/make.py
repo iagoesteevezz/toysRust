@@ -145,7 +145,7 @@ h1{{position:absolute;left:238px;top:84px;font-size:92px;font-weight:700;letter-
 p{{position:absolute;left:244px;top:206px;font-size:27px;line-height:1.35;color:#cfccc6}}
 .n{{position:absolute;left:70px;top:336px;display:flex;gap:44px;font-size:17px;color:#a9a6a1}}.n b{{display:block;font-size:30px;color:#ffb066}}</style>
 <img class=home src="{home}"><div class=logo>{logo}</div><h1>ToysRust</h1><p>The PowerToys utilities,<br>rewritten in Rust.</p>
-<div class=n><div><b>3.6 MB</b>of memory, idle</div><div><b>1</b>process</div><div><b>6.1 MB</b>in one .exe</div></div>""")
+<div class=n><div><b>3.6 MB</b>of memory, idle</div><div><b>1</b>process</div><div><b>6.4 MB</b>in one .exe</div></div>""")
 
 
 def chart(out, title, sub, rows, unit, foot):
