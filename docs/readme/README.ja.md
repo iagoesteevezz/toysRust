@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3.6 MB</h3>15 個のユーティリティ有効時のメモリ<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>バックグラウンドのプロセス<br><sub>PowerToys: 測定時 4</sub></td>
     <td align="center" width="25%"><h3>6 MB</h3>ディスク使用量<br><sub>PowerToys: 1,062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>ユーティリティ<br><sub>8 言語に対応</sub></td>
+    <td align="center" width="25%"><h3>42</h3>ユーティリティ<br><sub>16 言語に対応</sub></td>
   </tr>
 </table>
 

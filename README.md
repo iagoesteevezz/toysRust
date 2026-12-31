@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3.6 MB</h3>of memory with 15 utilities on<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>process in the background<br><sub>PowerToys: 4 when measured</sub></td>
     <td align="center" width="25%"><h3>6 MB</h3>on disk<br><sub>PowerToys: 1,062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>utilities<br><sub>in 8 languages</sub></td>
+    <td align="center" width="25%"><h3>42</h3>utilities<br><sub>in 16 languages</sub></td>
   </tr>
 </table>
 
@@ -273,6 +273,8 @@ Every release is built from this repository by [GitHub Actions](.github/workflow
 ## Thanks
 
 To the [PowerToys](https://github.com/microsoft/PowerToys) team and community, whose work this is a port of, and to [rustyfiles](https://github.com/gelenmedya/rustyfiles), whose settings and README inspired ours.
+
+To [Jasim Alrawie](https://github.com/JasimAlrawie), who translated ToysRust into Arabic.
 
 ## License
 

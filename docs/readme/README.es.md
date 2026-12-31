@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3,6 MB</h3>de memoria con 15 utilidades activas<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>proceso en segundo plano<br><sub>PowerToys: 4 al medirlo</sub></td>
     <td align="center" width="25%"><h3>6 MB</h3>en disco<br><sub>PowerToys: 1062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>utilidades<br><sub>en 8 idiomas</sub></td>
+    <td align="center" width="25%"><h3>42</h3>utilidades<br><sub>en 16 idiomas</sub></td>
   </tr>
 </table>
 
