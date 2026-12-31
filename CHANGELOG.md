@@ -3,6 +3,23 @@
 The "What's new" window shows this file. Newest first, each release headed `## version - yyyy-mm-dd`;
 `###` headings, `-` lists and `**bold**` are understood.
 
+## 0.7.0 - 2026-12-31
+
+### New
+
+- **Eight more languages:** Arabic, Russian, Polish, Turkish, Korean, Ukrainian, Dutch and Traditional Chinese. With them, ToysRust speaks sixteen. Choose yours in Settings › Startup and language.
+- **Arabic**, translated by Jasim Alrawie, has every window from right to left.
+- **Light Switch:** the schedule can wait while something is in full screen, or while an app you choose is in front. The taskbar has an option of its own, and can keep its accent color.
+- **Grab And Move** works with fingers on touch screens and touchpads: hold the key, and one finger moves the window while two can resize it.
+- **FancyZones** remembers the zone of each browser profile and each web app on its own.
+- **Keyboard Manager:** sort the list from A to Z or from Z to A.
+
+### Fixes
+
+- **Texts** that stayed in English in the other languages are translated.
+- **Chinese and Japanese** characters are drawn in the shape of the chosen language.
+- **Home** shows the whole title of the news, whatever its length.
+
 ## 0.6.0 - 2026-12-30
 
 ### New
