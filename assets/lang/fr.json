@@ -1576,5 +1576,8 @@
   "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "Garde les paramètres dans un dossier à côté du programme, pour les emporter avec lui sur une clé USB. ToysRust redémarre.",
   "Another copy of ToysRust is already running. Exit it from its tray icon first." : "Une autre copie de ToysRust est déjà en cours d’exécution. Quittez-la d’abord depuis son icône de la zone de notification.",
   "Search with Everything" : "Rechercher avec Everything",
-  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Les résultats viennent d’Everything, de voidtools, tant qu’il est ouvert. Sinon, de l’index de Windows."
+  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Les résultats viennent d’Everything, de voidtools, tant qu’il est ouvert. Sinon, de l’index de Windows.",
+  "Windows of every virtual desktop" : "Fenêtres de tous les bureaux virtuels",
+  "The one in use" : "Celui utilisé",
+  "Opens on virtual desktop" : "S’ouvre sur le bureau virtuel"
 }

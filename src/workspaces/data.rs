@@ -30,8 +30,14 @@ pub struct App {
     pub maximized: bool,
     pub position: Rect,
     pub monitor: u32,
+    /// The virtual desktop it opens on, from 1; 0 for the one in use. Ours, not PowerToys'.
+    pub desktop: u32,
     pub raw: Map<String, Value>,
 }
+
+/// More virtual desktops than this are not made for a file that asks for them.
+pub const MOST_DESKTOPS: u32 = 20;
+const DESKTOP: &str = "virtual-desktop";
 
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct Monitor {
@@ -100,6 +106,7 @@ impl App {
             maximized: flag(v, "maximized")?,
             position,
             monitor: number(v, "monitor")? as u32,
+            desktop: number(v, DESKTOP).unwrap_or(0).clamp(0, MOST_DESKTOPS as i64) as u32,
             raw: v.as_object()?.clone(),
         })
     }
@@ -125,6 +132,11 @@ impl App {
             ("version", json!(self.version)),
         ] {
             v[k] = x;
+        }
+        if self.desktop > 0 {
+            v[DESKTOP] = json!(self.desktop);
+        } else if let Some(o) = v.as_object_mut() {
+            o.remove(DESKTOP);
         }
         v
     }

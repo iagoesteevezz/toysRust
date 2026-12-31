@@ -1576,5 +1576,8 @@
   "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "يحفظ الإعدادات في مجلد بجوار البرنامج لحملها معه على محرك أقراص USB. تتم إعادة تشغيل ToysRust.",
   "Another copy of ToysRust is already running. Exit it from its tray icon first." : "هناك نسخة أخرى من ToysRust قيد التشغيل بالفعل. أغلقها أولاً من أيقونتها في علبة النظام.",
   "Search with Everything" : "البحث باستخدام Everything",
-  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "تأتي النتائج من Everything من voidtools ما دام مفتوحًا، وإلا فمن فهرس Windows."
+  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "تأتي النتائج من Everything من voidtools ما دام مفتوحًا، وإلا فمن فهرس Windows.",
+  "Windows of every virtual desktop" : "نوافذ جميع أسطح المكتب الافتراضية",
+  "The one in use" : "المستخدم حاليًا",
+  "Opens on virtual desktop" : "يُفتح على سطح المكتب الافتراضي"
 }

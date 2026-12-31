@@ -1,5 +1,6 @@
 //! FancyZones: snapping windows to zones with the mouse or the keyboard.
 mod areas;
+pub use areas::desktops;
 mod place;
 mod rotate;
 mod view;
