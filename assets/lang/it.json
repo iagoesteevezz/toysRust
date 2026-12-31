@@ -1579,5 +1579,16 @@
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "I risultati arrivano da Everything, di voidtools, finché è aperto. Altrimenti, dall’indice di Windows.",
   "Windows of every virtual desktop" : "Finestre di tutti i desktop virtuali",
   "The one in use" : "Quello in uso",
-  "Opens on virtual desktop" : "Si apre sul desktop virtuale"
+  "Opens on virtual desktop" : "Si apre sul desktop virtuale",
+  "Preparing the plugins…" : "Preparazione dei plugin…",
+  "ToysRust is downloading .NET from Microsoft, only this time" : "ToysRust sta scaricando .NET da Microsoft, solo questa volta",
+  "The plugins could not be started" : "Impossibile avviare i plugin",
+  "This plugin could not be started. There may be a newer version of it." : "Impossibile avviare questo plugin. Potrebbe esserci una versione più recente.",
+  "One of them closed unexpectedly" : "Uno di essi si è chiuso in modo imprevisto",
+  "There is no PowerToys Run plugin in that file." : "In quel file non c'è alcun plugin di PowerToys Run.",
+  "Added:" : "Aggiunto:",
+  "Add from a .zip…" : "Aggiungi da un .zip…",
+  "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "I plugin creati dalla community per PowerToys Run funzionano anche qui. Il primo scarica .NET da Microsoft, una sola volta, se questo PC non lo ha.",
+  "Community plugins" : "Plugin della community",
+  "Plugins" : "Plugin"
 }

@@ -212,6 +212,8 @@ impl DockView {
             let image = match icon {
                 Icon::Picture(name) => run::window::picture(name, ui.th.dark),
                 Icon::Shell(path) => desktop::icon(path, "", (16. * ui.scale) as i32),
+                // Only the plugins of the community have these, and the dock has none.
+                Icon::File(_) | Icon::Png(_) => None,
             };
             if let Some(image) = image {
                 ui.image(rect(centre(x) - 8., r.cy() - 8., 16., 16.), &image);

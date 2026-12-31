@@ -1579,5 +1579,16 @@
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "De resultaten komen van Everything, van voidtools, zolang het open is. Anders uit de index van Windows.",
   "Windows of every virtual desktop" : "Vensters van alle virtuele bureaubladen",
   "The one in use" : "Het huidige",
-  "Opens on virtual desktop" : "Opent op virtueel bureaublad"
+  "Opens on virtual desktop" : "Opent op virtueel bureaublad",
+  "Preparing the plugins…" : "Plug-ins voorbereiden…",
+  "ToysRust is downloading .NET from Microsoft, only this time" : "ToysRust downloadt .NET van Microsoft, alleen deze keer",
+  "The plugins could not be started" : "De plug-ins konden niet worden gestart",
+  "This plugin could not be started. There may be a newer version of it." : "Deze plug-in kon niet worden gestart. Mogelijk is er een nieuwere versie.",
+  "One of them closed unexpectedly" : "Een ervan is onverwacht gesloten",
+  "There is no PowerToys Run plugin in that file." : "Dat bestand bevat geen plug-in voor PowerToys Run.",
+  "Added:" : "Toegevoegd:",
+  "Add from a .zip…" : "Toevoegen uit een .zip…",
+  "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "De plug-ins die de community voor PowerToys Run maakt, werken hier ook. De eerste downloadt eenmalig .NET van Microsoft als deze pc dat niet heeft.",
+  "Community plugins" : "Community-plug-ins",
+  "Plugins" : "Plug-ins"
 }

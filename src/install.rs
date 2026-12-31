@@ -207,6 +207,7 @@ fn remove_data() {
     let _ = fs::remove_file(dir.join("toysrust.log"));
     let _ = fs::remove_file(dir.join(crate::update::STATE));
     let _ = fs::remove_dir_all(dir.join(crate::update::FOLDER));
+    let _ = fs::remove_dir_all(dir.join(crate::run::community::FOLDER));
     let _ = fs::remove_dir(dir);
 }
 

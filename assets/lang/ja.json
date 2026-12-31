@@ -1579,5 +1579,16 @@
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "voidtools の Everything が起動している間は、その結果を表示します。それ以外は Windows のインデックスを使います。",
   "Windows of every virtual desktop" : "すべての仮想デスクトップのウィンドウ",
   "The one in use" : "使用中のもの",
-  "Opens on virtual desktop" : "開く仮想デスクトップ"
+  "Opens on virtual desktop" : "開く仮想デスクトップ",
+  "Preparing the plugins…" : "プラグインを準備しています…",
+  "ToysRust is downloading .NET from Microsoft, only this time" : "ToysRust が Microsoft から .NET をダウンロードしています (今回のみ)",
+  "The plugins could not be started" : "プラグインを起動できませんでした",
+  "This plugin could not be started. There may be a newer version of it." : "このプラグインを起動できませんでした。新しいバージョンがあるかもしれません。",
+  "One of them closed unexpectedly" : "いずれかのプラグインが予期せず終了しました",
+  "There is no PowerToys Run plugin in that file." : "このファイルに PowerToys Run のプラグインはありません。",
+  "Added:" : "追加しました:",
+  "Add from a .zip…" : ".zip から追加…",
+  "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "コミュニティが作成した PowerToys Run 用プラグインはここでも動作します。この PC に .NET がない場合は、最初のプラグインで一度だけ Microsoft からダウンロードします。",
+  "Community plugins" : "コミュニティのプラグイン",
+  "Plugins" : "プラグイン"
 }

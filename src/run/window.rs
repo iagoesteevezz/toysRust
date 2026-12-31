@@ -1,6 +1,6 @@
 //! The search window, a process of its own. It hides rather than closes, so the next time it is
 //! there at once; the resident process shows it again.
-use super::{plugins::Host, *};
+use super::{community::Wish, plugins::Host, *};
 use crate::{
     app::{log_err, tr},
     settings::Store,
@@ -106,6 +106,8 @@ pub(crate) fn image(icons: &mut HashMap<(Icon, bool), Option<Image>>, system: Op
     }
     let made = match icon {
         Icon::Picture(name) => picture(name, dark),
+        Icon::File(path) => std::fs::read(path).ok().and_then(|bytes| decode(&bytes, 0.).ok()).or_else(|| picture("app", dark)),
+        Icon::Png(bytes) => decode(bytes, 0.).ok(),
         Icon::Shell(path) => {
             let make = move |path: &str| thumbnails.then(|| thumbnail(path, size)).flatten().or_else(|| desktop::icon(path, "", size));
             // Until another computer answers there is a plain one.
@@ -165,7 +167,12 @@ impl Launcher {
     fn read(&mut self) {
         let thumbnails = self.cfg.thumbnails;
         match Store::read(&Store { root: self.root.clone() }.module_path(KEY)) {
-            Ok(doc) => self.cfg = Config::read(&doc),
+            Ok(doc) => {
+                self.cfg = Config::with(&doc, community::found(&self.root));
+                if let Some((_, system)) = &self.loading {
+                    system.community.sync(&self.root, &doc, &self.cfg, Theme::load(self.mode()).dark);
+                }
+            }
             // Being written right now: the last settings stay.
             Err(e) => log_err("read the settings", Err(e)),
         }
@@ -194,6 +201,40 @@ impl Launcher {
     fn replace(&mut self) {
         if let Some(text) = self.replacement() {
             self.set_query(text);
+        }
+    }
+
+    /// What the plugins of the community asked for.
+    fn community(&mut self, ui: &mut Ui) {
+        let Some((_, system)) = &self.loading else { return };
+        let system = system.clone();
+        for wish in system.community.poll(&self.root) {
+            match wish {
+                Wish::Search => match self.waiting {
+                    None => self.refresh_keeping(),
+                    // The slow ones still wait for their time.
+                    Some((_, true)) => {
+                        let waiting = self.waiting;
+                        system.hold(true);
+                        self.refresh_keeping();
+                        system.hold(false);
+                        self.waiting = waiting;
+                    }
+                    Some(_) => {}
+                },
+                Wish::Query(text) => self.set_query(text),
+                Wish::Hide => {
+                    if self.cfg.clear_on_launch {
+                        self.set_query(String::new());
+                    }
+                    self.hide(ui);
+                }
+                Wish::Notify(title, more) => {
+                    if let Ok(host) = unsafe { FindWindowW(crate::sys::CLASS_HOST, None) } {
+                        crate::sys::notify(host, &title, &more);
+                    }
+                }
+            }
         }
     }
 
@@ -226,6 +267,7 @@ impl Launcher {
         if let Some((_, system)) = &self.loading {
             system.later.forget();
             system.far.forget();
+            system.community.forget();
         }
         self.refresh();
         if let Some(reload) = &self.reload {
@@ -282,10 +324,18 @@ impl Launcher {
         let keyword = &self.cfg.plugins[item.plugin].keyword;
         let search = self.query.trim().strip_prefix(keyword.as_str()).unwrap_or(&self.query).trim().to_string();
         let saved = Store::update(&os::used_path(&self.root), |doc| {
-            record(doc, &item, &search, &now);
+            record(doc, &item, &self.cfg, &search, &now);
             self.used = doc.clone();
         });
         log_err("save the history", saved);
+        if let Action::Community { id, answer, at, button } = &action {
+            // It says when it is done whether the window hides.
+            if let Some((_, system)) = &self.loading {
+                system.community.act(id, *answer, *at, *button);
+            }
+            self.done = Some(action);
+            return;
+        }
         let stays = matches!(action, Action::KeepOpen(_));
         if self.cfg.clear_on_launch && !stays {
             self.set_query(String::new());
@@ -437,7 +487,7 @@ impl Launcher {
             for (k, extra) in item.menu.iter().take(buttons).enumerate() {
                 let b = rect(r.right() - 4. - (buttons - k) as f32 * 44., r.cy() - 21., 42., 42.);
                 let bid = id_of(1, ("button", i, k));
-                let st = ui.node(bid, b, Role::Button, extra.title, true, 0);
+                let st = ui.node(bid, b, Role::Button, &extra.title, true, 0);
                 let marked = i == self.selected && self.button == Some(k);
                 if st.hover || marked {
                     ui.fill(b, 4., ui.th.control_hover);
@@ -448,11 +498,11 @@ impl Launcher {
                 ui.icon(extra.glyph, 14., b.cx(), b.cy(), ui.th.ink);
                 if st.hover {
                     ui.overlay(|ui| {
-                        let tw = ui.measure(extra.title, CAPTION) + 16.;
+                        let tw = ui.measure(&extra.title, CAPTION) + 16.;
                         let tip = rect((b.cx() - tw / 2.).clamp(4., (w - tw - 4.).max(4.)), b.y - 22., tw, 22.);
                         ui.fill(tip, 4., ui.th.flyout);
                         ui.stroke(tip, 4., ui.th.flyout_line, 1.);
-                        ui.say(extra.title, CAPTION, tip.x + 8., tip.cy(), tw, ui.th.ink);
+                        ui.say(&extra.title, CAPTION, tip.x + 8., tip.cy(), tw, ui.th.ink);
                     });
                 }
                 if ui.clicked(bid) {
@@ -483,10 +533,13 @@ impl Launcher {
         self.wheel(ui, hints.len(), room);
         let mut y = TOP + 31.;
         for (i, (plugin, keyword)) in hints.iter().enumerate().skip(self.first).take(room) {
-            let spec = &PLUGINS[*plugin];
+            let (name, about) = match self.cfg.other(*plugin) {
+                Some(p) => (p.name.as_str(), p.name.as_str()),
+                None => (text(PLUGINS[*plugin].name), text(PLUGINS[*plugin].about)),
+            };
             let r = rect(12., y, w - 24., HINT_H - 2.);
             let id = id_of(1, ("hint", i));
-            let st = ui.node(id, r, Role::ListItem(i == self.selected), &format!("{keyword}: {}", text(spec.name)), true, id_of(1, "hints"));
+            let st = ui.node(id, r, Role::ListItem(i == self.selected), &format!("{keyword}: {name}"), true, id_of(1, "hints"));
             if i == self.selected {
                 ui.fill(r, 4., ui.th.chosen);
             } else if st.hover {
@@ -496,7 +549,7 @@ impl Launcher {
             ui.fill(key, 4., ui.th.control);
             ui.stroke(key, 4., ui.th.card_line, 1.);
             ui.centered(keyword, STRONG, key, ui.th.ink);
-            ui.say(text(spec.about), BODY, r.x + 48., r.cy(), r.w - 56., ui.th.ink);
+            ui.say(about, BODY, r.x + 48., r.cy(), r.w - 56., ui.th.ink);
             if ui.clicked(id) {
                 self.set_query(keyword.clone());
             }
@@ -517,7 +570,7 @@ impl Launcher {
 
     /// The Calculator's "replace the query with the result on =".
     fn replacement(&self) -> Option<String> {
-        let item = self.items.first().filter(|i| PLUGINS[i.plugin].id == PluginId::Calculator)?;
+        let item = self.items.first().filter(|i| PLUGINS.get(i.plugin).is_some_and(|p| p.id == PluginId::Calculator))?;
         let p = &self.cfg.plugins[item.plugin];
         let asked = self.query.strip_prefix(&p.keyword).is_some_and(|s| s.trim().len() > 1 && s.ends_with('='));
         (asked && !p.keyword.is_empty() && p.flag(&PLUGINS[item.plugin], "ReplaceInput")).then(|| format!("{} {}", p.keyword, item.title))
@@ -604,6 +657,7 @@ impl View for Launcher {
                 self.hide(ui);
             }
             Notice::Signal => {
+                self.community(ui);
                 let Some((receive, system)) = &self.loading else { return };
                 let apps = receive.try_iter().last();
                 // A slow plugin has answered, or the applications are listed.
@@ -743,7 +797,10 @@ pub fn run(root: PathBuf, private: bool, icon: HICON) -> Result<()> {
             let _ = unsafe { SetEvent(HANDLE(event as *mut _)) };
         }, wake);
     }
+    system.community.wake_with(wake);
     view.loading = Some((receiver, system));
+    // Now that there is who to wake, the plugins of the community start.
+    view.read();
     let theme = Theme::load(view.mode());
     let height = view.height();
     let (middle, top, scale) = place(view.cfg.position);

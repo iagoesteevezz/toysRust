@@ -1579,5 +1579,16 @@
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "تأتي النتائج من Everything من voidtools ما دام مفتوحًا، وإلا فمن فهرس Windows.",
   "Windows of every virtual desktop" : "نوافذ جميع أسطح المكتب الافتراضية",
   "The one in use" : "المستخدم حاليًا",
-  "Opens on virtual desktop" : "يُفتح على سطح المكتب الافتراضي"
+  "Opens on virtual desktop" : "يُفتح على سطح المكتب الافتراضي",
+  "Preparing the plugins…" : "جارٍ تجهيز المكونات الإضافية…",
+  "ToysRust is downloading .NET from Microsoft, only this time" : "يقوم ToysRust بتنزيل .NET من Microsoft، هذه المرة فقط",
+  "The plugins could not be started" : "تعذر بدء تشغيل المكونات الإضافية",
+  "This plugin could not be started. There may be a newer version of it." : "تعذر بدء تشغيل هذا المكون الإضافي. قد يكون هناك إصدار أحدث منه.",
+  "One of them closed unexpectedly" : "أُغلق أحدها بشكل غير متوقع",
+  "There is no PowerToys Run plugin in that file." : "لا يوجد مكون إضافي لـ PowerToys Run في هذا الملف.",
+  "Added:" : "تمت الإضافة:",
+  "Add from a .zip…" : "إضافة من ملف ‎.zip…",
+  "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "تعمل هنا أيضًا المكونات الإضافية التي يصنعها المجتمع لـ PowerToys Run. ينزّل أولها ‎.NET من Microsoft مرة واحدة إذا لم يكن موجودًا على هذا الكمبيوتر.",
+  "Community plugins" : "المكونات الإضافية للمجتمع",
+  "Plugins" : "المكونات الإضافية"
 }

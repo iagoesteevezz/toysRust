@@ -1,5 +1,5 @@
 //! The real computer: what the plugins ask about it, and what a chosen result does to it.
-use super::{Action, KEY, Power, Verb, adapters, com, everything, later::Later, network::Adapter, onenote, plugins::*, sqlite, vscode, terminal::Terminal, timedate::{Moment, moment}};
+use super::{Action, Item, KEY, Query, community::{Community, Outside}, Power, Verb, adapters, com, everything, later::Later, network::Adapter, onenote, plugins::*, sqlite, vscode, terminal::Terminal, timedate::{Moment, moment}};
 use crate::{app::{log_err, tr}, settings::Store, sys, ui::gfx::Image, win, workspaces::desktop};
 use serde_json::{Value, json};
 use std::{cell::RefCell, path::{Path, PathBuf}, rc::Rc};
@@ -22,6 +22,7 @@ pub struct System {
     pub later: Later,
     /// What is asked of network folders: a slow or missing server must not freeze the window.
     pub far: Later,
+    pub community: Community,
 }
 
 /// `DRIVE_REMOTE`, which the bindings lack.
@@ -55,7 +56,7 @@ type Pixels = ((u32, u32), Vec<u32>);
 
 impl System {
     pub fn new(root: PathBuf) -> Self {
-        Self { root, apps: Default::default(), later: Default::default(), far: Default::default() }
+        Self { root, apps: Default::default(), later: Default::default(), far: Default::default(), community: Default::default() }
     }
 
     /// The picture `make` gives for a file. None while it is being fetched from another computer.
@@ -462,6 +463,9 @@ impl Host for System {
     fn vscode(&self) -> Vec<vscode::Source> {
         self.later.ask("vscode", "", installed_vscode)
     }
+    fn community(&self, plugin: &Outside, q: &Query) -> Vec<Item> {
+        self.community.ask(plugin, q, !self.later.hold.get())
+    }
     fn partly_indexed(&self) -> bool {
         let mut all = 0u32;
         let mut size = 4;
@@ -530,10 +534,10 @@ fn confirmed(question: &str) -> bool {
     unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), crate::sys::reading() | MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND) == IDYES }
 }
 
-/// Does what a result says. `Action::Query` is the window's business.
+/// Does what a result says. `Query` and `Community` are the window's business.
 pub fn perform(action: &Action, root: &Path, private: bool) {
     match action {
-        Action::None | Action::Query(_) => {}
+        Action::None | Action::Query(_) | Action::Community { .. } => {}
         Action::Signal(name, delay) => {
             let name = sys::wide(&format!("Local\\{name}{}", if private { "-private" } else { "" }));
             let delay = *delay;
