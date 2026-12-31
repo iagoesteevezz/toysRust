@@ -175,6 +175,13 @@ fn zone_of(digit: u8) -> usize {
     (digit as usize + 9) % 10
 }
 
+/// The program of a window in the history, with its `AppUserModelID` as PowerToys 0.104 writes it: the profiles
+/// and the web apps of a browser remember their own zones.
+fn app_of(w: HWND) -> String {
+    let (path, id) = (sys::process_path(w), crate::workspaces::desktop::window_aumid(w));
+    if path.is_empty() || id.is_empty() { path } else { format!("{path}?{id}") }
+}
+
 impl FancyZones {
     pub fn new(cx: Cx) -> Self {
         let black = Argb { a: 255, r: 0, g: 0, b: 0 };
@@ -262,7 +269,7 @@ impl FancyZones {
             if self.areas.iter().any(|a| a.zones_of(w) == zones) {
                 continue;
             }
-            let app = sys::process_path(w);
+            let app = app_of(w);
             let here = self.area_of(w);
             let was_in = |i: &usize| self.o.span || self.store.last_zones(&app, &self.areas[*i].id, self.areas[*i].layout.data.uuid) == zones;
             let area = here.into_iter().chain(0..self.areas.len()).find(was_in);
@@ -315,7 +322,7 @@ impl FancyZones {
         if self.o.square_corners {
             self.marks.square_corners(w);
         }
-        log_err("fancy zones history", self.store.remember(&sys::process_path(w), &id, uuid, zones, who(w), &is_window));
+        log_err("fancy zones history", self.store.remember(&app_of(w), &id, uuid, zones, who(w), &is_window));
         if place {
             let r = place::fit(w, target);
             self.marks.save_size(w);
@@ -331,7 +338,7 @@ impl FancyZones {
         let marks = self.marks;
         let zones = marks.zones(w);
         let same = |o: isize| is_window(o) && marks.zones(HWND(o as _)) == zones && o != w.0 as isize;
-        log_err("fancy zones history", self.store.forget(&sys::process_path(w), &a.id, a.layout.data.uuid, who(w), &is_window, &same));
+        log_err("fancy zones history", self.store.forget(&app_of(w), &a.id, a.layout.data.uuid, who(w), &is_window, &same));
     }
     fn unsnap(&mut self, w: HWND, area: Option<usize>) {
         for i in 0..self.areas.len() {
@@ -805,7 +812,7 @@ impl FancyZones {
         self.sync();
         let active = unsafe { MonitorFromPoint(sys::cursor(), MONITOR_DEFAULTTOPRIMARY) };
         if self.o.reopen_in_zone {
-            let app = sys::process_path(w);
+            let app = app_of(w);
             let primary = unsafe { MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY) };
             let mut order: Vec<usize> = (0..self.areas.len()).collect();
             order.sort_by_key(|i| (self.areas[*i].monitor != active, self.areas[*i].monitor != primary));
