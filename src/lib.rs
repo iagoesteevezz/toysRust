@@ -20,6 +20,7 @@ pub mod logic;
 pub mod ocr;
 pub mod ocr_text;
 pub mod prefs;
+pub mod portable;
 #[cfg(windows)]
 pub mod peek;
 #[cfg(windows)]

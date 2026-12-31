@@ -1571,5 +1571,8 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Blu quando il computer viene tenuto attivo, grigia quando non lo è. Fai clic per cambiare",
   "Disconnect" : "Disconnetti",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows non è riuscito a modificare questo monitor. Verifica che sia acceso e che il cavo sia collegato.",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "La trasparenza richiede Windows 11 22H2. Su questo computer le finestre di ToysRust sono opache."
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "La trasparenza richiede Windows 11 22H2. Su questo computer le finestre di ToysRust sono opache.",
+  "Portable mode" : "Modalità portatile",
+  "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "Tiene le impostazioni in una cartella accanto al programma, per portarle con sé su una chiavetta USB. ToysRust si riavvia.",
+  "Another copy of ToysRust is already running. Exit it from its tray icon first." : "Un’altra copia di ToysRust è già in esecuzione. Chiudila prima dalla sua icona nell’area di notifica."
 }

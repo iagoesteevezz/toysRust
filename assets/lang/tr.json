@@ -1571,5 +1571,8 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Bilgisayar uyanık tutulurken mavi, tutulmazken gri. Değiştirmek için tıklayın",
   "Disconnect" : "Bağlantıyı kes",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows bu monitörü değiştiremedi. Açık olduğunu ve kablosunun takılı olduğunu denetleyin.",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Saydamlık için Windows 11 22H2 gerekir. Bu bilgisayarda ToysRust pencereleri opaktır."
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Saydamlık için Windows 11 22H2 gerekir. Bu bilgisayarda ToysRust pencereleri opaktır.",
+  "Portable mode" : "Taşınabilir mod",
+  "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "Ayarları programın yanındaki bir klasörde tutar; böylece USB bellekte programla birlikte taşınır. ToysRust yeniden başlar.",
+  "Another copy of ToysRust is already running. Exit it from its tray icon first." : "ToysRust'ın başka bir kopyası zaten çalışıyor. Önce tepsi simgesinden kapatın."
 }

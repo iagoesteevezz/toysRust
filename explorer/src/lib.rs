@@ -4,6 +4,9 @@ mod formats;
 #[path = "../../src/explorer_ids.rs"]
 #[allow(dead_code)] // The names and file types are for who registers them.
 mod ids;
+#[path = "../../src/portable.rs"]
+#[allow(dead_code)] // Turning it on is the program's.
+mod portable;
 mod preview;
 mod settings;
 mod thumbnail;

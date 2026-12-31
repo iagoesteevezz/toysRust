@@ -252,6 +252,9 @@ pub fn export_to(root: &Path, path: &Path, now: i64, computer: &str) -> Result<D
 
 /// Where the copies go: where PowerToys remembers it, or in Documents.
 pub fn folder() -> PathBuf {
+    if let Some(folder) = crate::app::portable() {
+        return folder.join("Backups");
+    }
     let mut buf = [0u16; 1024];
     let mut size = 2048;
     let found = unsafe { RegGetValueW(HKEY_CURRENT_USER, KEY, VALUE, RRF_RT_REG_SZ, None, Some(buf.as_mut_ptr() as *mut _), Some(&mut size)) }.is_ok();

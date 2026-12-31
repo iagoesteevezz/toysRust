@@ -21,7 +21,7 @@ Under **Settings**, at the top of the window, are the pages about ToysRust itsel
 - **Shortcuts**: every shortcut in one list, with a search, conflicts and the default one click away. Shortcuts can be left to full-screen programs, or to the programs you choose.
 - **Notifications**: their sound, whether they show over a full-screen program, and how long signs stay.
 - **Updates**: installing ToysRust, how often it looks for a new version, and skipping one.
-- **Backup and restore**: copies by hand or automatic, restoring any of them, exporting and importing everything in one file, and starting again.
+- **Backup and restore**: copies by hand or automatic, restoring any of them, exporting and importing everything in one file, and starting again. **Portable mode**, for a copy that is not installed, keeps the settings, their copies, the log and the updates in `ToysRust-data`, a folder beside the program. ZoomIt's options are in the registry, as in PowerToys, and stay on each computer.
 - **Changed settings**: what you have set differently from the defaults, to go to it or put it back.
 - **Performance**: the processor and memory ToysRust is using.
 - **Privacy**: what uses the network, which histories are kept, with a button to clear each one, and which utilities follow the keys or the mouse.

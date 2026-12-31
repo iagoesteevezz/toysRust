@@ -104,6 +104,10 @@ impl Settings {
             let path = sys::wide(&shown);
             unsafe { ShellExecuteW(None, w!("open"), PCWSTR(path.as_ptr()), None, None, SW_SHOWNORMAL) };
         }
+        // The installed copy keeps to the user's folders.
+        if !private && !crate::install::installed() && !self.host.is_invalid() {
+            self.portable_card(ui, c);
+        }
 
         let desc = tr("Puts every setting back as it came. What you made yourself stays.", "Devuelve cada ajuste a como venía. Lo que has creado tú se queda.");
         let button = tr("Start again…", "Empezar de cero…");
@@ -113,6 +117,24 @@ impl Settings {
             self.ask(ui, Ask::StartAgain);
         }
         self.question(ui, &folder);
+    }
+
+    fn portable_card(&mut self, ui: &mut Ui, c: &mut Col) {
+        let folder = crate::app::portable();
+        let desc = tr("Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts.", "Guarda los ajustes en una carpeta junto al programa, para llevarlos con él en una memoria USB. ToysRust se reinicia.");
+        let what = Card { art: Art::Glyph('\u{E88E}'), desc, ..Card::new(tr("Portable mode", "Modo portátil")) };
+        if cards::switch_card(ui, id_of(2, "portable"), c, what, folder.is_some(), false) {
+            let root = &self.data.store.root;
+            let done = std::env::current_exe().and_then(|exe| {
+                match folder {
+                    Some(folder) => crate::portable::turn_off(folder)?,
+                    None => crate::portable::turn_on(&exe, root, &crate::cmdpal::settings::folder(root, false))?,
+                }
+                self.start_as_ours(&exe)
+            });
+            ui.close |= done.is_ok();
+            self.data.error = done.err().map(|e| e.to_string());
+        }
     }
 
     fn backup(&mut self, ui: &mut Ui, c: &mut Col, folder: &Path) {
@@ -148,7 +170,7 @@ impl Settings {
             let control = ui.button_width(change, None);
             let at = cards::card(ui, c, &Card { desc: &shown, control, ..Card::new(res("General_SettingsBackupAndRestoreLocationText.Header")) });
             // Writing the registry is left to the real instance.
-            if ui.button(id_of(2, "backup-folder"), at, change, None, Button::Standard, !self.data.private) {
+            if ui.button(id_of(2, "backup-folder"), at, change, None, Button::Standard, !self.data.private && crate::app::portable().is_none()) {
                 self.host_page.backup.picking = Some(pick(sys::host().0 as isize, true));
             }
             cards::close(c);

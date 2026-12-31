@@ -4,14 +4,14 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 /// Where Command Palette keeps its files: the folder of its package if it is installed, or else the
-/// one it uses unpackaged. In private mode, inside the private settings.
+/// one it uses unpackaged. In private and portable mode, inside the settings.
 pub fn folder(root: &Path, private: bool) -> PathBuf {
-    if private {
-        return root.join("Microsoft.CmdPal");
+    if private || crate::app::portable().is_some() {
+        return root.join(crate::portable::PALETTE);
     }
     let local = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default());
     let packaged = local.join(r"Packages\Microsoft.CommandPalette_8wekyb3d8bbwe\LocalState");
-    if packaged.is_dir() { packaged } else { local.join("Microsoft.CmdPal") }
+    if packaged.is_dir() { packaged } else { local.join(crate::portable::PALETTE) }
 }
 
 pub fn path(dir: &Path) -> PathBuf {

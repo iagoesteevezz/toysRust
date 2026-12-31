@@ -1571,5 +1571,8 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "电脑保持唤醒时为蓝色，否则为灰色。单击即可更改",
   "Disconnect" : "断开连接",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows 无法更改该显示器。请检查它是否已打开，以及线缆是否已接好",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "透明效果需要 Windows 11 22H2。在这台电脑上，ToysRust 的窗口为纯色"
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "透明效果需要 Windows 11 22H2。在这台电脑上，ToysRust 的窗口为纯色",
+  "Portable mode" : "便携模式",
+  "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "将设置保存在程序旁边的文件夹中，以便用 U 盘一起携带。ToysRust 会重新启动。",
+  "Another copy of ToysRust is already running. Exit it from its tray icon first." : "另一个 ToysRust 副本已在运行。请先从其托盘图标退出。"
 }
