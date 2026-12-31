@@ -1551,5 +1551,21 @@
   "Wait while something is in full screen" : "全画面表示の間は待機する",
   "The schedule changes the theme when the game, film or presentation is over. The shortcut always works" : "ゲーム、映画、プレゼンテーションが終わるとスケジュールがテーマを変更します。ショートカットは常に使えます",
   "Wait while one of these apps is in front" : "次のアプリが前面にある間は待機する",
-  "The schedule changes the theme when you go to another window" : "別のウィンドウに移るとスケジュールがテーマを変更します"
+  "The schedule changes the theme when you go to another window" : "別のウィンドウに移るとスケジュールがテーマを変更します",
+  "On." : "オン。",
+  "Off." : "オフ。",
+  "Entries:" : "件数:",
+  "Connecting..." : "接続中...",
+  "Default:" : "既定:",
+  "Hidden:" : "非表示:",
+  "Missing:" : "不足:",
+  "Now:" : "現在:",
+  "Keep the editor on top" : "エディターを手前に表示する",
+  "The editor stays above other windows, even when you switch to another app" : "別のアプリに切り替えても、エディターは他のウィンドウの手前に残ります",
+  "Default capture mode" : "既定のキャプチャ モード",
+  "Sets the default format for text from a selected region. Press S or T to temporarily toggle single line or table for the current capture." : "選択した領域のテキストの既定の形式です。S または T キーで、今回のキャプチャだけ 1 行または表に切り替えます。",
+  "Single line" : "1 行",
+  "Table" : "表",
+  "Skip confirmation for processes you own" : "自分のプロセスでは確認しない",
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "プロセスの所有者を確認できない場合は、File Locksmith が確認を求めます。オフの場合は、すべてのプロセスで終了前に確認します。"
 }

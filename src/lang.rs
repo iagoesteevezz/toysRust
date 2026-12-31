@@ -291,7 +291,9 @@ mod tests {
         let constant = en.len() > 1 && en.chars().all(|c| c.is_ascii_uppercase() || c == '_' || c.is_ascii_digit()) && (en.contains('_') || es.contains(':'));
         // Names of properties, colors of the settings and registry types: one word that is code.
         let camel = en.as_bytes().windows(2).any(|w| w[0].is_ascii_lowercase() && w[1].is_ascii_uppercase());
-        let code = !en.contains(' ') && (en.starts_with('=') || en.contains(['_', ':', '<', '.']) || camel || (en.contains('-') && !en.chars().any(|c| c.is_ascii_uppercase())));
+        // The point or colon that ends a word is not code: "On.", "Entries:".
+        let word = en.trim_end_matches(['.', ':']);
+        let code = !en.contains(' ') && (en.starts_with('=') || word.contains(['_', ':', '<', '.']) || camel || es.starts_with("REG_") || (en.contains('-') && !en.chars().any(|c| c.is_ascii_uppercase())));
         en.chars().any(char::is_alphabetic) && !constant && !code && !en.starts_with("HKEY_")
     }
 
