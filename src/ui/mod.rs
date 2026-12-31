@@ -174,6 +174,9 @@ pub struct Ui {
     /// `prefs::look` when the theme was made.
     look: (usize, u32, bool),
     pub size: (f32, f32),
+    /// The window goes from right to left. Views, nodes and the mouse work as if it did not: what is drawn is
+    /// mirrored at the end of a pass, and the points of the window with `flip`.
+    pub rtl: bool,
     pub scale: f32,
     /// Whether the user wants animations.
     pub motion: bool,
@@ -245,6 +248,15 @@ fn ease(x: f32) -> f32 {
     b(lo, 0.9, 1.)
 }
 
+/// The arrow that goes the other way. With Alt they are "back" and "forward", whatever the language.
+fn other_arrow(vk: u16, mods: Mods) -> u16 {
+    match VIRTUAL_KEY(vk) {
+        VK_LEFT if !mods.alt => VK_RIGHT.0,
+        VK_RIGHT if !mods.alt => VK_LEFT.0,
+        _ => vk,
+    }
+}
+
 impl Ui {
     /// The view's own choice of theme.
     pub fn set_mode(&mut self, mode: Mode) {
@@ -264,6 +276,7 @@ impl Ui {
             mode: Mode::System,
             look: crate::prefs::look(),
             size: (0., 0.),
+            rtl: false,
             scale: 1.,
             motion: true,
             maximized: false,
@@ -313,6 +326,7 @@ impl Ui {
 
     /// Runs the view once. Afterwards `layers()` holds the drawing.
     pub fn pass(&mut self, view: &mut dyn View) {
+        self.rtl = crate::lang::rtl();
         self.prev = std::mem::take(&mut self.nodes);
         self.prev_areas = std::mem::take(&mut self.areas);
         self.layers.iter_mut().for_each(Vec::clear);
@@ -340,6 +354,47 @@ impl Ui {
         if self.editing.as_ref().is_some_and(|e| e.id != self.focus) {
             self.editing = None;
         }
+        if self.rtl {
+            let w = self.size.0;
+            self.layers.iter_mut().flatten().for_each(|c| c.mirror(w));
+            self.caret = self.caret.map(|r| r.mirror(w));
+        }
+    }
+    /// From a point of the window to where the view has it.
+    pub fn flip(&self, (x, y): (f32, f32)) -> (f32, f32) {
+        (if self.rtl { self.size.0 - x } else { x }, y)
+    }
+    /// `f` draws in `r` something that is the same in every language, such as a picture of the screen: neither what
+    /// it draws nor the mouse nor the arrow keys are mirrored there.
+    pub fn straight<R>(&mut self, r: Rect, f: impl FnOnce(&mut Self) -> R) -> R {
+        if !self.rtl {
+            return f(self);
+        }
+        let axis = r.x + r.right();
+        let (mouse, event, caret) = (self.mouse, self.event.clone(), self.caret.take());
+        let from = (self.layers.each_ref().map(Vec::len), self.nodes.len(), self.areas.len());
+        // Out of the window there is nothing to mirror.
+        if mouse != (-1., -1.) {
+            self.mouse.0 = axis - mouse.0;
+        }
+        match &mut self.event {
+            Some(Ev::Press { at, .. } | Ev::Drag { at, .. }) => at.0 = axis - at.0,
+            Some(Ev::Key { vk, mods }) => *vk = other_arrow(*vk, *mods),
+            _ => {}
+        }
+        self.clips.push(self.clip_rect().mirror(axis));
+        self.rtl = false;
+        let out = f(self);
+        self.rtl = true;
+        self.clips.pop();
+        (self.mouse, self.event) = (mouse, event);
+        for (layer, from) in self.layers.iter_mut().zip(from.0) {
+            layer[from..].iter_mut().for_each(|c| c.mirror(axis));
+        }
+        self.nodes[from.1..].iter_mut().for_each(|n| n.rect = n.rect.mirror(axis));
+        self.areas[from.2..].iter_mut().for_each(|a| a.1 = a.1.mirror(axis));
+        self.caret = self.caret.map(|r| r.mirror(axis)).or(caret);
+        out
     }
     fn send(&mut self, view: &mut dyn View, ev: Ev) -> bool {
         self.used = false;
@@ -473,6 +528,8 @@ impl Ui {
     }
     /// Returns whether the key was used.
     pub fn key(&mut self, view: &mut dyn View, vk: u16, mods: Mods) -> bool {
+        // Towards the end of the line is to the left.
+        let vk = if self.rtl { other_arrow(vk, mods) } else { vk };
         if self.send(view, Ev::Key { vk, mods }) {
             return true;
         }
@@ -703,7 +760,7 @@ impl Ui {
         let mut l = self.text.rich(&text, bold, st, max_w);
         // Larger text than the place was made for gives way, down to its usual size, before it is cut.
         if l.cut && text_scale() > 1. {
-            let fits = (max_w / self.text.rich(&text, bold, st, f32::MAX).w * 0.98).max(0.94 / text_scale());
+            let fits = (max_w / self.text.rich(&text, bold, st, 1e5).w * 0.98).max(0.94 / text_scale());
             l = self.text.rich(&text, bold, Style { size: st.size * fits, ..st }, max_w);
         }
         if l.cut {
@@ -735,6 +792,14 @@ impl Ui {
         self.say(s, st, r.x + (r.w - w) / 2., r.cy(), r.w, c);
     }
     pub fn icon(&mut self, glyph: char, size: f32, cx: f32, cy: f32, c: Argb) {
+        // Arrows and chevrons that mean "back" or "forward".
+        let glyph = match glyph {
+            '\u{E72A}' if self.rtl => '\u{E72B}',
+            '\u{E72B}' if self.rtl => '\u{E72A}',
+            '\u{E76B}' if self.rtl => '\u{E76C}',
+            '\u{E76C}' if self.rtl => '\u{E76B}',
+            _ => glyph,
+        };
         let l = self.text.layout(glyph.encode_utf8(&mut [0; 4]), Style { font: Font::Icon, size, weight: 400, wrap: Wrap::No }, 100.);
         self.put(&l, cx - l.w / 2., cy - l.h / 2., c);
     }
@@ -1011,6 +1076,41 @@ mod tests {
         ui.wheel((50., 50.), -50., -1.);
         ui.pass(&mut f);
         assert!(ui.nodes.iter().any(|n| n.id == id_of(1, 12u32) && n.rect.h == ROW), "the wheel reaches the end");
+    }
+
+    #[test]
+    #[ignore = "changes the language of the whole process"]
+    fn arabic_is_mirrored_unlike_in_every_language() {
+        crate::lang::set(crate::lang::Lang::Ar);
+        let mut f = Form::default();
+        let mut ui = start(&mut f);
+        // What is drawn, against a view that knows nothing of it.
+        let face = |ui: &Ui| ui.layers()[0].iter().find_map(|c| if let Cmd::Fill { r, .. } = c { Some(*r) } else { None }).unwrap();
+        let toggle = ui.nodes[0].rect;
+        assert_eq!(face(&ui).cx(), 300. - toggle.cx());
+        let at = ui.flip((300. - toggle.cx(), 20.));
+        mouse(&mut ui, &mut f, at.0, at.1);
+        assert!(f.on);
+        // The next one is at the left.
+        press(&mut ui, &mut f, &[VK_TAB, VK_LEFT], Mods::default());
+        assert_eq!(f.choice, 1);
+        // In a text to the right, left is forwards; the caret starts at the right end of the box.
+        press(&mut ui, &mut f, &[VK_TAB, VK_TAB, VK_TAB], Mods::default());
+        assert_eq!(ui.caret.unwrap().x, 300. - 10. - 11.);
+        write(&mut ui, &mut f, "\u{627}\u{628}\u{62a}");
+        assert!(ui.caret.unwrap().x < 279.);
+        press(&mut ui, &mut f, &[VK_HOME, VK_LEFT, VK_DELETE, VK_TAB], Mods::default());
+        assert_eq!(f.text, "\u{627}\u{62a}");
+        // A picture of the screen is where the mirror puts it, but not turned around.
+        let r = rect(20., 0., 100., 50.);
+        ui.mouse = (30., 10.);
+        ui.layers[0].clear();
+        let inside = ui.straight(r, |ui| {
+            ui.fill(rect(20., 0., 10., 10.), 0., Argb::rgb(0));
+            ui.pointer().0
+        });
+        assert_eq!((inside, ui.pointer().0, face(&ui).x), (110., 30., 110.));
+        crate::lang::set(crate::lang::Lang::En);
     }
 
     #[test]

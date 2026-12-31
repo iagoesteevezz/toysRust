@@ -10,7 +10,7 @@ use windows::{
     },
     core::*,
 };
-use windows_numerics::Vector2;
+use windows_numerics::{Matrix3x2, Vector2};
 
 /// In device-independent pixels.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -55,6 +55,10 @@ impl Rect {
         }
         let (x, y) = (self.x.min(o.x), self.y.min(o.y));
         rect(x, y, self.right().max(o.right()) - x, self.bottom().max(o.bottom()) - y)
+    }
+    /// Where it is in a mirror that swaps 0 and `axis`.
+    pub fn mirror(&self, axis: f32) -> Rect {
+        rect(axis - self.x - self.w, self.y, self.w, self.h)
     }
     pub fn is_empty(&self) -> bool {
         self.w <= 0. || self.h <= 0.
@@ -169,6 +173,11 @@ pub struct TextEngine {
     frame: u32,
 }
 
+/// Whether a text has letters that are read from right to left.
+fn has_rtl(text: &[u16]) -> bool {
+    text.iter().any(|c| matches!(c, 0x590..=0x8FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFC))
+}
+
 fn hash(v: impl std::hash::Hash) -> u64 {
     use std::hash::{DefaultHasher, Hasher};
     let mut h = DefaultHasher::new();
@@ -250,7 +259,8 @@ impl TextEngine {
     /// The same with semibold runs, each a (start, length) in UTF-16.
     pub fn rich(&mut self, text: &[u16], bold: &[(u32, u32)], st: Style, max_w: f32) -> Rc<Layout> {
         let max_w = max_w.max(1.);
-        let key = hash((text, bold, st.font, st.px().to_bits(), st.weight, st.wrap, max_w.to_bits()));
+        let rtl = crate::lang::rtl() && has_rtl(text);
+        let key = hash((text, bold, st.font, st.px().to_bits(), st.weight, st.wrap, max_w.to_bits(), rtl));
         if let Some((l, used)) = self.cache.get_mut(&key) {
             *used = self.frame;
             return l.clone();
@@ -262,6 +272,9 @@ impl TextEngine {
                 for &(start, length) in bold {
                     raw.SetFontWeight(DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_TEXT_RANGE { startPosition: start, length })?;
                 }
+                if rtl {
+                    raw.SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT)?;
+                }
                 let mut m = DWRITE_TEXT_METRICS::default();
                 raw.GetMetrics(&mut m)?;
                 let mut cut = false;
@@ -271,7 +284,12 @@ impl TextEngine {
                     cut = line[0].isTrimmed.as_bool();
                 }
                 // Rounded up so that asking again for exactly this width fits.
-                Ok(Layout { w: m.widthIncludingTrailingWhitespace.min(max_w).ceil(), h: m.height, raw, cut })
+                let mut w = m.widthIncludingTrailingWhitespace.min(max_w).ceil();
+                if rtl {
+                    // These lines start at the right end of the layout, so it is made as wide as they are.
+                    if cut { w = max_w } else { raw.SetMaxWidth(w)? }
+                }
+                Ok(Layout { w, h: m.height, raw, cut })
             }
         };
         let l = Rc::new(build(self).expect("DirectWrite lays out any text"));
@@ -319,6 +337,34 @@ pub enum Cmd {
 }
 
 impl Cmd {
+    /// Moves it to where it is in a mirror that swaps 0 and `axis`. Texts, pictures and drawings are not turned around.
+    pub fn mirror(&mut self, axis: f32) {
+        match self {
+            Cmd::Fill { r, .. } | Cmd::Stroke { r, .. } | Cmd::Image { r, .. } | Cmd::Clip(r) => *r = r.mirror(axis),
+            Cmd::Gradient { r, from, to, down, .. } => {
+                *r = r.mirror(axis);
+                if !*down {
+                    std::mem::swap(from, to);
+                }
+            }
+            Cmd::Line { a, b, .. } => (a.0, b.0) = (axis - a.0, axis - b.0),
+            Cmd::Text { x, l, .. } => *x = axis - *x - l.w,
+            Cmd::Unclip => {}
+            Cmd::Custom { r, draw, .. } => {
+                let to = r.mirror(axis);
+                let (dx, inner) = (to.x - r.x, draw.clone());
+                *r = to;
+                *draw = Rc::new(move |ctx| unsafe {
+                    let mut before = Matrix3x2::default();
+                    ctx.GetTransform(&mut before);
+                    ctx.SetTransform(&(Matrix3x2::translation(dx, 0.) * before));
+                    let done = inner(ctx);
+                    ctx.SetTransform(&before);
+                    done
+                });
+            }
+        }
+    }
     /// Where it may leave paint. None if it is not known.
     fn bounds(&self) -> Option<Rect> {
         match self {

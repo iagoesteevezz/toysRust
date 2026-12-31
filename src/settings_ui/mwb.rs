@@ -163,19 +163,8 @@ impl Settings {
         ui.label = Default::default();
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn mwb_layout(&mut self, ui: &mut Ui, c: &mut Col, top: f32, i: usize, o: &Options, me: &str, enabled: bool) {
-        cards::group(ui, c, res("MouseWithoutBorders_DeviceLayoutSettings.Header"));
-        self.reveal(ui, c, top, i, "MachineMatrixString");
-        let fit = (((c.w - 2. * PAD) / (TILE.0 + 8.)) as usize).max(1);
-        let columns = if o.one_row { MAX_MACHINE } else { 2 }.min(fit);
-        let rows = MAX_MACHINE.div_ceil(columns);
-        let desc = res("MouseWithoutBorders_DeviceLayoutSettings.Description");
-        let head = ui.paragraph_height(desc, CAPTION, c.w - 2. * PAD) + 20.;
-        let r = cards::panel(ui, c, head + rows as f32 * (TILE.1 + 8.) + ROW + 20.);
-        ui.paragraph(desc, CAPTION, r.x + PAD, r.y + 12., r.w - 2. * PAD, ui.th.ink2);
-        let left = r.x + (r.w - columns as f32 * (TILE.0 + 8.) + 8.) / 2.;
-        let tiles: [Rect; MAX_MACHINE] = std::array::from_fn(|n| rect(left + (n % columns) as f32 * (TILE.0 + 8.), r.y + head + (n / columns) as f32 * (TILE.1 + 8.), TILE.0, TILE.1));
+    /// The devices, which are dragged or moved with the arrows. Returns the one that moves and where to.
+    fn mwb_tiles(&mut self, ui: &mut Ui, tiles: &[Rect], o: &Options, me: &str, enabled: bool) -> Option<(usize, usize)> {
         let mut change = None;
         for (slot, &at) in tiles.iter().enumerate() {
             let name = o.matrix[slot].as_str();
@@ -217,6 +206,23 @@ impl Settings {
         {
             change = Some((from, to));
         }
+        change
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn mwb_layout(&mut self, ui: &mut Ui, c: &mut Col, top: f32, i: usize, o: &Options, me: &str, enabled: bool) {
+        cards::group(ui, c, res("MouseWithoutBorders_DeviceLayoutSettings.Header"));
+        self.reveal(ui, c, top, i, "MachineMatrixString");
+        let fit = (((c.w - 2. * PAD) / (TILE.0 + 8.)) as usize).max(1);
+        let columns = if o.one_row { MAX_MACHINE } else { 2 }.min(fit);
+        let rows = MAX_MACHINE.div_ceil(columns);
+        let desc = res("MouseWithoutBorders_DeviceLayoutSettings.Description");
+        let head = ui.paragraph_height(desc, CAPTION, c.w - 2. * PAD) + 20.;
+        let r = cards::panel(ui, c, head + rows as f32 * (TILE.1 + 8.) + ROW + 20.);
+        ui.paragraph(desc, CAPTION, r.x + PAD, r.y + 12., r.w - 2. * PAD, ui.th.ink2);
+        let left = r.x + (r.w - columns as f32 * (TILE.0 + 8.) + 8.) / 2.;
+        let tiles: [Rect; MAX_MACHINE] = std::array::from_fn(|n| rect(left + (n % columns) as f32 * (TILE.0 + 8.), r.y + head + (n / columns) as f32 * (TILE.1 + 8.), TILE.0, TILE.1));
+        // They are where the devices are, whichever way the language goes.
+        let change = ui.straight(r, |ui| self.mwb_tiles(ui, &tiles, o, me, enabled));
         if let Some((from, to)) = change
             && let Some(page) = pages::of(KEY)
         {

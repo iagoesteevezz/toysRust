@@ -518,17 +518,18 @@ fn run(p: &mut Pen) {
 
 /// The picture of `name` filling `r`; nothing for a name we have none of.
 pub fn draw(ui: &mut Ui, name: &str, r: Rect, radius: f32) {
-    let Some((_, scene)) = SCENES.iter().find(|s| s.0 == name) else { return };
+    let Some((_, paint)) = SCENES.iter().find(|s| s.0 == name) else { return };
     let th = ui.th.clone();
     let (from, to) = if th.contrast { (th.back, th.back) } else if th.dark { (Argb::rgb(0x24365C), Argb::rgb(0x151B30)) } else { (Argb::rgb(0xE3F0FD), Argb::rgb(0xC3DAF6)) };
     let (face, ink) = if th.contrast { (th.back, th.ink) } else if th.dark { (Argb::rgb(0x2D2F36), Argb::rgb(0xE8EAF0)) } else { (WHITE, Argb::rgb(0x2A2F3A)) };
     ui.gradient(r, radius, from, to, true);
     // A margin around the canvas.
     let s = (r.w / 164.).min(r.h / 104.);
-    ui.clipped(r, |ui| {
+    let scene = |ui: &mut Ui| ui.clipped(r, |ui| {
         let edge = ink.alpha(if th.contrast { 1. } else { 0.18 });
-        scene(&mut Pen { ui, x: r.cx() - 80. * s, y: r.cy() - 50. * s, s, face, ink, edge });
+        paint(&mut Pen { ui, x: r.cx() - 80. * s, y: r.cy() - 50. * s, s, face, ink, edge });
     });
+    ui.straight(r, scene);
 }
 
 /// Whether there is a picture of `name`.

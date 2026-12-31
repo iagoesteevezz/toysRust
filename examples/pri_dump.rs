@@ -8,7 +8,7 @@
 //! qualifiers, such as the language, of each candidate) and `[mrm_dataitem]` (the texts).
 use std::collections::{BTreeMap, BTreeSet};
 
-const LANGUAGES: [(&str, &str); 8] = [("en", "en-US"), ("es", "es-ES"), ("fr", "fr-FR"), ("de", "de-DE"), ("it", "it-IT"), ("pt", "pt-BR"), ("ja", "ja-JP"), ("zh", "zh-CN")];
+const LANGUAGES: [(&str, &str); 9] = [("en", "en-US"), ("es", "es-ES"), ("fr", "fr-FR"), ("de", "de-DE"), ("it", "it-IT"), ("pt", "pt-BR"), ("ja", "ja-JP"), ("zh", "zh-CN"), ("ar", "ar-SA")];
 const LANGUAGE_QUALIFIER: u16 = 0;
 
 /// Little-endian reader over a part of the file.
@@ -322,7 +322,7 @@ fn main() {
         std::process::exit(2);
     };
     let all = strings(&std::fs::read(file).expect("cannot read the PRI file"));
-    let mut tables: [BTreeMap<String, String>; 8] = Default::default();
+    let mut tables: [BTreeMap<String, String>; LANGUAGES.len()] = Default::default();
     let (mut other_names, mut languages, mut clashes) = (vec![], BTreeSet::new(), BTreeSet::new());
     for (name, texts) in &all {
         languages.extend(texts.keys().cloned());

@@ -265,7 +265,8 @@ impl Editor {
         let st = ui.node(id, r, crate::ui::Role::ListItem(chosen), name, true, id_of(0, "cards"));
         ui.fill(r, 7., if st.hover || st.press { ui.th.control_hover } else { ui.th.card });
         ui.stroke(r, 7., if chosen { ui.th.accent } else { ui.th.line }, if chosen { 2. } else { 1. });
-        self.thumbnail(ui, rect(r.x + 12., r.y + 12., r.w - 24., r.h - 48.), data);
+        let screen = rect(r.x + 12., r.y + 12., r.w - 24., r.h - 48.);
+        ui.straight(screen, |ui| self.thumbnail(ui, screen, data));
         let mut right = r.right() - 10.;
         if let Some(k) = key {
             let badge = rect(right - 18., r.bottom() - 27., 18., 18.);

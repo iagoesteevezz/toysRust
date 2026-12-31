@@ -186,7 +186,12 @@ impl Ui {
         }
     }
     /// Key caps from `x`, `size` tall.
-    pub fn caps(&mut self, h: Hotkey, mut x: f32, cy: f32, size: f32, accent: bool, dim: f32) {
+    pub fn caps(&mut self, h: Hotkey, x: f32, cy: f32, size: f32, accent: bool, dim: f32) {
+        // The keys go in the same order in every language.
+        let r = rect(x, cy - size / 2., self.caps_width(h, size), size);
+        self.straight(r, |ui| ui.caps_in(h, x, cy, size, accent, dim));
+    }
+    fn caps_in(&mut self, h: Hotkey, mut x: f32, cy: f32, size: f32, accent: bool, dim: f32) {
         let (back, ink) = if accent { (self.th.accent, self.th.on_accent) } else { (self.th.control, self.th.ink) };
         for c in caps_of(h) {
             let w = self.cap_width(&c, size);

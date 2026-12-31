@@ -51,7 +51,7 @@ pub(super) fn update(hwnd: HWND, ui: &Ui) {
     let old = SNAPSHOT.with_borrow_mut(|s| {
         // A dialog hides the rest.
         let layer = ui.nodes.iter().map(|n| n.layer).max().unwrap_or(0);
-        let nodes = ui.nodes.iter().filter(|n| n.layer == layer && visible(&n.role)).cloned().collect();
+        let nodes = ui.nodes.iter().filter(|n| n.layer == layer && visible(&n.role)).cloned().map(|n| Node { rect: if ui.rtl { n.rect.mirror(ui.size.0) } else { n.rect }, ..n }).collect();
         std::mem::replace(s, Snapshot { hwnd, scale: ui.scale, focus: ui.focus, nodes })
     });
     type Raise = unsafe extern "system" fn(*mut std::ffi::c_void, UIA_EVENT_ID) -> HRESULT;
