@@ -472,7 +472,7 @@ impl Settings {
             Kind::Keys(default) => {
                 let v = p.hotkey(f.key, *default);
                 let data = &self.data;
-                ui.hotkey(id, at, v, *default, enabled, &|h| data.clash(h, i, f.key)).map(model::hotkey)
+                ui.hotkey(id, at, v, crate::settings::below_esc(*default, *default), enabled, &|h| data.clash(h, i, f.key)).map(model::hotkey)
             }
             Kind::Action(shown) => {
                 let on = p.bool(shown, false);
@@ -519,7 +519,7 @@ impl Settings {
             }
             Kind::File(button) => {
                 if ui.button(id, at, t(*button), None, Button::Standard, enabled) {
-                    self.picking = Some((host::pick(owner(), false), i, f.key));
+                    self.picking = Some((general::pick(owner(), false), i, f.key));
                 }
                 None
             }
@@ -531,7 +531,7 @@ impl Settings {
             }
             Kind::Folder(button) => {
                 if ui.button(id, at, t(*button), None, Button::Standard, enabled) {
-                    self.picking = Some((host::pick(owner(), true), i, f.key));
+                    self.picking = Some((general::pick(owner(), true), i, f.key));
                 }
                 None
             }

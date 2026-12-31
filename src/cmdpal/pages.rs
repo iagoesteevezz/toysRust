@@ -248,12 +248,21 @@ impl Ctx<'_> {
         plugins::query(&run::PLUGINS[i], &cfg.plugins[i], &q, self.sys).into_iter().map(|r| from_run(provider, r)).collect()
     }
 
+    /// A program and its arguments: what is in quotes, else the longest start that exists, else up to the first space.
+    fn split_command<'t>(&self, text: &'t str) -> Option<(&'t str, &'t str)> {
+        if let Some((file, args)) = text.strip_prefix('"').and_then(|t| t.split_once('"')) {
+            return Some((file, args.trim_start()));
+        }
+        let ends = text.rmatch_indices(' ').map(|(i, _)| (&text[..i], text[i..].trim_start()));
+        ends.filter(|_| !text.contains("://")).find(|(file, _)| self.sys.kind(file).is_some()).or_else(|| text.split_once(' '))
+    }
+
     fn bookmarks(&self) -> Vec<Item> {
         let doc = Store::read(&settings::bookmarks_path(self.dir)).unwrap_or_default();
         settings::bookmarks(&doc)
             .into_iter()
             .map(|b| {
-                let open = match b.target.split_once(' ') {
+                let open = match self.split_command(&b.target) {
                     // A command with arguments, unless the whole text is a path or an address.
                     Some((file, args)) if self.sys.kind(&b.target).is_none() && !file.contains("://") && !file.ends_with('\\') => Action::run(file, args, run::Verb::Open),
                     _ => Action::open(b.target.clone()),

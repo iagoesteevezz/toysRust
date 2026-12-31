@@ -4,7 +4,8 @@ use super::{assets, *};
 use crate::{editors::Editor, ui::{hotkey::describe, widgets::Kind as Button}};
 use windows::Win32::System::Threading::{EVENT_MODIFY_STATE, OpenEventW, SetEvent};
 
-const WIDTH: f32 = 400.;
+/// Around the tiles of the first page.
+const SIDES: f32 = 52.;
 /// The tallest it gets, where the screen has room.
 const HEIGHT: f32 = 664.;
 /// The bar of buttons below the first page.
@@ -12,20 +13,25 @@ const FOOT: f32 = 48.;
 const HEAD: f32 = 64.;
 pub const TILE: (f32, f32) = (116., 84.);
 const ITEM: f32 = 44.;
-const COLUMNS: usize = 3;
 /// Between the rows of the first page, and around them.
 const GAP: f32 = 4.;
 const AROUND: f32 = 12.;
 
+/// Utilities in a row of the first page: 3, as PowerToys, unless more were chosen.
+pub fn columns(own: &Value) -> usize {
+    own["quick_access_columns"].as_u64().filter(|n| (3..=5).contains(n)).unwrap_or(3) as usize
+}
+
 /// As tall as what it shows, so that nothing is empty nor scrolls without need.
 pub fn size(data: &Data, all: bool) -> (f32, f32) {
+    let columns = columns(&data.own);
     let height = if all {
         HEAD + 24. + ALL.len() as f32 * ITEM
     } else {
-        let rows = quick(data).len().div_ceil(COLUMNS).max(1) as f32;
+        let rows = quick(data).len().div_ceil(columns).max(1) as f32;
         HEAD + rows * (TILE.1 + GAP) - GAP + 2. * AROUND + FOOT
     };
-    (WIDTH, height.min(HEIGHT))
+    (columns as f32 * TILE.0 + SIDES, height.min(HEIGHT))
 }
 
 /// Gives our window another height. The side next to the taskbar stays where it is.
@@ -215,8 +221,9 @@ impl Panel {
                 ui.say(res("NoActionsToShow.Text"), BODY, 36. + dx, top + 28., w - 72., ui.th.ink2);
                 return top + 56.;
             }
-            let side = (w - COLUMNS as f32 * TILE.0) / 2.;
-            let (end, launched) = tiles(ui, &self.data, self.host, &items, side + dx, top + AROUND, COLUMNS, GAP);
+            let columns = columns(&self.data.own);
+            let side = (w - columns as f32 * TILE.0) / 2.;
+            let (end, launched) = tiles(ui, &self.data, self.host, &items, side + dx, top + AROUND, columns, GAP);
             ui.close |= launched;
             end + AROUND
         });
@@ -303,7 +310,7 @@ impl Panel {
                 assets::icon(ui, catalog::entry(i).icon, 20., 30. + dx, cy);
                 let locked = self.data.policies[i].is_some();
                 let name = catalog::name(i);
-                let used = ui.say(name, BODY, 52. + dx, cy, w - 160., ui.th.ink);
+                let used = ui.say_whole(name, 52. + dx, cy, w - if locked { 160. } else { 128. }, ui.th.ink);
                 if locked {
                     ui.icon('\u{E72E}', 14., 64. + dx + used, cy, ui.th.ink2);
                 }
@@ -351,7 +358,7 @@ impl View for Panel {
     fn notice(&mut self, ui: &mut Ui, n: Notice) {
         match n {
             Notice::Signal => self.data.reload(),
-            Notice::SystemColors => ui.th = Theme::load(host::mode_of(&self.data.general)),
+            Notice::SystemColors => ui.th = Theme::load(general::mode_of(&self.data.general)),
             _ => {}
         }
     }

@@ -146,9 +146,11 @@ fn download(asset: &Asset, dir: &Path) -> Result<(), String> {
     let mut bytes = windows::core::Array::new();
     CryptographicBuffer::CopyToByteArray(&buffer, &mut bytes).map_err(text)?;
     let folder = dir.join(FOLDER);
+    // Under another name until it is whole.
+    let part = folder.join("part");
     // Older downloads go first.
     let _ = fs::remove_dir_all(&folder);
-    fs::create_dir_all(&folder).and_then(|_| fs::write(folder.join(&asset.name), &*bytes)).map_err(|e| e.to_string())
+    fs::create_dir_all(&folder).and_then(|_| fs::write(&part, &*bytes)).and_then(|_| fs::rename(&part, folder.join(&asset.name))).map_err(|e| e.to_string())
 }
 
 /// PowerToys does not download on a connection that is paid by use.
@@ -171,6 +173,22 @@ fn judge(answer: Option<&str>, current: &str) -> (State, Option<Asset>) {
     }
     (state.status, state.version, state.page) = (Status::Available, found.version, found.page);
     (state, found.asset)
+}
+
+/// Whether the resident process asks now: `update_check` is "day", "week" or "never"; two hours after a failure.
+pub fn due(how: &str, failed: bool, since: u64) -> bool {
+    let hours = match how {
+        "never" => return false,
+        _ if failed => 2,
+        "week" => 7 * 24,
+        _ => 24,
+    };
+    since >= hours * 60 * 60
+}
+
+/// Whether a version found is worth a notification: a new one, not the skipped one.
+pub fn announce(found: &str, before: &str, skipped: &str) -> bool {
+    !found.is_empty() && found != before && found != skipped
 }
 
 /// Asks GitHub, downloading the new version if wanted, and keeps the answer in `dir`. Blocks: call it
@@ -222,6 +240,18 @@ pub fn unpack(dir: &Path, state: &State) -> Result<PathBuf, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn looks_as_often_as_asked() {
+        const H: u64 = 60 * 60;
+        assert!(due("day", false, 24 * H) && !due("day", false, 23 * H));
+        assert!(due("", false, 24 * H), "a day unless said otherwise");
+        assert!(due("week", false, 168 * H) && !due("week", false, 167 * H));
+        assert!(due("day", true, 2 * H) && due("week", true, 2 * H) && !due("week", true, H));
+        assert!(!due("never", false, u64::MAX) && !due("never", true, u64::MAX));
+        assert!(announce("2.0", "", "") && announce("2.1", "2.0", "2.0"));
+        assert!(!announce("2.0", "2.0", "") && !announce("2.0", "", "2.0") && !announce("", "", ""));
+    }
 
     #[test]
     fn versions() {

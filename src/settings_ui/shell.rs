@@ -64,14 +64,31 @@ impl Settings {
     /// The pane, in `area`. Returns true when a page was chosen.
     pub(super) fn navigation(&mut self, ui: &mut Ui, area: Rect) -> bool {
         let step = item_height();
-        let footer = 4. * step + 9.;
+        let footer = 3. * step + 9.;
         let mut chosen = None;
         let (x, w) = (area.x + 4., area.w - 8.);
         ui.scroll_area(id_of(1, "side"), rect(area.x, area.y, area.w, area.h - footer), |ui, top| {
             let mut y = top + 2.;
-            for (page, glyph, label) in [(Page::Home, '\u{E80F}', res("Shell_Dashboard.Content")), (Page::General, '\u{E713}', res("Shell_General.Content"))] {
-                let item = NavItem { art: Art::Glyph(glyph), label, current: self.page == page, child: false, group: None };
-                if nav_item(ui, id_of(1, label), rect(x, y, w, step - 4.), &item) {
+            let home = res("Shell_Dashboard.Content");
+            let item = NavItem { art: Art::Glyph('\u{E80F}'), label: home, current: self.page == Page::Home, child: false, group: None };
+            if nav_item(ui, id_of(1, home), rect(x, y, w, step - 4.), &item) {
+                chosen = Some(Page::Home);
+            }
+            y += step;
+            let inside = matches!(self.page, Page::General(_));
+            let open = self.general_open.unwrap_or(inside);
+            let general = res("SettingsTooltip.Text");
+            let item = NavItem { art: Art::Glyph('\u{E713}'), label: general, current: inside && !open, child: false, group: Some(open) };
+            if nav_item(ui, id_of(1, general), rect(x, y, w, step - 4.), &item) {
+                self.general_open = Some(!open);
+                // Opening it shows its first page, as when it was a single one.
+                chosen = (!open && !inside).then_some(Page::General(Part::ALL[0]));
+            }
+            y += step;
+            for part in Part::ALL.into_iter().filter(|_| open) {
+                let page = Page::General(part);
+                let item = NavItem { art: Art::Glyph(part.glyph()), label: part.title(), current: self.page == page, child: true, group: None };
+                if nav_item(ui, id_of(1, ("part", part.word())), rect(x, y, w, step - 4.), &item) {
                     chosen = Some(page);
                 }
                 y += step;
@@ -111,18 +128,12 @@ impl Settings {
         let mut y = area.bottom() - footer;
         ui.fill(rect(area.x + 16., y + 3., area.w - 32., 1.), 0., ui.th.line);
         y += 7.;
-        let performance = tr("Performance", "Rendimiento");
-        let item = NavItem { art: Art::Glyph('\u{E9D9}'), label: performance, current: self.page == Page::Performance, child: false, group: None };
-        if nav_item(ui, id_of(1, "performance"), rect(x, y, w, step - 4.), &item) {
-            chosen = Some(Page::Performance);
-        }
         let links = [
             ('\u{F133}', super::catalog::own(res("OOBE_NavViewItem.Content")), Some(Window::Oobe)),
             ('\u{E789}', res("WhatIsNew_NavViewItem.Content"), Some(Window::WhatsNew)),
             ('\u{ED15}', res("Feedback_NavViewItem.Content"), None),
         ];
         for (glyph, label, which) in links {
-            y += step;
             let item = NavItem { art: Art::Glyph(glyph), label, current: false, child: false, group: None };
             if nav_item(ui, id_of(1, label), rect(x, y, w, step - 4.), &item) {
                 match which {
@@ -130,6 +141,7 @@ impl Settings {
                     None => cards::open_url(ISSUES),
                 }
             }
+            y += step;
         }
         if let Some(page) = chosen {
             self.go(ui, page);

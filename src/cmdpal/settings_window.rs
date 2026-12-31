@@ -167,14 +167,7 @@ impl SettingsView {
                 let own = self.cfg.command_hotkeys.iter().find(|h| h.1 == p.command).map(|h| h.0);
                 let at = cards::card(ui, c, &Card { control: 240., ..Card::new(tr("Global shortcut", "Atajo global")) });
                 if let Some(h) = self.keys(ui, at, ui.id("hotkey"), own, Hotkey::default()) {
-                    self.change(|d| {
-                        let mut all = d["CommandHotkeys"].as_array().cloned().unwrap_or_default();
-                        all.retain(|x| x["CommandId"] != p.command);
-                        if h.key != 0 {
-                            all.push(json!({"CommandId": p.command, "Hotkey": settings::hotkey_json(h)}));
-                        }
-                        d["CommandHotkeys"] = Value::Array(all);
-                    });
+                    self.change(|d| settings::set_command_hotkey(d, p.command, h));
                     self.poke();
                 }
                 if let Some(e) = options::EXTENSIONS.iter().find(|e| e.provider == p.id)

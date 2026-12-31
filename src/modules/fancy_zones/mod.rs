@@ -31,6 +31,8 @@ const ROTATE: u8 = 3;
 const ARROW: u8 = 16;
 /// Plus the digit, plus 10 for the numeric keypad, plus 20 with Shift.
 const DIGIT: u8 = 32;
+/// Plus the digit.
+const ZONE: u8 = 80;
 const ARROWS: [(u8, Arrow); 4] = [(0x25, Arrow::Left), (0x26, Arrow::Up), (0x27, Arrow::Right), (0x28, Arrow::Down)];
 
 // Timers.
@@ -114,6 +116,8 @@ struct Options {
     open_on_active: bool,
     restore_size: bool,
     quick_switch: bool,
+    /// Win, and with it 0: Alt, 1: Shift, 2: Ctrl.
+    to_zone: Option<i32>,
     flash: bool,
     show_everywhere: bool,
     span: bool,
@@ -164,6 +168,11 @@ fn who(w: HWND) -> (u32, isize) {
 }
 fn foreground() -> HWND {
     unsafe { GetForegroundWindow() }
+}
+
+/// The zone of a digit, with the numbers that are shown: 1 is the first and 0 the tenth.
+fn zone_of(digit: u8) -> usize {
+    (digit as usize + 9) % 10
 }
 
 impl FancyZones {
@@ -692,6 +701,18 @@ impl FancyZones {
         }
         true
     }
+    /// Moves the foreground window to the zone with that number, on the monitor where it is.
+    fn send_to_zone(&mut self, digit: u8) {
+        let w = foreground();
+        if !self.can_snap(w) {
+            return;
+        }
+        self.sync();
+        self.extend = None;
+        if let Some(i) = self.area_of(w) {
+            self.snap(i, w, &[zone_of(digit)], true);
+        }
+    }
     fn step_by_number(&mut self, i: usize, w: HWND, forward: bool) -> bool {
         let across = self.o.across_monitors && self.areas.len() > 1;
         let step = |s: &mut Self, i: usize| {
@@ -822,6 +843,7 @@ impl Module for FancyZones {
             open_on_active: on("openWindowOnActiveMonitor", false),
             restore_size: on("restoreSize", false),
             quick_switch: on("quickLayoutSwitch", true),
+            to_zone: on("moveToZone", false).then(|| p.int("fancyzones_moveToZone_keys", 0, 0..=2)),
             flash: on("flashZonesOnQuickSwitch", true),
             show_everywhere: on("show_on_all_monitors", false),
             span: on("span_zones_across_monitors", false),
@@ -882,6 +904,11 @@ impl Module for FancyZones {
                 }
             }
         }
+        if let Some(with) = self.o.to_zone {
+            for d in 0..=9 {
+                all.extend([b'0', 0x60].map(|key| (ZONE + d, keys(true, with == 2, with == 1, with == 0, key + d), false)));
+            }
+        }
         if self.o.quick_switch {
             for d in self.store.hotkeys.keys().filter(|d| (0..=9).contains(*d)).map(|d| *d as u8) {
                 for (offset, key, shift) in [(0, b'0', false), (10, 0x60, false), (20, b'0', true), (30, 0x60, true)] {
@@ -915,6 +942,7 @@ impl Module for FancyZones {
                     self.rotate_windows(back);
                 }
             }
+            Event::Hotkey { id, .. } if id >= ZONE => self.send_to_zone(id - ZONE),
             Event::Hotkey { id, .. } if id >= DIGIT => {
                 let id = id - DIGIT;
                 // With Shift only while it is held to show the zones.
@@ -965,5 +993,17 @@ impl Drop for FancyZones {
         self.stop_rotation();
         self.stop_drag();
         self.hide_all();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn digits_are_the_numbers_shown_on_the_zones() {
+        assert_eq!([1, 2, 9, 0].map(zone_of), [0, 1, 8, 9]);
+        // The shortcuts of the layouts, up to 39 after theirs, end before those of the zones.
+        const { assert!(DIGIT + 39 < ZONE) };
     }
 }

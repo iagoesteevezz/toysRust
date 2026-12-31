@@ -10,9 +10,27 @@ ToysRust reads and writes the same settings as PowerToys (`%LOCALAPPDATA%\Micros
 - [Issues and feedback](https://github.com/iagoesteevezz/toysRust/issues)
 - [Releases](https://github.com/iagoesteevezz/toysRust/releases)
 
+## Settings
+
+Under **Settings**, at the top of the window, are the pages about ToysRust itself:
+
+- **Startup and language**: language, starting with Windows, running as administrator, and the page the window opens on.
+- **Appearance**: theme, black background for OLED screens, accent color (also one of your own), text size, compact view and animations.
+- **Transparency**: the material of the windows and flyouts, with ready-made looks.
+- **Quick Access and icon**: what each click on the tray icon does, whether the icon is shown, and the columns and icons of Quick Access.
+- **Shortcuts**: every shortcut in one list, with a search, conflicts and the default one click away. Shortcuts can be left to full-screen programs, or to the programs you choose.
+- **Notifications**: their sound, whether they show over a full-screen program, and how long signs stay.
+- **Updates**: installing ToysRust, how often it looks for a new version, and skipping one.
+- **Backup and restore**: copies by hand or automatic, restoring any of them, exporting and importing everything in one file, and starting again.
+- **Changed settings**: what you have set differently from the defaults, to go to it or put it back.
+- **Performance**: the processor and memory ToysRust is using.
+- **Privacy**: what uses the network, which histories are kept, with a button to clear each one, and which utilities follow the keys or the mouse.
+- **Diagnostics**: checks with their repair, the last errors, and a report to paste in an issue.
+- **About and help**: version, links, the tour and the licences.
+
 ## Running as administrator
 
-Windows does not let a normal program act on windows that run as administrator: shortcuts may not reach them and their windows cannot be moved, pinned or snapped. In Settings > General, "Restart as administrator" starts ToysRust with those rights. "Always run as administrator" does it at every start, and Windows asks for permission each time.
+Windows does not let a normal program act on windows that run as administrator: shortcuts may not reach them and their windows cannot be moved, pinned or snapped. In Settings > Startup and language, "Restart as administrator" starts ToysRust with those rights. "Always run as administrator" does it at every start, and Windows asks for permission each time.
 
 ## Always On Top
 
@@ -47,8 +65,8 @@ Picks the color under the pointer and copies it in the format you choose.
 
 Snaps windows into zones of a layout.
 
-- Shortcut: hold `Shift` while dragging a window. Editor: ``Win+Shift+` ``.
-- Options: zone appearance, window switching within a zone, moving with `Win` and arrows, excluded apps.
+- Shortcut: hold `Shift` while dragging a window. Editor: `Win+Shift+` the key below `Esc`.
+- Options: zone appearance, window switching within a zone, moving with `Win` and arrows, sending the window to a zone by its number (`Win+Alt+1`…, off at first), excluded apps.
 
 ## Mouse utilities
 
@@ -86,14 +104,14 @@ Shows a small picture of all screens: click to move the pointer there. Shortcut:
 
 Switches between the windows of the same application (Alt Window Cycle).
 
-- Shortcut: ``Alt+` `` (with `Shift`, backwards).
+- Shortcut: `Alt+` the key below `Esc` (with `Shift`, backwards).
 - Options: the two shortcuts.
 
 ## Workspaces
 
 Saves a set of applications with their window positions and opens them again.
 
-- Shortcut: ``Win+Ctrl+` `` for the editor.
+- Shortcut: `Win+Ctrl+` the key below `Esc`, for the editor.
 - Options: capture, edit and launch workspaces, create desktop shortcuts.
 
 ## Grab And Move
@@ -296,7 +314,7 @@ Controls brightness, contrast, volume and more of your monitors.
 - Each monitor can be hidden from its own card, and the eye at the bottom brings it back.
 - Undo and redo every change (`Ctrl+Z`, `Ctrl+Y`).
 - Rest the pointer on an icon to read what it changes.
-- Options: which controls each monitor shows, profiles, tray icon.
+- Options: which controls each monitor shows, profiles, tray icon, shortcuts for more and less brightness (not set at first).
 
 ### Monitor safety note
 
@@ -307,6 +325,7 @@ Power Display reads each monitor's DDC/CI capabilities when it starts. A few mon
 Renames many files at once, with search and replace or regular expressions.
 
 - No shortcut: right-click the selected files in Explorer (in Windows 11, under "Show more options").
+- `$PARENT_FOLDER_NAME` in the replacement is the name of the folder of each file.
 - Options: menu position, autocomplete history.
 
 ## Image Resizer

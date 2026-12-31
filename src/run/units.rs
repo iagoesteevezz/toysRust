@@ -31,11 +31,11 @@ const QUANTITIES: &[&[Unit]] = &[
     // Angle, in degrees.
     &[u("° deg degree", "Degree", 1.), u("rad radian", "Radian", 180. / std::f64::consts::PI), u("grad gon gradian", "Gradian", 0.9), u("rev revolution", "Revolution", 360.), u("arcmin '", "Arcminute", 1. / 60.), u("arcsec", "Arcsecond", 1. / 3600.)],
     // Pressure, in pascals.
-    &[u("Pa pascal", "Pascal", 1.), u("hPa hectopascal", "Hectopascal", 100.), u("kPa kilopascal", "Kilopascal", 1e3), u("MPa megapascal", "Megapascal", 1e6), u("bar", "Bar", 1e5), u("mbar millibar", "Millibar", 100.), u("atm atmosphere", "Atmosphere", 101_325.), u("psi", "PoundForcePerSquareInch", 6_894.757_293_168), u("mmHg", "MillimeterOfMercury", 133.322_387_415), u("torr", "Torr", 101_325. / 760.)],
+    &[u("Pa pascal", "Pascal", 1.), u("hPa hectopascal", "Hectopascal", 100.), u("kPa kilopascal", "Kilopascal", 1e3), u("MPa megapascal", "Megapascal", 1e6), u("mPa millipascal", "Millipascal", 0.001), u("bar", "Bar", 1e5), u("mbar millibar", "Millibar", 100.), u("atm atmosphere", "Atmosphere", 101_325.), u("psi", "PoundForcePerSquareInch", 6_894.757_293_168), u("mmHg", "MillimeterOfMercury", 133.322_387_415), u("torr", "Torr", 101_325. / 760.)],
     // Energy, in joules.
-    &[u("J joule", "Joule", 1.), u("kJ kilojoule", "Kilojoule", 1e3), u("MJ megajoule", "Megajoule", 1e6), u("cal calorie", "Calorie", 4.184), u("kcal kilocalorie", "Kilocalorie", 4184.), u("Wh watthour", "WattHour", 3600.), u("kWh kilowatthour", "KilowattHour", 3.6e6), u("BTU btu", "BritishThermalUnit", 1_055.055_852_62), u("eV electronvolt", "ElectronVolt", 1.602_176_634e-19)],
+    &[u("J joule", "Joule", 1.), u("kJ kilojoule", "Kilojoule", 1e3), u("MJ megajoule", "Megajoule", 1e6), u("mJ millijoule", "Millijoule", 0.001), u("cal calorie", "Calorie", 4.184), u("kcal kilocalorie", "Kilocalorie", 4184.), u("Wh watthour", "WattHour", 3600.), u("kWh kilowatthour", "KilowattHour", 3.6e6), u("BTU btu", "BritishThermalUnit", 1_055.055_852_62), u("eV electronvolt", "ElectronVolt", 1.602_176_634e-19)],
     // Power, in watts.
-    &[u("W watt", "Watt", 1.), u("kW kilowatt", "Kilowatt", 1e3), u("MW megawatt", "Megawatt", 1e6), u("GW gigawatt", "Gigawatt", 1e9), u("hp horsepower", "MechanicalHorsepower", 745.699_871_582_270_2), u("PS", "MetricHorsepower", 735.498_75)],
+    &[u("W watt", "Watt", 1.), u("kW kilowatt", "Kilowatt", 1e3), u("MW megawatt", "Megawatt", 1e6), u("mW milliwatt", "Milliwatt", 0.001), u("GW gigawatt", "Gigawatt", 1e9), u("hp horsepower", "MechanicalHorsepower", 745.699_871_582_270_2), u("PS", "MetricHorsepower", 735.498_75)],
     // Acceleration, in metres per second squared.
     &[u("m/s² m/s2", "MeterPerSecondSquared", 1.), u("g0 gee", "StandardGravity", 9.806_65), u("ft/s² ft/s2", "FootPerSecondSquared", 0.3048)],
 ];
@@ -45,8 +45,11 @@ fn find(list: &[Unit], text: &str) -> Option<Unit> {
     // As written first (mb and MB differ), then whatever the case, also in the plural.
     let is = |u: &&Unit, f: &dyn Fn(&str, &str) -> bool| u.0.split(' ').any(|n| f(n.trim_start_matches('°'), text));
     let exact = |a: &str, b: &str| a == b;
+    let is_exactly = |u: &Unit, text: &str| u.0.split(' ').any(|n| n == text);
     let loose = |a: &str, b: &str| a.eq_ignore_ascii_case(b) || (a.len() > 3 && b.len() == a.len() + 1 && b.to_ascii_lowercase() == format!("{}s", a.to_ascii_lowercase()));
-    list.iter().find(|u| is(u, &exact)).or_else(|| list.iter().find(|u| is(u, &loose))).copied()
+    // Before another unit the case of the m tells milli from mega: Mm is not mm. Nobody means millibytes.
+    let prefixed = text.strip_prefix(['m', 'M']).is_some_and(|rest| !rest.eq_ignore_ascii_case("b") && list.iter().any(|u| is_exactly(u, rest)));
+    list.iter().find(|u| is(u, &exact)).or_else(|| list.iter().find(|u| !prefixed && is(u, &loose))).copied()
 }
 
 /// (value, unit) for every quantity that has both units. `english` is the dot as decimal separator.
@@ -104,6 +107,11 @@ mod tests {
         assert_eq!(r("100 c in f"), ["212 DegreeFahrenheit"]);
         assert_eq!(r("1 MB in kB"), ["1000 Kilobyte"]);
         assert_eq!(r("8 Mb to MB"), ["1 Megabyte"]);
+        assert_eq!(r("1 mW in W"), ["0.001 Watt"]);
+        assert_eq!(r("1 MW in W"), ["1000000 Watt"]);
+        assert_eq!(r("100 mb in gb"), ["0.1 Gigabyte"]);
+        assert_eq!(r("100 MPH in KM/H").len(), 1);
+        assert!(r("1 Mm in m").is_empty());
         assert_eq!(r("2 miles to km"), ["3.218688 Kilometer"]);
         assert_eq!(r("1'6\" in cm"), ["45.72 Centimeter"]);
         assert_eq!(convert("1,5 km in m", ','), [(1500., "Meter")]);

@@ -337,12 +337,12 @@ pub fn linked_seed(monitors: &[Monitor], s: &Settings) -> Option<u32> {
         .map(|m| m.brightness)
 }
 
-/// New brightness of each monitor the wheel over the tray icon moves.
-pub fn wheel_changes(monitors: &[Monitor], s: &Settings, primary: &str, delta: i32) -> Vec<(String, Feature, u32)> {
+/// New brightness of each monitor the wheel over the tray icon moves, or the shortcuts, which work with the wheel off too.
+pub fn wheel_changes(monitors: &[Monitor], s: &Settings, mode: data::WheelMode, primary: &str, delta: i32) -> Vec<(String, Feature, u32)> {
     use data::WheelMode::*;
     monitors
         .iter()
-        .filter(|m| s.wheel_mode != Off && m.brightness_read && !m.hidden(s) && (s.wheel_mode != Primary || m.gdi.eq_ignore_ascii_case(primary)))
+        .filter(|m| mode != Off && m.brightness_read && !m.hidden(s) && (mode != Primary || m.gdi.eq_ignore_ascii_case(primary)))
         .map(|m| (m.id.clone(), Feature::Brightness, (m.brightness as i32 + delta).clamp(0, 100) as u32))
         .collect()
 }
@@ -485,10 +485,10 @@ pub(crate) mod tests {
         assert_eq!(linked_seed(&m, &s), Some(70));
         s.excluded = vec![m[0].id.clone()];
         assert_eq!(linked_seed(&m, &s), Some(50));
-        assert!(wheel_changes(&m, &s, "", 5).is_empty());
+        assert!(wheel_changes(&m, &s, s.wheel_mode, "", 5).is_empty());
         s.wheel_mode = data::WheelMode::Primary;
-        assert_eq!(wheel_changes(&m, &s, r"\\.\display2", -60), [(m[1].id.clone(), Feature::Brightness, 0)]);
+        assert_eq!(wheel_changes(&m, &s, s.wheel_mode, r"\\.\display2", -60), [(m[1].id.clone(), Feature::Brightness, 0)]);
         s.wheel_mode = data::WheelMode::All;
-        assert_eq!(wheel_changes(&m, &s, "", 5).len(), 3);
+        assert_eq!(wheel_changes(&m, &s, s.wheel_mode, "", 5).len(), 3);
     }
 }

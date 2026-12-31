@@ -97,7 +97,7 @@ impl Window {
         if let Some(own) = self.ui.material {
             (choice.window, choice.flyout) = (own, own);
         }
-        let plain = self.ui.th.contrast || self.full.is_some() || material::system_plain();
+        let plain = self.ui.th.contrast || self.full.is_some() || material::system_plain() || self.ui.th.black && !self.flyout;
         let kind = choice.now(self.flyout, self.ui.maximized, plain);
         let layer = material::layer(kind, self.flyout, choice.glass);
         self.look = layer.unwrap_or(choice.glass);
@@ -532,15 +532,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             if !on {
                 hotkey::sync_hook(hwnd, false);
                 if flyout {
-                    // A view that wants to stay only hides.
-                    let stays = with(|w| std::mem::take(&mut w.ui.keep)) == Some(true);
-                    unsafe {
-                        let _ = ShowWindow(hwnd, SW_HIDE);
-                        // It lingers so that the click on the tray icon that closed it does not open it again.
-                        if !stays {
-                            SetTimer(Some(hwnd), T_CLOSE, 300, None);
-                        }
-                    }
+                    dismiss(hwnd);
                 }
             }
             return default();
@@ -561,6 +553,24 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             let text = String::from_utf8_lossy(bytes).into_owned();
             input(hwnd, |ui, v| v.notice(ui, Notice::Message(text)));
             return LRESULT(1);
+        }
+        WM_SHOWWINDOW => {
+            if with(|w| w.flyout && !w.hidden) == Some(true) {
+                sys::raw_mouse_to(hwnd, wp.0 != 0);
+            }
+            return default();
+        }
+        // Windows does not always give a flyout the foreground, and then a click elsewhere does not deactivate it.
+        WM_INPUT => {
+            if sys::raw_press(lp) && with(|w| w.flyout) == Some(true) && unsafe { IsWindowVisible(hwnd).as_bool() && GetForegroundWindow() != hwnd } {
+                let mut r = RECT::default();
+                let _ = unsafe { GetWindowRect(hwnd, &mut r) };
+                if !unsafe { PtInRect(&r, sys::cursor()) }.as_bool() {
+                    input(hwnd, |ui, v| v.notice(ui, Notice::Active(false)));
+                    dismiss(hwnd);
+                }
+            }
+            return default();
         }
         WM_ACTIONS => {
             for ev in access::take_actions() {
@@ -595,6 +605,19 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         _ => return default(),
     }
     LRESULT(0)
+}
+
+/// A flyout that is no longer wanted.
+fn dismiss(hwnd: HWND) {
+    // A view that wants to stay only hides.
+    let stays = with(|w| std::mem::take(&mut w.ui.keep)) == Some(true);
+    unsafe {
+        let _ = ShowWindow(hwnd, SW_HIDE);
+        // It lingers so that the click on the tray icon that closed it does not open it again.
+        if !stays {
+            SetTimer(Some(hwnd), T_CLOSE, 300, None);
+        }
+    }
 }
 
 /// Where a window of this size goes: the middle of the screen in use, or next to the tray icon.
@@ -660,6 +683,8 @@ pub fn run(o: Options, th: Theme, view: Box<dyn View>) -> Result<()> {
         });
         let _ = ShowWindow(hwnd, if o.hidden { SW_SHOWNOACTIVATE } else { SW_SHOW });
         if !o.hidden {
+            // Input of our own lets us take the foreground.
+            sys::empty_input();
             let _ = SetForegroundWindow(hwnd);
         }
     }

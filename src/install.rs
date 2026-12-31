@@ -61,13 +61,21 @@ fn old(path: &Path) -> PathBuf {
 
 /// Copies over a file that may be running: Windows lets it be renamed, not written.
 pub(crate) fn replace_file(from: &Path, to: &Path) -> io::Result<()> {
-    if to.exists() {
-        let aside = old(to);
+    let aside = old(to);
+    let had = to.exists();
+    if had {
         let _ = fs::remove_file(&aside);
         fs::rename(to, &aside)?;
     }
-    fs::copy(from, to)?;
-    let _ = fs::remove_file(old(to));
+    if let Err(e) = fs::copy(from, to) {
+        // The old one stays rather than half of the new one, or none.
+        let _ = fs::remove_file(to);
+        if had {
+            fs::rename(&aside, to)?;
+        }
+        return Err(e);
+    }
+    let _ = fs::remove_file(aside);
     Ok(())
 }
 
@@ -343,6 +351,16 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(200));
         }
         assert!(!file.exists());
+    }
+
+    #[test]
+    fn a_failed_copy_leaves_the_old_program() {
+        let file = std::env::temp_dir().join(format!("toysrust-replace-{}.tmp", std::process::id()));
+        fs::write(&file, "old").unwrap();
+        assert!(replace_file(&file.with_extension("missing"), &file).is_err());
+        assert_eq!(fs::read_to_string(&file).unwrap(), "old");
+        assert!(!old(&file).exists());
+        fs::remove_file(file).unwrap();
     }
 
     #[test]

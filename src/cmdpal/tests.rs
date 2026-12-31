@@ -243,6 +243,24 @@ fn the_keyboard_walks_pages_and_commands() {
 }
 
 #[test]
+fn a_bookmark_can_be_a_program_with_spaces_and_arguments() {
+    let dir = folder("bookmarks");
+    for (saved, file, args) in [
+        (r#""C:\My Apps\an app.exe" --x "a b""#, r"C:\My Apps\an app.exe", r#"--x "a b""#),
+        (r"C:\My Apps\an app.exe --x y", r"C:\My Apps\an app.exe", "--x y"),
+        (r"C:\My Apps\an app.exe", r"C:\My Apps\an app.exe", ""),
+        ("ping -t example.com", "ping", "-t example.com"),
+        ("https://example.com/?q=a b", "https://example.com/?q=a b", ""),
+    ] {
+        Store::write(&settings::bookmarks_path(&dir), &json!({"Data": [{"Id": "1", "Name": "x", "Bookmark": saved}]})).unwrap();
+        let item = items(&dir, &Config::default(), Page::Bookmarks, "x").remove(0);
+        let Do::Act(Action::Open { file: f, args: a, .. }) = &item.primary.does else { panic!("{saved}") };
+        assert_eq!((f.as_str(), a.as_str()), (file, args));
+    }
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
 fn the_settings_window_saves_what_is_flipped() {
     let root = folder("settings");
     let mut view = super::settings_window::SettingsView::new(root.clone(), true);

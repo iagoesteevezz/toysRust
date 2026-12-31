@@ -21,6 +21,7 @@ mod engine;
 mod editor;
 mod keys;
 mod launch;
+pub use launch::processes;
 mod names;
 mod store;
 #[cfg(test)]
@@ -87,6 +88,9 @@ impl Input for Windows {
     }
     fn launch(&self, what: &Arc<Launch>) {
         launch::start(what.clone(), sys::host());
+    }
+    fn now(&self) -> u64 {
+        sys::now()
     }
 }
 

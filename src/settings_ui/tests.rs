@@ -2,21 +2,21 @@ use super::*;
 use crate::{lang::res, ui::hotkey::describe};
 use std::fs;
 
-fn temp(name: &str) -> PathBuf {
+pub(super) fn temp(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("toysrust-ui-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
 }
 
-fn start(view: &mut impl View, size: (f32, f32)) -> Ui {
+pub(super) fn start(view: &mut impl View, size: (f32, f32)) -> Ui {
     let mut ui = Ui::new(Theme::plain(true, Argb::rgb(0x4CC2FF))).unwrap();
     (ui.size, ui.motion, ui.now, ui.clipboard) = (size, false, 1000., Clipboard::Local(String::new()));
     ui.pass(view);
     ui
 }
 
-fn click(ui: &mut Ui, view: &mut impl View, name: &str) {
+pub(super) fn click(ui: &mut Ui, view: &mut impl View, name: &str) {
     let found = ui.nodes.iter().find(|n| n.name == name);
     let id = found.unwrap_or_else(|| panic!("{name}: {:?}", ui.nodes.iter().map(|n| &n.name).collect::<Vec<_>>())).id;
     ui.click(view, id);
@@ -24,7 +24,7 @@ fn click(ui: &mut Ui, view: &mut impl View, name: &str) {
 }
 
 /// Flips the switch called `name`; the navigation may have other things with that name.
-fn flip(ui: &mut Ui, view: &mut impl View, name: &str) {
+pub(super) fn flip(ui: &mut Ui, view: &mut impl View, name: &str) {
     let found = ui.nodes.iter().find(|n| n.name == name && matches!(n.role, Role::Toggle(_)));
     let id = found.unwrap_or_else(|| panic!("{name}: {:?}", ui.nodes.iter().map(|n| &n.name).collect::<Vec<_>>())).id;
     ui.click(view, id);
@@ -123,8 +123,8 @@ fn every_page_lays_out_without_cut_texts() {
     let root = temp("layout");
     let mut view = Settings::new(Data::new(root.clone(), true), HWND::default());
     view.search.query = "mouse".into();
-    let pages = [Page::Home, Page::General, Page::Mouse, Page::Performance, Page::Search];
-    for page in pages.into_iter().chain((0..ALL.len()).map(Page::Module)) {
+    let pages = [Page::Home, Page::Mouse, Page::Search];
+    for page in pages.into_iter().chain(Part::ALL.map(Page::General)).chain((0..ALL.len()).map(Page::Module)) {
         view.page = page;
         for size in [(1200., 4000.), (1000., 4000.), (600., 4000.)] {
             let ui = start(&mut view, size);
@@ -159,7 +159,7 @@ fn quick_access_shows_what_was_chosen_in_that_order() {
     let root = temp("quick");
     Store::write(&root.join("settings.json"), &json!({"enabled": {"ColorPicker": true, "CmdPal": false, "FancyZones": true, "Shortcut Guide": true}})).unwrap();
     let mut view = Settings::new(Data::new(root.clone(), true), HWND::default());
-    view.page = Page::General;
+    view.page = Page::General(Part::Quick);
     let mut ui = start(&mut view, (1000., 6000.));
     let names = |view: &Settings| panel::quick(&view.data).iter().map(|q| q.name).collect::<Vec<_>>();
     let before = names(&view);
@@ -215,7 +215,7 @@ fn starting_with_windows_is_flipped_from_the_general_page() {
         ASKED.store(on, Relaxed);
         Ok(())
     }));
-    view.page = Page::General;
+    view.page = Page::General(Part::Start);
     let mut ui = start(&mut view, (1000., 4000.));
     flip(&mut ui, &mut view, res("GeneralPage_RunAtStartUp.Header"));
     assert!(ASKED.load(Relaxed) && view.startup.is_some_and(|s| s.0));
@@ -409,7 +409,7 @@ pub(crate) mod capture {
                     (panel::size(&data, false), Box::new(panel::Panel::new(data, HWND::default())))
                 } else {
                     let mut view = Settings::new(data, HWND::default());
-                    view.page = Page::General;
+                    view.page = Page::General(Part::Glass);
                     ((1000., 800.), Box::new(view))
                 };
                 let options = window::Options { class: PCWSTR(class.as_ptr()), title: "material".into(), size, min: (100., 100.), icon: HICON::default(), flyout: flyout.then_some(RECT::default()), hidden: false, signal: None, on_signal: |_| {} };
@@ -597,7 +597,18 @@ pub(crate) mod capture {
         let root = temp("capture");
         let pages = [
             ("home", Page::Home, (1200., 800.)),
-            ("general", Page::General, (1200., 800.)),
+            ("general", Page::General(Part::Start), (1200., 800.)),
+            ("appearance", Page::General(Part::Look), (1200., 800.)),
+            ("transparency", Page::General(Part::Glass), (1200., 800.)),
+            ("quick-access", Page::General(Part::Quick), (1200., 800.)),
+            ("shortcuts", Page::General(Part::Keys), (1200., 800.)),
+            ("notifications", Page::General(Part::Notices), (1200., 800.)),
+            ("updates", Page::General(Part::Updates), (1200., 800.)),
+            ("backup", Page::General(Part::Backup), (1200., 800.)),
+            ("changed", Page::General(Part::Changed), (1200., 800.)),
+            ("privacy", Page::General(Part::Privacy), (1200., 800.)),
+            ("diagnostics", Page::General(Part::Diagnostics), (1200., 800.)),
+            ("about", Page::General(Part::About), (1200., 800.)),
             ("module", of_module("FancyZones"), (1200., 800.)),
             ("mouse", Page::Mouse, (1200., 800.)),
             ("search", Page::Search, (1200., 800.)),
@@ -619,7 +630,7 @@ pub(crate) mod capture {
         shot("performance", (1000., 760.), false, move || unsafe {
             let own = CreateWindowExW(Default::default(), w!("STATIC"), w!(""), WS_POPUP, 0, 0, 0, 0, None, None, None, None).unwrap();
             let mut view = Settings::new(Data::new(data, true), own);
-            view.page = Page::Performance;
+            view.page = Page::General(Part::Performance);
             Box::new(view)
         });
         let welcome = [("oobe", None, (1100., 700.)), ("oobe-colorpicker", Some("ColorPicker"), (1100., 700.)), ("oobe-zones", Some("FancyZones"), (1100., 700.)), ("oobe-narrow", Some("AdvancedPaste"), (640., 620.)), ("oobe-audio", Some("AudioSwitch"), (1100., 700.))];
@@ -684,17 +695,19 @@ fn general_page_backs_up_restores_and_locks_what_policies_force() {
     let general = root.join("settings.json");
     Store::write(&general, &json!({"enabled": {"Awake": true}})).unwrap();
     let mut view = Settings::new(Data::new(root.clone(), true), HWND::default());
-    view.host_page.folder = Some(folder.clone());
+    view.host_page.backup.folder = Some(folder.clone());
     let awake = ALL.iter().position(|m| m.key == "Awake").unwrap();
     view.data.policies[awake] = Some(false);
     assert!(!view.data.enabled(awake));
     let mut ui = start(&mut view, (1200., 6000.));
     let locked = ui.nodes.iter().find(|n| n.name.starts_with("Awake") && matches!(n.role, Role::Toggle(_))).unwrap();
     assert!(!locked.enabled);
-    view.page = Page::General;
+    view.page = Page::General(Part::Start);
     ui.pass(&mut view);
     flip(&mut ui, &mut view, res("GeneralSettings_AlwaysRunAsAdminText.Header"));
     assert_eq!(Store::read(&general).unwrap()["run_elevated"], json!(true));
+    view.page = Page::General(Part::Backup);
+    ui.pass(&mut view);
     click(&mut ui, &mut view, &format!("{}: {}", res("General_SettingsBackupAndRestore.Header"), res("General_SettingsBackupAndRestore_ButtonBackup.Content")));
     Store::write(&general, &json!({"enabled": {"Awake": false}, "run_elevated": false})).unwrap();
     click(&mut ui, &mut view, &format!("{}: {}", res("General_SettingsBackupAndRestore.Header"), res("General_SettingsBackupAndRestore_ButtonRestore.Content")));
@@ -719,6 +732,9 @@ fn the_navigation_search_and_dashboard_lead_to_the_pages() {
     // The box finds utilities and settings by their texts.
     let (modules, settings) = search::find(res("AlwaysOnTop_Sound.Header"));
     assert!(modules.is_empty() && settings.iter().any(|h| h.page == of_module("AlwaysOnTop")));
+    for query in ["material", "update", "quick access", "tour", "backup"] {
+        assert!(search::find(query).1.iter().any(|h| matches!(h.page, Page::General(_))), "{query}");
+    }
     let (modules, _) = search::find("fancyzones");
     assert_eq!(modules[0].page, of_module("FancyZones"));
     view.search.query = "fancyzones".into();
@@ -738,10 +754,10 @@ fn the_navigation_search_and_dashboard_lead_to_the_pages() {
     assert!(ui.cut.is_empty(), "{:?}", ui.cut);
     // Narrow, the navigation is behind a button.
     let mut ui = start(&mut view, (600., 800.));
-    assert!(!has(&ui, res("Shell_General.Content")));
+    assert!(!has(&ui, res("SettingsTooltip.Text")));
     click(&mut ui, &mut view, tr("Menu", "Menú"));
-    click(&mut ui, &mut view, res("Shell_General.Content"));
-    assert_eq!(view.page, Page::General);
+    click(&mut ui, &mut view, res("SettingsTooltip.Text"));
+    assert_eq!(view.page, Page::General(Part::Start));
     assert!(!ui.any_popup());
     fs::remove_dir_all(root).unwrap();
 }
@@ -936,14 +952,15 @@ fn toysrust_options_go_to_their_own_file_and_recent_pages_are_offered() {
     let general = r#"{"theme":"dark"}"#;
     fs::write(root.join("settings.json"), general).unwrap();
     let mut view = Settings::new(Data::new(root.clone(), true), HWND::default());
-    view.page = Page::General;
+    view.page = Page::General(Part::Start);
     let mut ui = start(&mut view, (1000., 4000.));
-    flip(&mut ui, &mut view, "Open on the last page");
+    click(&mut ui, &mut view, "When this window opens");
+    click(&mut ui, &mut view, "The last page I visited");
     let own = || Store::read(&crate::prefs::path(&root)).unwrap();
-    assert_eq!(own(), json!({"reopen_last_page": true}));
+    assert_eq!(own(), json!({"reopen_last_page": true, "open_page": "Home"}));
     assert_eq!(fs::read_to_string(root.join("settings.json")).unwrap(), general);
     view.go(&mut ui, of_module("AlwaysOnTop"));
-    view.go(&mut ui, Page::General);
+    view.go(&mut ui, Page::General(Part::Start));
     assert_eq!(own()["last_page"], "General");
     assert_eq!(own()["recent_pages"], json!(["General", "AlwaysOnTop"]));
     assert_eq!(view.recent(), [of_module("AlwaysOnTop")]);
@@ -961,7 +978,7 @@ fn toysrust_options_go_to_their_own_file_and_recent_pages_are_offered() {
 fn a_material_is_chosen_and_glass_offers_its_sliders() {
     let root = temp("material");
     let mut view = Settings::new(Data::new(root.clone(), true), HWND::default());
-    view.page = Page::General;
+    view.page = Page::General(Part::Glass);
     let mut ui = start(&mut view, (1000., 4000.));
     let slider = |ui: &Ui| ui.nodes.iter().any(|n| n.name.starts_with("Frost"));
     assert!(!slider(&ui));
@@ -1014,11 +1031,129 @@ fn the_tour_goes_through_the_window_and_can_be_left() {
         ui.pass(&mut view);
         assert!(view.tour.is_none() && !ui.any_popup());
         // And from its button.
-        view.page = Page::General;
+        view.page = Page::General(Part::About);
         ui.pass(&mut view);
         click(&mut ui, &mut view, "Tour: Take the tour");
         ui.pass(&mut view);
         assert!(view.tour.is_some() && ui.any_popup() && view.page == Page::Home);
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+/// Both on top of one another, in the same layer.
+fn overlap(ui: &Ui) -> Option<(String, String)> {
+    let of = |n: &&Node| matches!(n.role, Role::Button | Role::Link | Role::Toggle(_) | Role::Edit(_) | Role::Combo { .. });
+    let all: Vec<_> = ui.nodes.iter().filter(of).collect();
+    let hit = |a: Rect, b: Rect| a.x + 1. < b.right() && b.x + 1. < a.right() && a.y + 1. < b.bottom() && b.y + 1. < a.bottom();
+    all.iter().enumerate().find_map(|(i, a)| all[i + 1..].iter().find(|b| a.layer == b.layer && hit(a.rect, b.rect)).map(|b| (a.name.clone(), b.name.clone())))
+}
+
+/// `cargo test in_every_language -- --ignored`
+#[test]
+#[ignore = "changes the language and the size of the text of the other tests: run it alone"]
+fn narrow_windows_in_every_language() {
+    let root = temp("languages");
+    let mut bad = vec![];
+    // `TOYSRUST_TAGS=en,es` for only some, to run them at the same time in several processes.
+    let only = std::env::var("TOYSRUST_TAGS").unwrap_or_default();
+    for tag in ["en", "es", "fr", "de", "it", "pt", "ja", "zh"].into_iter().filter(|t| only.is_empty() || only.contains(t)) {
+        crate::lang::set(crate::lang::of_tag(tag));
+        for text in [0, 150] {
+            crate::prefs::apply(&json!({ "text_size": text }));
+            let mut view = Settings::new(Data::new(root.clone(), true), HWND::default());
+            for part in Part::ALL {
+                view.page = Page::General(part);
+                for w in [480., 800., 1200.] {
+                    let ui = start(&mut view, (w, 6000.));
+                    bad.extend(overlap(&ui).map(|o| format!("{tag} {text} {part:?} {w}: {o:?}")));
+                }
+            }
+            view.start_tour();
+            let mut ui = start(&mut view, (480., 480.));
+            for step in 0..6 {
+                ui.pass(&mut view);
+                ui.pass(&mut view);
+                bad.extend(overlap(&ui).map(|o| format!("{tag} {text} tour {step}: {o:?}")));
+                ui.key(&mut view, 0x0D, Mods::default());
+            }
+            let mut view = panel::Panel::new(Data::new(root.clone(), true), HWND::default());
+            let size = panel::size(&view.data, false);
+            let mut ui = start(&mut view, size);
+            click(&mut ui, &mut view, res("MoreLabel.Text"));
+            if text == 0 {
+                bad.extend(ui.cut.iter().map(|c| format!("{tag} panel: {c}")));
+            }
+        }
+    }
+    crate::lang::set(crate::lang::Lang::En);
+    crate::prefs::apply(&Value::Null);
+    fs::remove_dir_all(root).unwrap();
+    assert!(bad.is_empty(), "{bad:#?}");
+}
+
+#[test]
+fn a_damaged_file_of_options_is_set_aside() {
+    let root = temp("damaged");
+    let path = crate::prefs::path(&root);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    for text in ["{\"half", "[]"] {
+        fs::write(&path, text).unwrap();
+        crate::prefs::update(&root, |d| d["last_page"] = json!("Home")).unwrap();
+        assert_eq!(Store::read(&path).unwrap(), json!({"last_page": "Home"}));
+        assert_eq!(fs::read_to_string(path.with_extension("json.bad")).unwrap(), text);
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn the_card_that_asks_for_a_star_fits_and_goes_for_good() {
+    let root = temp("star");
+    let ask = "Star ToysRust on GitHub";
+    let shown = |ui: &Ui| ui.nodes.iter().any(|n| n.name.starts_with(ask));
+    for (size, text) in [((1200., 800.), 0), ((480., 480.), 0), ((480., 480.), 150)] {
+        Store::write(&crate::prefs::path(&root), &json!({"ask_star": 5, "text_size": text})).unwrap();
+        let open = || Settings::new(Data::new(root.clone(), true), HWND::default());
+        let mut view = open();
+        crate::prefs::apply(&view.data.own);
+        view.remind_star(10);
+        let mut ui = start(&mut view, size);
+        assert!(shown(&ui) && ui.cut.is_empty(), "{size:?}: {:?}", ui.cut);
+        let card = ui.nodes.iter().find(|n| n.name.starts_with(ask)).unwrap().rect;
+        assert!(card.y >= window::CAPTION && card.x >= 0. && card.bottom() <= size.1, "{size:?}: {card:?}");
+        // What is under it cannot be clicked.
+        assert_eq!(ui.node_at((card.x + 2., card.y + 2.)).unwrap().role, Role::Alert);
+        // Closed, it comes back in a month.
+        click(&mut ui, &mut view, "Close");
+        assert!(!shown(&ui));
+        let mut view = open();
+        view.remind_star(20);
+        assert!(!view.star);
+        view.remind_star(10 + 30 * 24 * 60 * 60);
+        assert!(view.star);
+        let mut ui = start(&mut view, size);
+        click(&mut ui, &mut view, "Don't show again");
+        assert!(!shown(&ui));
+        let mut view = open();
+        view.remind_star(i64::MAX);
+        assert!(!view.star);
+    }
+    // The other tests expect the defaults.
+    crate::prefs::apply(&Value::Null);
+    fs::remove_dir_all(root).unwrap();
+}
+
+/// `cargo test capture_star -- --ignored`
+#[test]
+#[ignore = "needs a desktop: opens windows off screen"]
+fn capture_star() {
+    let root = temp("capture-star");
+    for (name, size) in [("star", (1200., 800.)), ("star-light", (1200., 800.)), ("star-narrow", (480., 600.))] {
+        let root = root.clone();
+        capture::shot(name, size, false, move || {
+            let mut view = Settings::new(Data::new(root, true), HWND::default());
+            view.star = true;
+            Box::new(view)
+        });
     }
     fs::remove_dir_all(root).unwrap();
 }

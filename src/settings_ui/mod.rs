@@ -7,12 +7,12 @@ pub(crate) mod autostart;
 pub(crate) mod cards;
 mod catalog;
 mod cmdpal;
+mod general;
 mod home;
-mod host;
 mod jump_preview;
 mod light_switch;
 mod mascot;
-mod model;
+pub(crate) mod model;
 mod module;
 mod mwb;
 mod oobe;
@@ -25,6 +25,7 @@ pub(crate) mod run_plugins;
 mod search;
 mod shell;
 mod special;
+mod star;
 mod tour;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -40,6 +41,7 @@ use crate::{
     ui::{gfx::*, theme::{Mode, Theme}, widgets::*, window, *},
 };
 use cards::Col;
+use general::Part;
 use crate::lang::res;
 use pages::{Field, Kind, Page as ModulePage, Shape};
 use serde_json::{Value, json};
@@ -230,25 +232,23 @@ type Startup = (bool, fn(bool) -> std::io::Result<()>);
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
     Home,
-    General,
+    /// What is about ToysRust itself.
+    General(Part),
     /// A utility, by its place in `ALL`.
     Module(usize),
     /// The mouse utilities, all together.
     Mouse,
-    Performance,
     /// What the search box found.
     Search,
 }
 
 impl Page {
-    /// The page another window asks for: "Home", "General" or the key of a utility.
+    /// The page another window asks for: "Home", the word of a page under General or the key of a utility.
     pub fn named(name: &str) -> Option<Self> {
         match name {
             "Home" => Some(Self::Home),
-            "General" => Some(Self::General),
-            "Performance" => Some(Self::Performance),
             key if catalog::is_mouse(key) => Some(Self::Mouse),
-            key => ALL.iter().position(|m| m.key == key).map(Self::Module),
+            key => Part::ALL.into_iter().find(|p| p.word() == key).map(Self::General).or_else(|| ALL.iter().position(|m| m.key == key).map(Self::Module)),
         }
     }
 }
@@ -260,15 +260,17 @@ pub struct Settings {
     monitor: perf::Monitor,
     /// Whether Windows starts us, and how to change it. None for a private instance, and in tests.
     pub startup: Option<Startup>,
-    pub host_page: host::Page,
+    pub host_page: general::State,
     pub page: Page,
     /// Groups of the navigation opened or closed by hand.
     groups: [Option<bool>; catalog::GROUPS.len()],
+    /// The one of General, the same way.
+    general_open: Option<bool>,
     search: search::Search,
     /// Module and field to scroll to when its page is shown.
     target: Option<(usize, &'static str)>,
-    /// The appearance and accent the theme in use was made for.
-    mode: (Mode, usize),
+    /// The appearance and look the theme in use was made for.
+    mode: (Mode, (usize, u32, bool)),
     /// What "restore defaults" replaced on the page in view.
     undo: Option<(usize, own::Undo)>,
     /// Expanders opened or closed by hand.
@@ -283,14 +285,17 @@ pub struct Settings {
     mwb: mwb::Form,
     /// The tour, while it is being taken.
     tour: Option<tour::Tour>,
+    /// The card that asks for a star is in view.
+    star: bool,
 }
 
 impl Settings {
     pub fn new(data: Data, host: HWND) -> Self {
-        let mode = (host::mode_of(&data.general), crate::prefs::accent_of(&data.own));
-        Self { data, host, monitor: Default::default(), startup: None, host_page: Default::default(), page: Page::Home, groups: Default::default(), search: Default::default(), target: None, mode, undo: None, opened: Default::default(), dialog: None, picking: None, fonting: None, pending: None, mwb: Default::default(), tour: None }
+        let mode = (general::mode_of(&data.general), crate::prefs::look_of(&data.own));
+        Self { data, host, monitor: Default::default(), startup: None, host_page: Default::default(), page: Page::Home, groups: Default::default(), general_open: None, search: Default::default(), target: None, mode, undo: None, opened: Default::default(), dialog: None, picking: None, fonting: None, pending: None, mwb: Default::default(), tour: None, star: false }
     }
     fn flush(&mut self) {
+        self.flush_apps();
         if let Some((i, f, text)) = self.pending.take()
             && let Some(page) = pages::of(ALL[i].key)
         {
@@ -306,6 +311,8 @@ impl Settings {
     fn go(&mut self, ui: &mut Ui, page: Page) {
         self.flush();
         (self.page, self.target, self.undo) = (page, None, None);
+        // Looked at again each time their page is opened.
+        (self.host_page.privacy.counts, self.host_page.diagnostics.found) = (None, None);
         self.visited(page);
         ui.scroll_to(id_of(1, "page"), 0.);
     }
@@ -320,10 +327,9 @@ impl Settings {
     fn heading(&self) -> &'static str {
         match self.page {
             Page::Home => res("DashboardTitle.Text"),
-            Page::General => res("Shell_General.Content"),
+            Page::General(part) => part.title(),
             Page::Module(i) => catalog::name(i),
             Page::Mouse => res("MouseUtils.ModuleTitle"),
-            Page::Performance => tr("Performance", "Rendimiento"),
             Page::Search => res("SearchResults_Title.ModuleTitle"),
         }
     }
@@ -331,7 +337,7 @@ impl Settings {
 
 impl View for Settings {
     fn view(&mut self, ui: &mut Ui) {
-        let mode = (host::mode_of(&self.data.general), crate::prefs::accent_of(&self.data.own));
+        let mode = (general::mode_of(&self.data.general), crate::prefs::look_of(&self.data.own));
         if mode != self.mode {
             (self.mode, ui.th) = (mode, Theme::load(mode.0));
             ui.motion = crate::comp::animations();
@@ -356,18 +362,14 @@ impl View for Settings {
             let mut c = Col { x, y: top + 4., w: cw, inside: false };
             match self.page {
                 Page::Home => self.home(ui, &mut c),
-                Page::General => self.general(ui, &mut c),
+                Page::General(part) => self.general(ui, &mut c, part),
                 Page::Module(i) => self.module(ui, &mut c, top, i),
                 Page::Mouse => self.mouse(ui, &mut c, top),
-                Page::Performance => {
-                    let desc = tr("What the resident part of ToysRust is using right now.", "Lo que está usando ahora mismo la parte residente de ToysRust.");
-                    cards::intro(ui, &mut c, None, desc, &[]);
-                    c.y = self.monitor.page(ui, self.host, c.x, c.y, c.w);
-                }
                 Page::Search => self.results(ui, &mut c),
             }
             c.y + 24.
         });
+        self.star_card(ui);
         self.title_bar(ui, narrow);
         ui.caption_buttons();
         self.show_tour(ui, side, (x, cw));
@@ -378,7 +380,7 @@ impl View for Settings {
             Notice::Closing | Notice::Active(false) => self.flush(),
             Notice::Signal | Notice::Active(true) => {
                 self.data.reload();
-                self.host_page.picked();
+                self.host_page.backup.picked();
                 self.picked();
             }
             Notice::SystemColors => ui.th = Theme::load(self.mode.0),
@@ -546,15 +548,17 @@ pub fn run(which: Window, root: PathBuf, private: bool, icon: HICON, host: HWND,
     };
     let zones = matches!(which, Window::Zones).then(|| crate::modules::fancy_zones::editor::Editor::new(&root));
     let data = Data::new(root, private);
-    let mode = if let Window::Settings | Window::Tour = which { host::mode_of(&data.general) } else { Mode::System };
+    let mode = if let Window::Settings | Window::Tour = which { general::mode_of(&data.general) } else { Mode::System };
     let (options, view): (_, Box<dyn View>) = match which {
         Window::Settings | Window::Tour => {
             let mut view = Settings::new(data, host);
             view.startup = (!private).then(|| (autostart::enabled(), autostart::set as fn(bool) -> _));
-            let last = view.data.own["reopen_last_page"].as_bool().unwrap_or(false).then(|| view.data.own["last_page"].as_str()).flatten().map(str::to_string);
-            view.page = page.or(last).and_then(|p| Page::named(&p)).unwrap_or(view.page);
+            let first = general::opening(&view.data.own).map(str::to_string);
+            view.page = page.or(first).and_then(|p| Page::named(&p)).unwrap_or(view.page);
             if let Window::Tour = which {
                 view.start_tour();
+            } else {
+                view.remind_star(general::now_seconds());
             }
             (options, Box::new(view))
         }

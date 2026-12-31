@@ -79,6 +79,14 @@ fn hosts_are_edited_and_saved() {
     fits(&ui, "additional lines");
     click(&mut ui, &mut view, tr("Save", "Guardar"));
     assert!(fs::read_to_string(&path).unwrap().starts_with("# one\r\n# two\r\n10.0.0.1"));
+    // Another program changes the file meanwhile: what is open is of before, and must not be saved over it.
+    click(&mut ui, &mut view, tr("Additional lines", "Líneas adicionales"));
+    let theirs = format!("# theirs\r\n{}", fs::read_to_string(&path).unwrap());
+    fs::write(&path, &theirs).unwrap();
+    view.notice(&mut ui, Notice::Signal);
+    ui.now += 1.;
+    ui.pass(&mut view);
+    assert!(!ui.any_popup());
     // A narrow window with the filters in use.
     write(&mut ui, &mut view, &format!("{} {}", tr("Filter by", "Filtrar por"), tr("Host names", "Nombres de host")), "alpha");
     ui.size = (640., 420.);

@@ -140,7 +140,7 @@ impl Module for Peek {
             let pressed = |vk: VIRTUAL_KEY| sys::is_down(vk);
             let now = Hotkey { win: sys::win_down(), ctrl: pressed(VK_CONTROL), shift: pressed(VK_SHIFT), alt: pressed(VK_MENU), key: keys.key };
             let front = unsafe { GetForegroundWindow() };
-            if now != keys || !previewable(front) || typing(front) || (!held && naming.takes_space(k.time)) {
+            if now != keys || !previewable(front) || sys::shortcuts_off() || typing(front) || (!held && naming.takes_space(k.time)) {
                 return false;
             }
             if !std::mem::replace(&mut held, true) {

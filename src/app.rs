@@ -1,22 +1,22 @@
 //! The host: one thread, one message loop, one tray icon, one keyboard hook.
-use crate::{editors::{self, Editor}, file_explorer, file_windows::{self, Tool}, gpo, install, update, modules::{self, ALL, Cx, Module}, settings::{Props, Store, is_enabled}, settings_ui::{self, Window}, shell_menu::{self, Menu}, sys::{self, Bind, Event}};
+use crate::{backup, prefs, editors::{self, Editor}, file_explorer, file_windows::{self, Tool}, gpo, install, update, modules::{self, ALL, Cx, Module}, settings::{Props, Store, is_enabled}, settings_ui::{self, Window}, shell_menu::{self, Menu}, sys::{self, Bind, Event}};
 use serde_json::Value;
-use std::{fmt::Display, io::Write, path::PathBuf, rc::Rc, sync::OnceLock};
+use std::{fmt::Display, io::Write, path::PathBuf, rc::Rc, sync::{OnceLock, atomic::{AtomicBool, Ordering::Relaxed}}};
 use windows::{
     Win32::{
         Foundation::*,
         Storage::FileSystem::*,
         System::{Com::*, Console::*, RemoteDesktop::*, Threading::*},
-        UI::{HiDpi::*, Input::KeyboardAndMouse::GetDoubleClickTime, Shell::*, WindowsAndMessaging::*},
+        UI::{HiDpi::*, Shell::*, WindowsAndMessaging::*},
     },
     core::*,
 };
 
 const T_RELOAD: usize = 0xFF00;
-/// Waits out a double click on the tray icon.
-const T_CLICK: usize = 0xFF01;
-/// Looks whether the daily check for updates is due.
+/// Every hour: looks whether a check for updates or an automatic backup is due.
 const T_UPDATE: usize = 0xFF02;
+/// The question about a new version came while something had the whole screen.
+static ASK_LATER: AtomicBool = AtomicBool::new(false);
 const MENU_EXIT: usize = 1;
 const MENU_DOCS: usize = 2;
 const MENU_DISPLAY: usize = 3;
@@ -93,6 +93,10 @@ struct App {
     /// Last settings given to each module, to skip files that did not really change.
     given: Vec<Value>,
     general: Value,
+    /// What a click, a double click and a middle click on the icon do.
+    presses: [Opens; 3],
+    /// Whether the icon is next to the clock.
+    shown: bool,
     /// What group policies force on or off, by module.
     policies: Vec<Option<bool>>,
     icon: HICON,
@@ -104,8 +108,58 @@ struct App {
 struct Click {
     /// The flyout was up when the button went down: that press only closes it.
     closing: bool,
-    waiting: bool,
     double: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Opens {
+    Nothing,
+    Panel,
+    Settings,
+    Menu,
+}
+
+/// The words the choices of the presses are saved as, in the order the settings offer them.
+pub(crate) const OPENS: [&str; 4] = ["panel", "settings", "menu", "nothing"];
+/// (our option, its default among `OPENS`) for a click, a double click and a middle click.
+pub(crate) const PRESSES: [(&str, usize); 3] = [("tray_click", 0), ("tray_double_click", 1), ("tray_middle_click", 3)];
+
+/// Which of `OPENS` is chosen for the press `n` of `PRESSES`.
+pub(crate) fn chosen(own: &Value, n: usize) -> usize {
+    let (key, default) = PRESSES[n];
+    OPENS.iter().position(|w| own[key].as_str() == Some(w)).unwrap_or(default)
+}
+
+/// What each press does; without the flyout, the settings take its place.
+fn presses(own: &Value, quick_access: bool) -> [Opens; 3] {
+    [0, 1, 2].map(|n| match [Opens::Panel, Opens::Settings, Opens::Menu, Opens::Nothing][chosen(own, n)] {
+        Opens::Panel if !quick_access => Opens::Settings,
+        o => o,
+    })
+}
+
+impl Click {
+    /// A click does its thing at once. PowerToys waits to know whether it is a double one, half a second in which nothing
+    /// seems to happen: here the flyout goes by itself when the settings take its place.
+    fn opens(&mut self, msg: u32, [click, double, middle]: [Opens; 3], panel_open: impl FnOnce() -> bool) -> Opens {
+        // The press that closes the flyout does not open it again.
+        let unless_closing = |o| if o == Opens::Panel && self.closing { Opens::Nothing } else { o };
+        match msg {
+            WM_LBUTTONDOWN => (self.closing, self.double) = (panel_open(), false),
+            WM_MBUTTONDOWN => self.closing = panel_open(),
+            WM_LBUTTONUP if !self.double => return unless_closing(click),
+            WM_MBUTTONUP => return unless_closing(middle),
+            WM_LBUTTONDBLCLK => {
+                self.double = true;
+                // The first click has done the same already.
+                if double != click {
+                    return double;
+                }
+            }
+            _ => {}
+        }
+        Opens::Nothing
+    }
 }
 
 impl App {
@@ -118,6 +172,9 @@ impl App {
             // Being written right now: try again shortly.
             Err(_) => return sys::set_timer(T_RELOAD, 500),
         }
+        let own = Store::read(&crate::prefs::path(&self.store.root)).unwrap_or_default();
+        self.presses = presses(&own, self.quick_access());
+        self.show_icon();
         for (index, info) in ALL.iter().enumerate() {
             if !self.policies[index].unwrap_or_else(|| is_enabled(&self.general, info.key, info.default_on)) {
                 self.modules[index] = None;
@@ -164,6 +221,15 @@ impl App {
             *d = s;
         }
         let _ = unsafe { Shell_NotifyIconW(action, &data) };
+    }
+
+    /// PowerToys' `show_tray_icon`: adds or takes away the icon when it changes.
+    fn show_icon(&mut self) {
+        let show = self.general["show_tray_icon"].as_bool().unwrap_or(true);
+        if show != self.shown {
+            self.tray(if show { NIM_ADD } else { NIM_DELETE });
+            self.shown = show;
+        }
     }
 
     /// PowerToys' `enable_quick_access`: without it, a click on the icon opens the settings.
@@ -235,9 +301,11 @@ impl App {
         let Some(dir) = log_folder().map(std::path::Path::to_path_buf) else { return };
         let before = update::read(&dir);
         let failed = matches!(before.status, update::Status::NetworkError | update::Status::DownloadFailed);
-        if update::now().saturating_sub(before.checked) < if failed { 2 } else { 24 } * 60 * 60 {
+        let own = Store::read(&prefs::path(&self.store.root)).unwrap_or_default();
+        if !update::due(own["update_check"].as_str().unwrap_or_default(), failed, update::now().saturating_sub(before.checked)) {
             return;
         }
+        let skipped = own["update_skipped"].as_str().unwrap_or_default().to_string();
         let fetch = self.general["download_updates_automatically"].as_bool().unwrap_or(true) && !gpo::no_update_downloads();
         let toast = self.general["show_new_updates_toast_notification"].as_bool().unwrap_or(true) && !gpo::no_update_toast();
         let window = sys::host().0 as usize;
@@ -245,10 +313,23 @@ impl App {
         std::thread::spawn(move || {
             let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
             let state = update::check(&dir, fetch, true);
-            if toast && !state.version.is_empty() && state.version != before.version {
+            if toast && update::announce(&state.version, &before.version, &skipped) {
                 ask(HWND(window as _), &dir, &root, &state);
             }
             unsafe { CoUninitialize() };
+        });
+    }
+
+    /// `backup_every`: the copy is made, if due, on a thread that ends with it.
+    fn automatic_backup(&self) {
+        let own = Store::read(&prefs::path(&self.store.root)).unwrap_or_default();
+        if !matches!(own["backup_every"].as_str(), Some("day" | "week")) {
+            return;
+        }
+        let root = self.store.root.clone();
+        std::thread::spawn(move || {
+            let computer = std::env::var("COMPUTERNAME").unwrap_or_default();
+            log_err("automatic backup", backup::automatic_run(&root, &backup::folder(), &own, update::now() as i64, &computer).map(drop));
         });
     }
 
@@ -259,35 +340,42 @@ impl App {
         }
         match ev {
             Event::Quit => return false,
-            // As PowerToys: one click shows the flyout once it cannot be a double one, which opens the settings.
-            Event::Tray(WM_LBUTTONDOWN) => self.click.closing = settings_ui::panel_open(self.private),
-            Event::Tray(WM_LBUTTONUP) if !self.click.waiting => {
-                (self.click.waiting, self.click.double) = (true, false);
-                sys::set_timer(T_CLICK, unsafe { GetDoubleClickTime() });
-            }
-            Event::Tray(WM_LBUTTONDBLCLK) => {
-                self.click.double = true;
-                settings_ui::open(&self.store.root, self.private, sys::host());
-            }
-            Event::Timer(T_CLICK) => {
-                sys::kill_timer(T_CLICK);
-                self.click.waiting = false;
-                match (self.click.double, self.quick_access()) {
-                    (true, _) => {}
-                    (false, false) => settings_ui::open(&self.store.root, self.private, sys::host()),
-                    (false, true) if !self.click.closing => self.panel(),
-                    (false, true) => {}
+            Event::Tray(msg @ (WM_LBUTTONDOWN | WM_LBUTTONUP | WM_LBUTTONDBLCLK | WM_MBUTTONDOWN | WM_MBUTTONUP)) => {
+                let private = self.private;
+                match self.click.opens(msg, self.presses, || settings_ui::panel_open(private)) {
+                    Opens::Panel => self.panel(),
+                    Opens::Settings => settings_ui::open(&self.store.root, private, sys::host()),
+                    Opens::Menu => return self.menu(),
+                    Opens::Nothing => {}
                 }
             }
             Event::Tray(WM_RBUTTONUP | WM_CONTEXTMENU) => return self.menu(),
             Event::Tray(_) => {}
             Event::TaskbarCreated => {
-                self.tray(NIM_ADD);
+                if self.shown {
+                    self.tray(NIM_ADD);
+                }
                 self.modules.iter_mut().flatten().for_each(|m| m.event(&ev));
             }
+            Event::TestNotification => sys::notify(sys::host(), "ToysRust", tr("This is how a notification looks.", "Así se ve una notificación.")),
             Event::Timer(T_UPDATE) => {
                 sys::set_timer(T_UPDATE, 60 * 60 * 1000);
-                self.periodic_update_check();
+                if ASK_LATER.swap(false, Relaxed) && let Some(dir) = log_folder().map(std::path::Path::to_path_buf) {
+                    let (window, root) = (sys::host().0 as usize, self.store.root.clone());
+                    std::thread::spawn(move || {
+                        // It may have been installed or skipped from the settings meanwhile.
+                        let state = update::read(&dir);
+                        let own = Store::read(&prefs::path(&root)).unwrap_or_default();
+                        if update::announce(&state.version, "", own["update_skipped"].as_str().unwrap_or_default()) {
+                            ask(HWND(window as _), &dir, &root, &state);
+                        }
+                    });
+                }
+                // Only the installed program looks for updates by itself.
+                if install::installed() {
+                    self.periodic_update_check();
+                }
+                self.automatic_backup();
             }
             Event::Timer(T_RELOAD) => {
                 sys::kill_timer(T_RELOAD);
@@ -305,8 +393,13 @@ impl App {
 
 /// A balloon of the tray icon about a new version.
 /// Asks whether to install the new version: a downloaded one installs and restarts ToysRust, one not yet
-/// downloaded opens the General page, where it can be. Runs on the checking thread, so the host keeps going.
+/// downloaded opens the page of updates, where it can be. Runs on the checking thread, so the host keeps going.
 fn ask(host: HWND, dir: &std::path::Path, root: &std::path::Path, state: &update::State) {
+    if crate::prefs::quiet_full_screen() && sys::full_screen() {
+        // Asked again at the next hourly look.
+        ASK_LATER.store(true, Relaxed);
+        return;
+    }
     let ready = state.status == update::Status::Ready;
     let question = if ready {
         tr("Do you want to install it now? ToysRust will restart.", "¿Quieres instalarla ahora? ToysRust se reiniciará.")
@@ -320,9 +413,9 @@ fn ask(host: HWND, dir: &std::path::Path, root: &std::path::Path, state: &update
         return;
     }
     if !ready {
-        return settings_ui::open_page(root, false, host, "General");
+        return settings_ui::open_page(root, false, host, "Updates");
     }
-    // As the General page does: the new program closes this one and installs itself.
+    // As the page of updates does: the new program closes this one and installs itself.
     let started = update::unpack(dir, state).map_err(std::io::Error::other).and_then(|exe| {
         std::process::Command::new(exe).args(["--install", "--quiet", "--replace", &(host.0 as usize).to_string()]).spawn().map(drop)
     });
@@ -357,6 +450,8 @@ fn start(root: PathBuf, private: bool, open: bool) -> Result<()> {
         modules: ALL.iter().map(|_| None).collect(),
         given: vec![Value::Null; ALL.len()],
         general: Value::Null,
+        presses: presses(&Value::Null, true),
+        shown: false,
         policies: gpo::modules(),
         icon: load_icon(icon_size())?,
         click: Default::default(),
@@ -392,13 +487,15 @@ fn start(root: PathBuf, private: bool, open: bool) -> Result<()> {
         log_err("start with Windows", settings_ui::autostart::renew());
     }
     app.reload();
-    // Only the installed program looks for updates by itself.
     if !private && install::installed() {
         std::env::current_exe().ok().and_then(|e| e.parent().map(install::clean_old));
+    }
+    if !private {
         sys::set_timer(T_UPDATE, 60 * 1000);
     }
     sys::install_keyboard_hook()?;
-    app.tray(NIM_ADD);
+    // In case the settings could not be read yet.
+    app.show_icon();
     // A private instance is one under test: nothing pops up by itself.
     if !private && let Some(which) = settings_ui::first_window(&app.store.root).or(open.then_some(Window::Settings)) {
         settings_ui::open_window(which, &app.store.root, private, host);
@@ -633,5 +730,34 @@ pub fn run() {
     if let Err(e) = result {
         log_err("startup", Err::<(), _>(&e));
         message(&format!("ToysRust: {e}"));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_click_opens_the_flyout_at_once_and_two_the_settings() {
+        const TWO: [u32; 4] = [WM_LBUTTONDOWN, WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_LBUTTONUP];
+        let mut click = Click::default();
+        let mut does = |quick, up| TWO.map(|m| click.opens(m, presses(&Value::Null, quick), || up));
+        assert_eq!(does(true, false), [Opens::Nothing, Opens::Panel, Opens::Settings, Opens::Nothing]);
+        // The press that closes the flyout does not open it again.
+        assert_eq!(does(true, true), [Opens::Nothing, Opens::Nothing, Opens::Settings, Opens::Nothing]);
+        // Without the flyout, the settings are opened once.
+        assert_eq!(does(false, false), [Opens::Nothing, Opens::Settings, Opens::Nothing, Opens::Nothing]);
+    }
+
+    #[test]
+    fn each_press_does_what_was_chosen() {
+        let own = serde_json::json!({"tray_click": "menu", "tray_double_click": "nothing", "tray_middle_click": "panel"});
+        let chosen = presses(&own, true);
+        let mut click = Click::default();
+        let all = [WM_LBUTTONDOWN, WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP];
+        assert_eq!(all.map(|m| click.opens(m, chosen, || false)), [Opens::Nothing, Opens::Menu, Opens::Nothing, Opens::Nothing, Opens::Nothing, Opens::Panel]);
+        assert_eq!([WM_MBUTTONDOWN, WM_MBUTTONUP].map(|m| click.opens(m, chosen, || true)), [Opens::Nothing; 2]);
+        // Anything else in the file is the default.
+        assert_eq!(presses(&serde_json::json!({"tray_click": 2, "tray_middle_click": "x"}), true), [Opens::Panel, Opens::Settings, Opens::Nothing]);
     }
 }

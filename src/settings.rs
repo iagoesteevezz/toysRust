@@ -34,6 +34,24 @@ pub fn parse_color(s: &str) -> Option<Argb> {
     Some(Argb { a, r: (v >> 16) as u8, g: (v >> 8) as u8, b: v as u8 })
 }
 
+/// The key of the default shortcuts with a backtick, which is below Esc only on some keyboards.
+const BACKTICK: u8 = 0xC0;
+
+/// PowerToys' shortcuts with the backtick are for the key below Esc, but on many keyboards that code is another key (Ñ on the
+/// Spanish one). One that is as PowerToys leaves it goes to the key below Esc of this keyboard.
+// shortcut: that same combination cannot be chosen for the other key; saving a mark with the ones that are chosen would allow it.
+pub fn below_esc(h: Hotkey, default: Hotkey) -> Hotkey {
+    if h != default || h.key != BACKTICK {
+        return h;
+    }
+    // 0x29: where it is, whatever it writes.
+    #[cfg(windows)]
+    let key = unsafe { windows::Win32::UI::Input::KeyboardAndMouse::MapVirtualKeyW(0x29, windows::Win32::UI::Input::KeyboardAndMouse::MAPVK_VSC_TO_VK) } as u8;
+    #[cfg(not(windows))]
+    let key = 0;
+    Hotkey { key: if key == 0 { BACKTICK } else { key }, ..h }
+}
+
 /// Accessors over a module's `properties` object; values may be bare or wrapped in `{"value": x}`.
 pub struct Props<'a>(pub &'a Value);
 
@@ -63,10 +81,10 @@ impl Props<'_> {
     pub fn hotkey(&self, key: &str, default: Hotkey) -> Hotkey {
         let v = self.get(key);
         if !v.is_object() {
-            return default;
+            return below_esc(default, default);
         }
         let flag = |k: &str| v[k].as_bool().unwrap_or(false);
-        Hotkey { win: flag("win"), ctrl: flag("ctrl"), shift: flag("shift"), alt: flag("alt"), key: v["code"].as_u64().unwrap_or(0) as u8 }
+        below_esc(Hotkey { win: flag("win"), ctrl: flag("ctrl"), shift: flag("shift"), alt: flag("alt"), key: v["code"].as_u64().unwrap_or(0) as u8 }, default)
     }
     /// One application per line, upper-cased as the matcher expects.
     pub fn excluded_apps(&self) -> Vec<String> {
@@ -151,6 +169,21 @@ mod tests {
         assert_eq!(p.hotkey("hk", Hotkey::default()), Hotkey { win: true, ctrl: true, key: 84, ..Default::default() });
         assert_eq!(p.hotkey("bare", Hotkey::default()), Hotkey { alt: true, shift: true, key: 67, ..Default::default() });
         assert_eq!(p.excluded_apps(), ["NOTEPAD.EXE", "FOO"]);
+    }
+
+    #[test]
+    fn the_backtick_of_the_defaults_is_the_key_below_esc() {
+        let default = Hotkey { win: true, shift: true, key: BACKTICK, ..Default::default() };
+        let v = json!({"properties": {
+            "same": {"win": true, "ctrl": false, "alt": false, "shift": true, "code": 192},
+            "other": {"win": true, "ctrl": true, "alt": false, "shift": false, "code": 192},
+        }});
+        let p = Props(&v);
+        let here = p.hotkey("missing", default);
+        assert!(here.key != 0 && (here.win, here.shift) == (true, true));
+        assert_eq!(p.hotkey("same", default), here, "as PowerToys saves it");
+        // What the user chose is what it is.
+        assert_eq!(p.hotkey("other", default), Hotkey { win: true, ctrl: true, key: BACKTICK, ..Default::default() });
     }
 
     #[test]

@@ -76,7 +76,7 @@ pub fn used_path(root: &Path) -> PathBuf {
     root.join(KEY).join("Settings").join("UserSelectedRecord.json")
 }
 
-fn shell_path(root: &Path) -> PathBuf {
+pub fn shell_path(root: &Path) -> PathBuf {
     root.join(KEY).join(r"Settings\Plugins\Microsoft.Plugin.Shell\ShellPluginSettings.json")
 }
 

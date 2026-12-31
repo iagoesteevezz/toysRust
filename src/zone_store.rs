@@ -58,6 +58,12 @@ const TEMPLATES: &str = "layout-templates.json";
 /// The templates, in the order of layout-templates.json.
 pub const TEMPLATE_KINDS: [Kind; 6] = [Kind::Blank, Kind::Focus, Kind::Columns, Kind::Rows, Kind::Grid, Kind::PriorityGrid];
 
+/// The entry of a place: that of its port, before one that only shares its number. Two equal monitors can swap numbers.
+fn position<T>(list: &[T], id: &AreaId, area: impl Fn(&T) -> Option<&AreaId>) -> Option<usize> {
+    let find = |port: bool| list.iter().position(|e| area(e).is_some_and(|a| a.same(id) && (!port || a.instance == id.instance)));
+    find(true).or_else(|| find(false))
+}
+
 pub struct ZoneStore {
     dir: PathBuf,
     pub applied: Vec<(AreaId, LayoutData)>,
@@ -98,6 +104,10 @@ impl ZoneStore {
     /// Reads again the files that others edit. Returns whether any layout may have changed.
     pub fn refresh(&mut self) -> bool {
         let mut changed = false;
+        // Cleared from the settings: what is remembered must not write it back.
+        if Store::read(&self.dir.join(HISTORY)).is_ok_and(|v| v["app-zone-history"].as_array().is_some_and(Vec::is_empty)) {
+            self.history.clear();
+        }
         for (i, file) in [APPLIED, CUSTOM, HOTKEYS, DEFAULTS].iter().enumerate() {
             // Unreadable means it is being written: keep what we have, another notification follows.
             let Ok(v) = Store::read(&self.dir.join(file)) else { continue };
@@ -147,11 +157,11 @@ impl ZoneStore {
     }
 
     pub fn layout(&self, id: &AreaId) -> Option<LayoutData> {
-        self.applied.iter().find(|(i, _)| i.same(id)).map(|(_, l)| *l)
+        position(&self.applied, id, |e| Some(&e.0)).map(|i| self.applied[i].1)
     }
     pub fn set_layout(&mut self, id: &AreaId, l: LayoutData) {
-        match self.applied.iter_mut().find(|(i, _)| i.same(id)) {
-            Some(e) => e.1 = l,
+        match position(&self.applied, id, |e| Some(&e.0)) {
+            Some(i) => self.applied[i].1 = l,
             None => self.applied.push((id.clone(), l)),
         }
     }
@@ -310,11 +320,11 @@ impl ZoneStore {
 
     /// Zones where the program was last snapped in this place with this layout.
     pub fn last_zones(&self, app: &str, area: &AreaId, layout: Guid) -> ZoneSet {
-        self.history.get(app).and_then(|h| h.iter().find(|l| l.layout == layout && l.area.same(area))).map_or(vec![], |l| l.zones.clone())
+        self.history.get(app).and_then(|h| Some(&h[position(h, area, |l| (l.layout == layout).then_some(&l.area))?])).map_or(vec![], |l| l.zones.clone())
     }
     /// Another live window of the same process already speaks for the program.
     fn other_window(&self, app: &str, area: &AreaId, (pid, hwnd): (u32, isize), alive: &dyn Fn(isize) -> bool) -> bool {
-        let entry = self.history.get(app).and_then(|h| h.iter().find(|l| l.area.same(area)));
+        let entry = self.history.get(app).and_then(|h| Some(&h[position(h, area, |l| Some(&l.area))?]));
         entry.is_some_and(|l| l.windows.iter().any(|w| w.0 == pid && w.1 != hwnd && alive(w.1)))
     }
     pub fn remember(&mut self, app: &str, area: &AreaId, layout: Guid, zones: &[usize], who: (u32, isize), alive: &dyn Fn(isize) -> bool) -> io::Result<()> {
@@ -322,7 +332,7 @@ impl ZoneStore {
             return Ok(());
         }
         let h = self.history.entry(app.into()).or_default();
-        let i = h.iter().position(|l| l.area.same(area)).unwrap_or_else(|| {
+        let i = position(h, area, |l| Some(&l.area)).unwrap_or_else(|| {
             h.push(Last { area: area.clone(), layout, zones: vec![], windows: vec![] });
             h.len() - 1
         });
@@ -339,7 +349,7 @@ impl ZoneStore {
     pub fn forget(&mut self, app: &str, area: &AreaId, layout: Guid, who: (u32, isize), alive: &dyn Fn(isize) -> bool, same_zones: &dyn Fn(isize) -> bool) -> io::Result<()> {
         let other = self.other_window(app, area, who, alive);
         let Some(h) = self.history.get_mut(app) else { return Ok(()) };
-        let Some(i) = h.iter().position(|l| l.layout == layout && l.area.same(area)) else { return Ok(()) };
+        let Some(i) = position(h, area, |l| (l.layout == layout).then_some(&l.area)) else { return Ok(()) };
         if !other {
             h[i].windows.retain(|w| w.0 != who.0);
         }
@@ -400,6 +410,18 @@ mod tests {
     }
 
     #[test]
+    fn equal_monitors_that_swap_numbers_keep_their_layouts() {
+        let mut s = store("swap", &[]);
+        let (one, two) = (LayoutData { zone_count: 1, ..Default::default() }, LayoutData { zone_count: 2, ..Default::default() });
+        s.set_layout(&id("p1", 1, D1), one);
+        s.applied.push((id("p2", 2, D1), two));
+        assert_eq!((s.layout(&id("p1", 2, D1)), s.layout(&id("p2", 1, D1))), (Some(one), Some(two)));
+        // On another port, its number still finds it.
+        assert_eq!(s.layout(&id("p3", 2, D1)), Some(two));
+        done(s);
+    }
+
+    #[test]
     fn new_places_inherit_or_use_the_default() {
         let mut s = store("new", &[(DEFAULTS, json!({"default-layouts": [{"monitor-configuration": "horizontal", "layout": {"type": "columns", "zone-count": 5}}]}))]);
         assert_eq!(s.layout_or_default(&id("p1", 1, D1), false).unwrap(), LayoutData { kind: Kind::Columns, zone_count: 5, ..Default::default() });
@@ -453,5 +475,23 @@ mod tests {
         s.set_layout(&id("p1", 1, D1), LayoutData { uuid: Guid(1), kind: Kind::Custom, ..Default::default() });
         assert_eq!(s.layout_or_default(&id("p1", 1, D1), false).unwrap(), LayoutData { uuid: Guid(1), kind: Kind::Custom, show_spacing: false, spacing: 3, zone_count: 2, radius: 5 });
         done(s);
+    }
+}
+
+#[cfg(test)]
+mod cleared_tests {
+    use super::*;
+
+    #[test]
+    fn a_history_emptied_from_the_settings_is_forgotten() {
+        let dir = std::env::temp_dir().join(format!("toysrust-zones-cleared-{}", std::process::id()));
+        let mut store = ZoneStore::new(dir.clone());
+        store.history.insert("a.exe".into(), vec![]);
+        store.refresh();
+        assert_eq!(store.history.len(), 1, "without the file nothing is forgotten");
+        Store::write(&dir.join(HISTORY), &json!({"app-zone-history": []})).unwrap();
+        store.refresh();
+        assert!(store.history.is_empty());
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }
