@@ -23,6 +23,8 @@ const Y: u16 = 0x31;
 #[derive(Default)]
 struct Caught {
     down: Vec<(u32, At)>,
+    /// `down` after each message not read yet: Windows may give the touch and its first movement at once.
+    moments: Vec<Vec<(u32, At)>>,
     /// Something that is not a finger, such as a pen.
     other: bool,
     /// The timer event that says that something changed.
@@ -77,9 +79,9 @@ impl Catcher {
     pub fn come_back(&self) {
         self.aside.set(false);
     }
-    /// The fingers down now, and whether something else touched.
-    pub fn read() -> (Vec<(u32, At)>, bool) {
-        CAUGHT.with_borrow_mut(|c| (c.down.clone(), std::mem::take(&mut c.other)))
+    /// The fingers that were down after each change, and whether something else touched.
+    pub fn read() -> (Vec<Vec<(u32, At)>>, bool) {
+        CAUGHT.with_borrow_mut(|c| (std::mem::take(&mut c.moments), std::mem::take(&mut c.other)))
     }
     /// Looks for windows as if it were not there.
     pub fn below<T>(&self, f: impl FnOnce() -> T) -> T {
@@ -159,6 +161,7 @@ unsafe extern "system" fn touch_proc(w: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
             }
             _ => c.down.retain(|d| d.0 != id),
         }
+        c.moments.push(c.down.clone());
         sys::push(Event::Timer(c.tell));
     });
     // Not for DefWindowProc, which would make mouse clicks of it.
