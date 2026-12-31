@@ -6,10 +6,10 @@ use std::{collections::HashMap, path::Path, sync::{OnceLock, atomic::{AtomicU8, 
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u8)]
-pub enum Lang { En, Es, Fr, De, It, Pt, Ja, Zh, Ru }
+pub enum Lang { En, Es, Fr, De, It, Pt, Ja, Zh, Ru, Pl, Tr, Ko, Uk, Nl, Tw }
 
 /// PowerToys' tag, the name in its own language, and the table.
-pub const LANGS: [(Lang, &str, &str); 9] = [
+pub const LANGS: [(Lang, &str, &str); 15] = [
     (Lang::En, "en-US", "English"),
     (Lang::Es, "es-ES", "Español"),
     (Lang::Fr, "fr-FR", "Français"),
@@ -19,9 +19,15 @@ pub const LANGS: [(Lang, &str, &str); 9] = [
     (Lang::Ja, "ja-JP", "日本語"),
     (Lang::Zh, "zh-CN", "简体中文"),
     (Lang::Ru, "ru-RU", "Русский"),
+    (Lang::Pl, "pl-PL", "Polski"),
+    (Lang::Tr, "tr-TR", "Türkçe"),
+    (Lang::Ko, "ko-KR", "한국어"),
+    (Lang::Uk, "uk-UA", "Українська"),
+    (Lang::Nl, "nl-NL", "Nederlands"),
+    (Lang::Tw, "zh-TW", "繁體中文"),
 ];
 
-const PACKED: [&[u8]; 7] = [
+const PACKED: [&[u8]; 13] = [
     include_bytes!(concat!(env!("OUT_DIR"), "/fr.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/de.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/it.json.z")),
@@ -29,11 +35,17 @@ const PACKED: [&[u8]; 7] = [
     include_bytes!(concat!(env!("OUT_DIR"), "/ja.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/zh.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/ru.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/pl.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/tr.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/ko.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/uk.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/nl.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/tw.json.z")),
 ];
 
 /// PowerToys' texts (`assets/strings`, taken from its resources), in the order of `LANGS`; only the
 /// keys the code uses.
-const RES_PACKED: [&[u8]; 9] = [
+const RES_PACKED: [&[u8]; 15] = [
     include_bytes!(concat!(env!("OUT_DIR"), "/res-en.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/res-es.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/res-fr.json.z")),
@@ -43,8 +55,14 @@ const RES_PACKED: [&[u8]; 9] = [
     include_bytes!(concat!(env!("OUT_DIR"), "/res-ja.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/res-zh.json.z")),
     include_bytes!(concat!(env!("OUT_DIR"), "/res-ru.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/res-pl.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/res-tr.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/res-ko.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/res-uk.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/res-nl.json.z")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/res-tw.json.z")),
 ];
-static RES_TABLES: [OnceLock<HashMap<String, &'static str>>; 9] = [const { OnceLock::new() }; 9];
+static RES_TABLES: [OnceLock<HashMap<String, &'static str>>; LANGS.len()] = [const { OnceLock::new() }; LANGS.len()];
 
 fn res_table(lang: Lang) -> &'static HashMap<String, &'static str> {
     RES_TABLES[lang as usize].get_or_init(|| {
@@ -62,7 +80,7 @@ pub fn res(key: &str) -> &'static str {
 }
 
 static CURRENT: AtomicU8 = AtomicU8::new(Lang::En as u8);
-static TABLES: [OnceLock<HashMap<&'static str, &'static str>>; 7] = [const { OnceLock::new() }; 7];
+static TABLES: [OnceLock<HashMap<&'static str, &'static str>>; PACKED.len()] = [const { OnceLock::new() }; PACKED.len()];
 
 pub fn current() -> Lang {
     LANGS[CURRENT.load(Ordering::Relaxed) as usize].0
@@ -84,8 +102,13 @@ pub fn of_tag(tag: &str) -> Lang {
         "pt" => Lang::Pt,
         "ja" => Lang::Ja,
         "ru" => Lang::Ru,
-        // Traditional Chinese is not here: better English than the wrong script.
-        "zh" if !tag.to_ascii_lowercase().contains("tw") && !tag.to_ascii_lowercase().contains("hant") => Lang::Zh,
+        "pl" => Lang::Pl,
+        "tr" => Lang::Tr,
+        "ko" => Lang::Ko,
+        "uk" => Lang::Uk,
+        "nl" => Lang::Nl,
+        "zh" if ["tw", "hant", "hk", "mo"].iter().any(|t| tag.to_ascii_lowercase().contains(t)) => Lang::Tw,
+        "zh" => Lang::Zh,
         _ => Lang::En,
     }
 }
@@ -358,7 +381,7 @@ mod tests {
 
     #[test]
     fn tags() {
-        assert_eq!((of_tag("es-MX"), of_tag("pt-PT"), of_tag("zh-TW"), of_tag("zh-CN"), of_tag("ar-SA"), of_tag("ru-RU")), (Lang::Es, Lang::Pt, Lang::En, Lang::Zh, Lang::En, Lang::Ru));
+        assert_eq!((of_tag("es-MX"), of_tag("pt-PT"), of_tag("zh-Hant-TW"), of_tag("zh-CN"), of_tag("ar-SA"), of_tag("ru-RU")), (Lang::Es, Lang::Pt, Lang::Tw, Lang::Zh, Lang::En, Lang::Ru));
     }
 
     /// Writes `target/lang/<code>.missing.json` with the texts each table lacks, for translating.
@@ -369,7 +392,7 @@ mod tests {
         let dir = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/target/lang"));
         std::fs::create_dir_all(dir).unwrap();
         let mut problems = vec![];
-        for (i, code) in ["fr", "de", "it", "pt", "ja", "zh", "ru"].iter().enumerate() {
+        for (i, code) in ["fr", "de", "it", "pt", "ja", "zh", "ru", "pl", "tr", "ko", "uk", "nl", "tw"].iter().enumerate() {
             let path = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/lang")).join(format!("{code}.json"));
             let table: BTreeMap<String, String> = std::fs::read_to_string(&path).ok().map(|t| serde_json::from_str(&t).unwrap()).unwrap_or_default();
             let missing: BTreeMap<&String, &String> = pairs.iter().filter(|(en, _)| !table.contains_key(*en)).collect();

@@ -193,13 +193,14 @@ impl Settings {
         ui.label = Default::default();
         let news = res("LearnWhatsNew.Text");
         let id = id_of(5, "news");
-        let r = rect(x, y, 230., 48.);
+        let text = (ui.measure(news, HEADING) + 1.).clamp(176., (w - 54.).max(176.));
+        let r = rect(x, y, text + 54., 48.);
         let st = ui.node(id, r, Role::Link, news, true, 0);
         if st.hover {
             ui.fill(r, 4., ui.th.hover);
         }
         super::logo(ui, 36., x + 24., y + 24.);
-        ui.say(news, HEADING, x + 50., y + 15., 176., ui.th.ink);
+        ui.say(news, HEADING, x + 50., y + 15., text, ui.th.ink);
         ui.say(&format!("ToysRust v{}", env!("CARGO_PKG_VERSION")), CAPTION, x + 50., y + 34., 176., ui.th.ink2);
         ui.ring(st, r, 4.);
         if ui.clicked(id) {
@@ -217,7 +218,7 @@ impl Settings {
         let widths = [ui.button_width(&count, Some(glyph)), ui.button_width(admin, Some('\u{E7EF}'))];
         let both = widths[0] + widths[1] + 8.;
         let (mut bx, mut by) = (x + w - both, y + 8.);
-        if both + 240. > w {
+        if both + r.w + 10. > w {
             (bx, by) = (x, y + 56.);
         }
         let owner = id_of(5, "conflicts");

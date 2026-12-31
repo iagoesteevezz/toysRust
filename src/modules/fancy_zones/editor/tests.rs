@@ -84,7 +84,7 @@ fn looking_writes_nothing_and_cuts_no_text() {
 #[ignore = "changes the language of the other tests: run it alone"]
 fn no_text_is_cut_in_every_language() {
     let root = temp("languages");
-    for tag in ["en", "es", "fr", "de", "it", "pt", "ja", "zh", "ru"] {
+    for tag in crate::lang::LANGS.map(|l| l.1) {
         crate::lang::set(crate::lang::of_tag(tag));
         let mut view = editor(&root);
         for size in [SIZE, MIN_SIZE] {
