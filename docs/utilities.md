@@ -202,6 +202,7 @@ Shows a cropped part of a window in a small window of its own.
 Pastes the clipboard as plain text, Markdown, JSON or a file.
 
 - Shortcuts: `Win+Shift+V` opens the window, `Win+Ctrl+Alt+V` pastes as plain text.
+- The window does not take the focus: menus and dialogs of your program stay open while you choose with the arrows and `Enter`, or `Ctrl+1` to `Ctrl+9`. Any other key goes to your program.
 - Options: shortcuts for each format, closing on losing focus.
 
 ## Keyboard Manager
