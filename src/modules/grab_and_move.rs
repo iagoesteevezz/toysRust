@@ -738,6 +738,8 @@ mod tests {
     #[test]
     #[ignore = "started by another test"]
     fn a_window_to_touch() {
+        // Or it would be larger than asked on a scaled screen.
+        unsafe { windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) }.unwrap();
         let style = WS_OVERLAPPEDWINDOW | WS_VISIBLE;
         unsafe { CreateWindowExW(WS_EX_TOPMOST | WS_EX_NOACTIVATE, w!("STATIC"), TITLE, style, 200, 200, 600, 400, None, None, None, None) }.unwrap();
         pump(8000, |_| {});
@@ -808,11 +810,11 @@ mod tests {
             (r.left - start.left, r.top - start.top, r.width() - start.width(), r.height() - start.height())
         };
         let moved = gone(false, &[(&[(500, 400)], &[down]), (&[(520, 410)], &[on]), (&[(540, 430)], &[on]), (&[(540, 430)], &[up])]);
-        // Near the right edge, both fingers together.
-        let resized = gone(false, &[(&[(800, 380)], &[down]), (&[(800, 380), (800, 460)], &[on, down]), (&[(800, 380), (800, 460)], &[on, on]), (&[(830, 380), (830, 460)], &[on, on]), (&[(860, 380), (860, 460)], &[on, on]), (&[(860, 380), (860, 460)], &[up, up])]);
-        let pinched = gone(true, &[(&[(500, 400)], &[down]), (&[(500, 400), (600, 400)], &[on, down]), (&[(500, 400), (600, 400)], &[on, on]), (&[(480, 400), (620, 400)], &[on, on]), (&[(460, 380), (640, 420)], &[on, on]), (&[(460, 380), (640, 420)], &[up, up])]);
+        // Near the right edge, both fingers together. Two fingers count from their first movement.
+        let resized = gone(false, &[(&[(800, 380)], &[down]), (&[(800, 380), (800, 460)], &[on, down]), (&[(830, 380), (830, 460)], &[on, on]), (&[(860, 380), (860, 460)], &[on, on]), (&[(860, 380), (860, 460)], &[up, up])]);
+        let pinched = gone(true, &[(&[(500, 400)], &[down]), (&[(500, 400), (600, 400)], &[on, down]), (&[(480, 400), (620, 400)], &[on, on]), (&[(460, 380), (640, 420)], &[on, on]), (&[(460, 380), (640, 420)], &[up, up])]);
         let _ = child.kill().and_then(|()| child.wait());
-        assert_eq!((moved, resized), ((40, 30, 0, 0), (0, 0, 60, 0)));
-        assert_eq!((pinched.2, pinched.3), (80, 40));
+        assert_eq!((moved, resized), ((40, 30, 0, 0), (0, 0, 30, 0)));
+        assert_eq!((pinched.2, pinched.3), (40, 40));
     }
 }
