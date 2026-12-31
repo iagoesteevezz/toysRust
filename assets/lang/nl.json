@@ -1568,5 +1568,7 @@
   "Table": "Tabel",
   "Skip confirmation for processes you own": "Bevestiging overslaan voor eigen processen",
   "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process.": "File Locksmith vraagt nog steeds als niet kan worden geverifieerd dat het proces van u is. Als dit uit staat, vraagt het voordat elk proces wordt beëindigd.",
-  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Blauw zolang de computer actief wordt gehouden, anders grijs. Klik erop om dit te wijzigen"
+  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Blauw zolang de computer actief wordt gehouden, anders grijs. Klik erop om dit te wijzigen",
+  "Disconnect" : "Verbinding verbreken",
+  "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows kan deze monitor niet wijzigen. Controleer of deze aan staat en of de kabel is aangesloten."
 }

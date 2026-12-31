@@ -786,7 +786,7 @@
   "Delete bookmark" : "Supprimer le favori",
   "characters" : "caractères",
   "Connect with Remote Desktop" : "Se connecter avec le Bureau à distance",
-  "Connect" : "Se connecter",
+  "Connect" : "Connecter",
   "Open Remote Desktop" : "Ouvrir le Bureau à distance",
   "Open the FancyZones editor" : "Ouvrir l'éditeur FancyZones",
   "Measure the screen" : "Mesurer l'écran",
@@ -1568,5 +1568,7 @@
   "Table" : "Tableau",
   "Skip confirmation for processes you own" : "Ne pas demander confirmation pour vos processus",
   "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "File Locksmith demande quand même s'il ne peut pas vérifier que le processus est à vous. Si l'option est désactivée, il demande avant de terminer chaque processus.",
-  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Bleue tant que l’ordinateur est maintenu éveillé, grise sinon. Cliquez dessus pour changer"
+  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Bleue tant que l’ordinateur est maintenu éveillé, grise sinon. Cliquez dessus pour changer",
+  "Disconnect" : "Déconnecter",
+  "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows n’a pas pu modifier cet écran. Vérifiez qu’il est allumé et que son câble est branché."
 }

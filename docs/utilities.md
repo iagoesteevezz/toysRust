@@ -314,6 +314,7 @@ Controls brightness, contrast, volume and more of your monitors.
 - Shortcut: `Win+Ctrl+Shift+P`.
 - Each monitor can be hidden from its own card, and the eye at the bottom brings it back.
 - Undo and redo every change (`Ctrl+Z`, `Ctrl+Y`).
+- With more than one monitor on, "More options" on a card disconnects that monitor from Windows without touching its cable, and "Connect" brings it back. The last one always stays on. If you ever end up without a picture, press `Win+P` and choose "Extend".
 - Rest the pointer on an icon to read what it changes.
 - Options: which controls each monitor shows, profiles, tray icon, shortcuts for more and less brightness (not set at first).
 

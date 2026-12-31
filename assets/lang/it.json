@@ -1568,5 +1568,7 @@
   "Table" : "Tabella",
   "Skip confirmation for processes you own" : "Non chiedere conferma per i tuoi processi",
   "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "File Locksmith chiede comunque se non può verificare che il processo sia tuo. Se è disattivato, chiede prima di terminare ogni processo.",
-  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Blu quando il computer viene tenuto attivo, grigia quando non lo è. Fai clic per cambiare"
+  "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Blu quando il computer viene tenuto attivo, grigia quando non lo è. Fai clic per cambiare",
+  "Disconnect" : "Disconnetti",
+  "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows non è riuscito a modificare questo monitor. Verifica che sia acceso e che il cavo sia collegato."
 }
