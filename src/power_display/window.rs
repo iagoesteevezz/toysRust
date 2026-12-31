@@ -3,7 +3,7 @@
 use super::{
     caps,
     data::{self, Profile, Settings, WheelMode},
-    engine::{self, Feature, Monitor},
+    engine::{self, Feature, Monitor, Screen},
 };
 use crate::{
     app::{log_err, tr},
@@ -30,12 +30,16 @@ pub enum Cmd {
     /// Looks for monitors again, after `delay` seconds. `restore` sets back what was saved.
     Discover { max_compat: bool, restore: bool, delay: u32 },
     Set(String, Feature, u32),
+    /// Adds a monitor to the desktop, or takes it out.
+    Connect(String, bool),
 }
 
 /// What the worker found, or what the monitors are really at after a change failed.
 pub enum Reply {
-    /// With how many were left out for not saying what they can do.
-    Monitors(Vec<Monitor>, usize),
+    /// With how many were left out for not saying what they can do, and every display plugged in.
+    Monitors(Vec<Monitor>, usize, Vec<Screen>),
+    /// Windows did not connect or disconnect the monitor.
+    Refused,
 }
 
 /// What can be undone: every level, and which monitors are linked and hidden.
@@ -68,6 +72,8 @@ pub struct Flyout {
     pub settings: Settings,
     pub monitors: Vec<Monitor>,
     pub silent: usize,
+    pub screens: Vec<Screen>,
+    refused: bool,
     profiles: Vec<Profile>,
     pub scanning: bool,
     /// Where the "All displays" slider is.
@@ -94,7 +100,7 @@ pub struct Flyout {
 
 impl Flyout {
     pub fn new(root: PathBuf, private: bool, send: Box<dyn Fn(Cmd)>, receive: Option<mpsc::Receiver<Reply>>) -> Self {
-        let mut me = Self { root, private, settings: Settings::read(&Value::Null), monitors: vec![], silent: 0, profiles: vec![], scanning: true, linked_at: 50, individual: false, send, receive, theme: None, max_height: MAX_HEIGHT, wanted: 0., list_height: 0., turned: 0., last: Shape::default(), undo: vec![], redo: vec![], real: false };
+        let mut me = Self { root, private, settings: Settings::read(&Value::Null), monitors: vec![], silent: 0, screens: vec![], refused: false, profiles: vec![], scanning: true, linked_at: 50, individual: false, send, receive, theme: None, max_height: MAX_HEIGHT, wanted: 0., list_height: 0., turned: 0., last: Shape::default(), undo: vec![], redo: vec![], real: false };
         me.read();
         me
     }
@@ -196,16 +202,31 @@ impl Flyout {
     }
 
     pub fn discover(&mut self, restore: bool, delay: u32) {
-        self.scanning = true;
+        (self.scanning, self.refused) = (true, false);
         (self.send)(Cmd::Discover { max_compat: self.settings.max_compat, restore, delay });
     }
 
     /// Takes what the worker sent.
     pub fn take(&mut self) {
-        while let Some(Reply::Monitors(found, silent)) = self.receive.as_ref().and_then(|r| r.try_recv().ok()) {
-            self.silent = silent;
-            self.found(found);
+        while let Some(reply) = self.receive.as_ref().and_then(|r| r.try_recv().ok()) {
+            match reply {
+                Reply::Monitors(found, silent, screens) => {
+                    (self.silent, self.screens) = (silent, screens);
+                    self.found(found);
+                }
+                Reply::Refused => (self.scanning, self.refused) = (false, true),
+            }
         }
+    }
+
+    fn connect(&mut self, id: &str, on: bool) {
+        (self.scanning, self.refused) = (true, false);
+        (self.send)(Cmd::Connect(id.into(), on));
+    }
+
+    /// Whether a monitor can leave: never the last one.
+    fn can_leave(&self) -> bool {
+        self.screens.iter().filter(|s| s.on).count() > 1
     }
 
     pub fn found(&mut self, found: Vec<Monitor>) {
@@ -453,7 +474,8 @@ impl Flyout {
         ui.icon(if m.internal { '\u{E7F8}' } else { '\u{E7F4}' }, 20., inner_x + 10., top + 16., ui.th.ink);
         ui.centered(&m.number.to_string(), CAPTION, rect(inner_x, top + 8., 20., 14.), ui.th.ink);
         let mut right = inner_x + inner_w;
-        if has_input || has_power {
+        let leaves = self.can_leave();
+        if has_input || has_power || leaves {
             right -= 32.;
             let id = key("more");
             let at = rect(right, top, 32., 32.);
@@ -472,8 +494,14 @@ impl Flyout {
                     choices.push((f, v));
                 }
             }
-            if let Some(i) = self.list(ui, id, at, &list) {
-                self.set(&m.id, choices[i].0, choices[i].1);
+            if leaves {
+                list.push((tr("Monitor", "Monitor").to_string(), None, false));
+                list.push((tr("Disconnect", "Desconectar").to_string(), Some(choices.len()), false));
+            }
+            match self.list(ui, id, at, &list) {
+                Some(i) if i == choices.len() => self.connect(&m.id, false),
+                Some(i) => self.set(&m.id, choices[i].0, choices[i].1),
+                None => {}
             }
         }
         if has_color {
@@ -559,6 +587,27 @@ impl Flyout {
         y + height + 16.
     }
 
+    /// A display with nothing to adjust here: one that is disconnected, or that only shows a picture.
+    fn screen(&mut self, ui: &mut Ui, s: &Screen, y: f32) -> f32 {
+        let r = rect(EDGE, y, WIDTH - 2. * EDGE, 52.);
+        ui.fill(r, 8., ui.th.card);
+        ui.stroke(r, 8., ui.th.card_line, 1.);
+        let ink = if s.on { ui.th.ink } else { ui.th.ink2 };
+        ui.icon(if s.internal { '\u{E7F8}' } else { '\u{E7F4}' }, 20., r.x + 18., r.cy(), ink);
+        let label = if s.on { tr("Disconnect", "Desconectar") } else { tr("Connect", "Conectar") };
+        let width = ui.button_width(label, None);
+        let at = rect(r.right() - 8. - width, r.cy() - 16., width, 32.);
+        let room = at.x - r.x - 44.;
+        ui.say(&s.name, BODY, r.x + 36., y + 17., room, ink);
+        ui.say(if s.on { tr("Connected", "Conectado") } else { tr("Disconnected", "Desconectado") }, CAPTION, r.x + 36., y + 36., room, ui.th.ink2);
+        ui.label = (s.name.clone(), String::new());
+        if ui.button(id_of(3, &s.id), at, label, None, Kind::Standard, true) {
+            self.connect(&s.id, !s.on);
+        }
+        ui.label = Default::default();
+        r.bottom() + 16.
+    }
+
     fn all_displays(&mut self, ui: &mut Ui, y: f32) -> f32 {
         let (x, w) = (EDGE, WIDTH - 2. * EDGE);
         let r = rect(x, y, w, 8. + 36. + 8. + SLIDER + 8.);
@@ -619,10 +668,16 @@ impl Flyout {
             return y + 56. + EDGE;
         }
         let monitors: Vec<Monitor> = self.monitors.iter().filter(|m| !m.hidden(&self.settings)).cloned().collect();
+        let leaves = self.can_leave();
+        let others: Vec<Screen> = self.screens.iter().filter(|s| (!s.on || leaves) && !self.monitors.iter().any(|m| data::same_id(&m.id, &s.id))).cloned().collect();
         let mut y = y;
+        if self.refused {
+            let text = tr("Windows could not change that monitor. Check that it is turned on and that its cable is plugged in.", "Windows no ha podido cambiar ese monitor. Comprueba que está encendido y con el cable conectado.");
+            y += ui.info(EDGE, y, WIDTH - 2. * EDGE, Tone::Warn, text) + EDGE;
+        }
         if self.silent > 0 {
             y = self.silent_card(ui, y);
-        } else if monitors.is_empty() {
+        } else if monitors.is_empty() && others.is_empty() {
             let text = if self.monitors.is_empty() { tr("No monitors detected", "No se detectó ningún monitor") } else { tr("All the monitors are hidden. The eye below brings them back.", "Todos los monitores están ocultos. El ojo de abajo los devuelve.") };
             let h = ui.info(EDGE, y, WIDTH - 2. * EDGE, Tone::Info, text);
             return y + h + EDGE;
@@ -642,12 +697,16 @@ impl Flyout {
                 self.individual = !self.individual;
             }
             y = r.bottom() + 8.;
-            if !self.individual {
-                return y + 8.;
-            }
         }
-        for m in &monitors {
-            y = self.card(ui, m, y);
+        if !self.settings.linked || self.individual {
+            for m in &monitors {
+                y = self.card(ui, m, y);
+            }
+        } else {
+            y += 8.;
+        }
+        for s in &others {
+            y = self.screen(ui, s, y);
         }
         y
     }
@@ -972,6 +1031,40 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
+    #[test]
+    fn monitors_leave_and_come_back() {
+        let root = temp("connect");
+        let (mut view, sent) = all_on(&root, false);
+        let mut ui = start(&mut view);
+        let (off, on, more) = (tr("Disconnect", "Desconectar"), tr("Connect", "Conectar"), tr("More options", "Más opciones"));
+        // Not known yet, or the only one: it cannot leave.
+        click(&mut ui, &mut view, more);
+        assert!(!ui.nodes.iter().any(|n| n.name == off));
+        ui.close_popup();
+        let mut desk = Fake::desk();
+        desk.targets.push(engine::Target { id: "tv".into(), name: "TV".into(), ..Default::default() });
+        view.screens = engine::Hardware::screens(&mut desk);
+        ui.pass(&mut view);
+        click(&mut ui, &mut view, more);
+        click(&mut ui, &mut view, off);
+        let gone = view.monitors[0].id.clone();
+        assert_eq!(sent.borrow().last(), Some(&Cmd::Connect(gone.clone(), false)));
+        assert!(view.scanning);
+        // The answer: it is below, to connect it again, and so is the TV, which has no controls.
+        assert!(engine::Hardware::connect(&mut desk, &gone, false));
+        view.screens = engine::Hardware::screens(&mut desk);
+        view.found(engine::discover(&mut desk, false).0);
+        ui.pass(&mut view);
+        assert!(ui.nodes.iter().any(|n| n.name == format!("TV: {off}")));
+        click(&mut ui, &mut view, &format!("Built-in display: {on}"));
+        assert_eq!(sent.borrow().last(), Some(&Cmd::Connect(gone, true)));
+        // Windows says no.
+        (view.scanning, view.refused) = (false, true);
+        ui.pass(&mut view);
+        assert!(ui.cut.is_empty(), "{:?}", ui.cut);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
     /// `cargo test capture_flyout -- --ignored`
     #[test]
     #[ignore = "needs a desktop: opens windows off screen"]
@@ -1001,6 +1094,22 @@ mod tests {
         };
         let at = root.clone();
         crate::settings_ui::tests::capture::shot("power-display-hidden", (WIDTH, height), true, move || Box::new(make(&at)));
+        let _ = std::fs::remove_dir_all(root);
+        let root = temp("shot-off");
+        let make = |root: &std::path::Path| {
+            let mut view = all_on(root, false).0;
+            let mut desk = Fake::desk();
+            desk.off.push(engine::Target { id: "tv".into(), name: "LG TV".into(), ..Default::default() });
+            view.screens = engine::Hardware::screens(&mut desk);
+            view
+        };
+        let height = {
+            let mut view = make(&root);
+            start(&mut view);
+            view.wanted
+        };
+        let at = root.clone();
+        crate::settings_ui::tests::capture::shot("power-display-off", (WIDTH, height), true, move || Box::new(make(&at)));
         let _ = std::fs::remove_dir_all(root);
         let root = temp("shot-silent");
         let height = {

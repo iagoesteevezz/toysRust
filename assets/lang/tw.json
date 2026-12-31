@@ -1567,5 +1567,7 @@
   "Single line": "單行",
   "Table": "表格",
   "Skip confirmation for processes you own": "略過您擁有之處理序的確認",
-  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process.": "如果 File Locksmith 無法驗證您擁有該處理序，仍會詢問。關閉時，結束任何處理序前都會詢問。"
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process.": "如果 File Locksmith 無法驗證您擁有該處理序，仍會詢問。關閉時，結束任何處理序前都會詢問。",
+  "Disconnect" : "中斷連線",
+  "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows 無法變更該顯示器。請確認它已開啟，且纜線已接妥"
 }

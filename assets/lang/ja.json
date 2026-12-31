@@ -1567,5 +1567,7 @@
   "Single line" : "1 行",
   "Table" : "表",
   "Skip confirmation for processes you own" : "自分のプロセスでは確認しない",
-  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "プロセスの所有者を確認できない場合は、File Locksmith が確認を求めます。オフの場合は、すべてのプロセスで終了前に確認します。"
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "プロセスの所有者を確認できない場合は、File Locksmith が確認を求めます。オフの場合は、すべてのプロセスで終了前に確認します。",
+  "Disconnect" : "切断",
+  "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows でこのモニターを変更できませんでした。電源が入っていて、ケーブルが接続されていることを確認してください"
 }

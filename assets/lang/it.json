@@ -1567,5 +1567,7 @@
   "Single line" : "Riga singola",
   "Table" : "Tabella",
   "Skip confirmation for processes you own" : "Non chiedere conferma per i tuoi processi",
-  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "File Locksmith chiede comunque se non può verificare che il processo sia tuo. Se è disattivato, chiede prima di terminare ogni processo."
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "File Locksmith chiede comunque se non può verificare che il processo sia tuo. Se è disattivato, chiede prima di terminare ogni processo.",
+  "Disconnect" : "Disconnetti",
+  "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows non è riuscito a modificare questo monitor. Verifica che sia acceso e che il cavo sia collegato."
 }

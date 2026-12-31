@@ -786,7 +786,7 @@
   "Delete bookmark": "Видалити закладку",
   "characters": "символів",
   "Connect with Remote Desktop": "Підключитися через Віддалений робочий стіл",
-  "Connect": "Підключитися",
+  "Connect": "Під’єднати",
   "Open Remote Desktop": "Відкрити Віддалений робочий стіл",
   "Open the FancyZones editor": "Відкрити редактор FancyZones",
   "Measure the screen": "Виміряти екран",
@@ -1567,5 +1567,7 @@
   "Single line": "Один рядок",
   "Table": "Таблиця",
   "Skip confirmation for processes you own": "Не підтверджувати для власних процесів",
-  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process.": "File Locksmith усе одно запитує, якщо не може перевірити, що процес ваш. Коли вимкнено, запитує перед завершенням кожного процесу."
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process.": "File Locksmith усе одно запитує, якщо не може перевірити, що процес ваш. Коли вимкнено, запитує перед завершенням кожного процесу.",
+  "Disconnect" : "Від’єднати",
+  "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows не вдалося змінити цей монітор. Перевірте, чи він увімкнений і чи під’єднано його кабель."
 }

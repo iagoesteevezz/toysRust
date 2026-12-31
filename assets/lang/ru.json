@@ -786,7 +786,7 @@
   "Delete bookmark" : "Удалить закладку",
   "characters" : "симв.",
   "Connect with Remote Desktop" : "Подключиться через удаленный рабочий стол",
-  "Connect" : "Подключиться",
+  "Connect" : "Подключить",
   "Open Remote Desktop" : "Открыть удаленный рабочий стол",
   "Open the FancyZones editor" : "Открыть редактор FancyZones",
   "Measure the screen" : "Измерить экран",
@@ -1567,5 +1567,7 @@
   "Single line" : "Одна строка",
   "Table" : "Таблица",
   "Skip confirmation for processes you own" : "Не спрашивать подтверждение для ваших процессов",
-  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "File Locksmith все равно спросит, если не может проверить, что процесс ваш. Если выключено, спрашивает перед завершением любого процесса."
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "File Locksmith все равно спросит, если не может проверить, что процесс ваш. Если выключено, спрашивает перед завершением любого процесса.",
+  "Disconnect" : "Отключить",
+  "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows не удалось изменить этот монитор. Проверьте, что он включён и его кабель подключён."
 }
