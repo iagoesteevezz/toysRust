@@ -1551,5 +1551,21 @@
   "Wait while something is in full screen" : "Ждать, пока что-то открыто на весь экран",
   "The schedule changes the theme when the game, film or presentation is over. The shortcut always works" : "Расписание сменит тему, когда закончится игра, фильм или презентация. Сочетание клавиш работает всегда",
   "Wait while one of these apps is in front" : "Ждать, пока одно из этих приложений на переднем плане",
-  "The schedule changes the theme when you go to another window" : "Расписание сменит тему, когда вы перейдете в другое окно"
+  "The schedule changes the theme when you go to another window" : "Расписание сменит тему, когда вы перейдете в другое окно",
+  "On." : "Включено.",
+  "Off." : "Выключено.",
+  "Entries:" : "Записей:",
+  "Connecting..." : "Подключение...",
+  "Default:" : "По умолчанию:",
+  "Hidden:" : "Скрыто:",
+  "Missing:" : "Не хватает:",
+  "Now:" : "Сейчас:",
+  "Keep the editor on top" : "Держать редактор поверх других окон",
+  "The editor stays above other windows, even when you switch to another app" : "Редактор остается поверх других окон, даже когда вы переходите в другое приложение",
+  "Default capture mode" : "Режим захвата по умолчанию",
+  "Sets the default format for text from a selected region. Press S or T to temporarily toggle single line or table for the current capture." : "Формат текста из выбранной области. Нажмите S или T, чтобы только для этого захвата включить одну строку или таблицу.",
+  "Single line" : "Одна строка",
+  "Table" : "Таблица",
+  "Skip confirmation for processes you own" : "Не спрашивать подтверждение для ваших процессов",
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "File Locksmith все равно спросит, если не может проверить, что процесс ваш. Если выключено, спрашивает перед завершением любого процесса."
 }
