@@ -1551,5 +1551,21 @@
   "Wait while something is in full screen" : "有全屏内容时等待",
   "The schedule changes the theme when the game, film or presentation is over. The shortcut always works" : "游戏、影片或演示结束后，计划才会更改主题。快捷键始终有效",
   "Wait while one of these apps is in front" : "当以下应用位于前台时等待",
-  "The schedule changes the theme when you go to another window" : "切换到其他窗口后，计划才会更改主题"
+  "The schedule changes the theme when you go to another window" : "切换到其他窗口后，计划才会更改主题",
+  "On." : "开启。",
+  "Off." : "关闭。",
+  "Entries:" : "条目：",
+  "Connecting..." : "正在连接...",
+  "Default:" : "默认：",
+  "Hidden:" : "已隐藏：",
+  "Missing:" : "缺少：",
+  "Now:" : "现在：",
+  "Keep the editor on top" : "编辑器保持在最前",
+  "The editor stays above other windows, even when you switch to another app" : "即使切换到其他应用，编辑器也会保持在其他窗口之上",
+  "Default capture mode" : "默认捕获模式",
+  "Sets the default format for text from a selected region. Press S or T to temporarily toggle single line or table for the current capture." : "所选区域文本的默认格式。按 S 或 T 可仅在本次捕获中切换为单行或表格。",
+  "Single line" : "单行",
+  "Table" : "表格",
+  "Skip confirmation for processes you own" : "对自己的进程不再确认",
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "如果无法验证进程归你所有，File Locksmith 仍会询问。关闭时，结束每个进程前都会询问。"
 }

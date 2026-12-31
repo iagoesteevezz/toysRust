@@ -1551,5 +1551,21 @@
   "Wait while something is in full screen" : "Attendi mentre qualcosa è a schermo intero",
   "The schedule changes the theme when the game, film or presentation is over. The shortcut always works" : "La pianificazione cambia il tema quando il gioco, il film o la presentazione finisce. La scelta rapida funziona sempre",
   "Wait while one of these apps is in front" : "Attendi mentre una di queste app è in primo piano",
-  "The schedule changes the theme when you go to another window" : "La pianificazione cambia il tema quando passi a un'altra finestra"
+  "The schedule changes the theme when you go to another window" : "La pianificazione cambia il tema quando passi a un'altra finestra",
+  "On." : "Attivato.",
+  "Off." : "Disattivato.",
+  "Entries:" : "Voci:",
+  "Connecting..." : "Connessione...",
+  "Default:" : "Predefinito:",
+  "Hidden:" : "Nascosti:",
+  "Missing:" : "Mancanti:",
+  "Now:" : "Ora:",
+  "Keep the editor on top" : "Mantieni l'editor in primo piano",
+  "The editor stays above other windows, even when you switch to another app" : "L'editor resta sopra le altre finestre, anche quando passi a un'altra app",
+  "Default capture mode" : "Modalità di acquisizione predefinita",
+  "Sets the default format for text from a selected region. Press S or T to temporarily toggle single line or table for the current capture." : "Il formato predefinito del testo dell'area selezionata. Premi S o T per passare a riga singola o tabella solo per questa acquisizione.",
+  "Single line" : "Riga singola",
+  "Table" : "Tabella",
+  "Skip confirmation for processes you own" : "Non chiedere conferma per i tuoi processi",
+  "File Locksmith still asks if it cannot verify that you own the process. When off, it asks before ending every process." : "File Locksmith chiede comunque se non può verificare che il processo sia tuo. Se è disattivato, chiede prima di terminare ogni processo."
 }
