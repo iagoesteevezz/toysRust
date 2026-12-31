@@ -1541,5 +1541,15 @@
   "Resize gesture" : "Gesto de redimensionamento",
   "For drag, start outside the center of the window and slide both fingers together. For pinch, spread two fingers apart or bring them together." : "Para arrastar, comece fora do centro da janela e deslize os dois dedos juntos. Para pinçar, afaste ou aproxime dois dedos.",
   "Two-finger drag" : "Arrastar com dois dedos",
-  "Pinch to resize" : "Pinçar para redimensionar"
+  "Pinch to resize" : "Pinçar para redimensionar",
+  "Taskbar and Start" : "Barra de tarefas e Iniciar",
+  "Also the notification area and Quick Settings, as Windows changes them together. Clear it to leave them as they are" : "Também a área de notificação e as configurações rápidas, pois o Windows as altera juntas. Desmarque para deixá-las como estão",
+  "Browsers, File Explorer, Settings and the rest of the apps that follow Windows" : "Navegadores, Explorador de Arquivos, Configurações e os demais aplicativos que seguem o Windows",
+  "Keep the accent color of the taskbar" : "Manter a cor de destaque da barra de tarefas",
+  "If it is off, the color is taken away with the light theme and comes back with the dark one" : "Se estiver desativado, a cor some com o tema claro e volta com o escuro",
+  "Do not disturb" : "Não incomodar",
+  "Wait while something is in full screen" : "Esperar enquanto algo estiver em tela cheia",
+  "The schedule changes the theme when the game, film or presentation is over. The shortcut always works" : "O agendamento muda o tema quando o jogo, filme ou apresentação termina. O atalho sempre funciona",
+  "Wait while one of these apps is in front" : "Esperar enquanto um destes aplicativos estiver na frente",
+  "The schedule changes the theme when you go to another window" : "O agendamento muda o tema quando você passa para outra janela"
 }

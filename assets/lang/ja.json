@@ -1541,5 +1541,15 @@
   "Resize gesture" : "サイズ変更のジェスチャ",
   "For drag, start outside the center of the window and slide both fingers together. For pinch, spread two fingers apart or bring them together." : "ドラッグの場合は、ウィンドウの中央以外から始めて 2 本の指を一緒にスライドします。ピンチの場合は、2 本の指を広げるか近づけます。",
   "Two-finger drag" : "2 本の指でドラッグ",
-  "Pinch to resize" : "ピンチでサイズを変更"
+  "Pinch to resize" : "ピンチでサイズを変更",
+  "Taskbar and Start" : "タスク バーとスタート",
+  "Also the notification area and Quick Settings, as Windows changes them together. Clear it to leave them as they are" : "通知領域とクイック設定も含みます。Windows はこれらをまとめて変更します。オフにするとそのまま残ります",
+  "Browsers, File Explorer, Settings and the rest of the apps that follow Windows" : "ブラウザー、エクスプローラー、設定など、Windows に従うアプリ",
+  "Keep the accent color of the taskbar" : "タスク バーのアクセント カラーを維持する",
+  "If it is off, the color is taken away with the light theme and comes back with the dark one" : "オフの場合、色はライト テーマで消え、ダーク テーマで戻ります",
+  "Do not disturb" : "応答不可",
+  "Wait while something is in full screen" : "全画面表示の間は待機する",
+  "The schedule changes the theme when the game, film or presentation is over. The shortcut always works" : "ゲーム、映画、プレゼンテーションが終わるとスケジュールがテーマを変更します。ショートカットは常に使えます",
+  "Wait while one of these apps is in front" : "次のアプリが前面にある間は待機する",
+  "The schedule changes the theme when you go to another window" : "別のウィンドウに移るとスケジュールがテーマを変更します"
 }

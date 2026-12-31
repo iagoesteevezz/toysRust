@@ -1541,5 +1541,15 @@
   "Resize gesture" : "Geste zum Ändern der Größe",
   "For drag, start outside the center of the window and slide both fingers together. For pinch, spread two fingers apart or bring them together." : "Zum Ziehen beginnen Sie außerhalb der Fenstermitte und bewegen beide Finger gemeinsam. Zum Zusammendrücken spreizen Sie zwei Finger oder führen sie zusammen.",
   "Two-finger drag" : "Mit zwei Fingern ziehen",
-  "Pinch to resize" : "Größe durch Zusammendrücken ändern"
+  "Pinch to resize" : "Größe durch Zusammendrücken ändern",
+  "Taskbar and Start" : "Taskleiste und Start",
+  "Also the notification area and Quick Settings, as Windows changes them together. Clear it to leave them as they are" : "Auch der Infobereich und die Schnelleinstellungen, da Windows sie gemeinsam ändert. Deaktivieren, um sie unverändert zu lassen",
+  "Browsers, File Explorer, Settings and the rest of the apps that follow Windows" : "Browser, Explorer, Einstellungen und die übrigen Apps, die sich nach Windows richten",
+  "Keep the accent color of the taskbar" : "Akzentfarbe der Taskleiste beibehalten",
+  "If it is off, the color is taken away with the light theme and comes back with the dark one" : "Wenn deaktiviert, verschwindet die Farbe im hellen Design und kehrt im dunklen zurück",
+  "Do not disturb" : "Nicht stören",
+  "Wait while something is in full screen" : "Warten, solange etwas im Vollbild läuft",
+  "The schedule changes the theme when the game, film or presentation is over. The shortcut always works" : "Der Zeitplan ändert das Design, wenn das Spiel, der Film oder die Präsentation vorbei ist. Die Tastenkombination funktioniert immer",
+  "Wait while one of these apps is in front" : "Warten, solange eine dieser Apps im Vordergrund ist",
+  "The schedule changes the theme when you go to another window" : "Der Zeitplan ändert das Design, wenn Sie zu einem anderen Fenster wechseln"
 }

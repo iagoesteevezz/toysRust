@@ -1541,5 +1541,15 @@
   "Resize gesture" : "调整大小手势",
   "For drag, start outside the center of the window and slide both fingers together. For pinch, spread two fingers apart or bring them together." : "拖动时，请从窗口中心以外的位置开始，并让两根手指一起滑动。捏合时，请张开或并拢两根手指。",
   "Two-finger drag" : "双指拖动",
-  "Pinch to resize" : "捏合调整大小"
+  "Pinch to resize" : "捏合调整大小",
+  "Taskbar and Start" : "任务栏和“开始”",
+  "Also the notification area and Quick Settings, as Windows changes them together. Clear it to leave them as they are" : "还包括通知区域和快速设置，因为 Windows 会一起更改它们。取消选中即可保持原样",
+  "Browsers, File Explorer, Settings and the rest of the apps that follow Windows" : "浏览器、文件资源管理器、设置以及其他跟随 Windows 的应用",
+  "Keep the accent color of the taskbar" : "保留任务栏的主题色",
+  "If it is off, the color is taken away with the light theme and comes back with the dark one" : "关闭时，颜色在浅色主题下移除，在深色主题下恢复",
+  "Do not disturb" : "请勿打扰",
+  "Wait while something is in full screen" : "有全屏内容时等待",
+  "The schedule changes the theme when the game, film or presentation is over. The shortcut always works" : "游戏、影片或演示结束后，计划才会更改主题。快捷键始终有效",
+  "Wait while one of these apps is in front" : "当以下应用位于前台时等待",
+  "The schedule changes the theme when you go to another window" : "切换到其他窗口后，计划才会更改主题"
 }
