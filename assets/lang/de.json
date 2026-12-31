@@ -1527,5 +1527,9 @@
   "Windows starts this copy." : "Windows startet diese Kopie.",
   "Your location" : "Dein Standort",
   "{} runs as administrator and ToysRust does not: while it is in front, the shortcuts do not reach it." : "{} läuft als Administrator, ToysRust nicht: Solange es im Vordergrund ist, erreichen die Tastenkombinationen ToysRust nicht.",
-  "Asks GitHub once a week whether there is a new version." : "Fragt GitHub einmal pro Woche nach einer neuen Version."
+  "Asks GitHub once a week whether there is a new version." : "Fragt GitHub einmal pro Woche nach einer neuen Version.",
+  "Sort mappings" : "Zuordnungen sortieren",
+  "In the order added" : "In der Reihenfolge des Hinzufügens",
+  "From A to Z" : "Von A bis Z",
+  "From Z to A" : "Von Z bis A"
 }
