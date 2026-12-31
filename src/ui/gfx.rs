@@ -224,12 +224,14 @@ impl TextEngine {
     }
 
     fn format(&mut self, st: Style) -> Result<IDWriteTextFormat> {
-        let key = hash((st.font, st.px().to_bits(), st.weight, st.wrap));
+        // With the language, DirectWrite picks the Chinese, Japanese or Korean shape of a shared character.
+        let tag = crate::lang::tag(crate::lang::current());
+        let key = hash((st.font, st.px().to_bits(), st.weight, st.wrap, tag));
         if let Some(f) = self.formats.get(&key) {
             return Ok(f.clone());
         }
         let f = unsafe {
-            let f = self.dwrite.CreateTextFormat(&self.fonts[st.font as usize], None, DWRITE_FONT_WEIGHT(st.weight), DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, st.px(), w!(""))?;
+            let f = self.dwrite.CreateTextFormat(&self.fonts[st.font as usize], None, DWRITE_FONT_WEIGHT(st.weight), DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, st.px(), &HSTRING::from(tag))?;
             f.SetWordWrapping(match st.wrap {
                 Wrap::Words => DWRITE_WORD_WRAPPING_WRAP,
                 Wrap::Anywhere => DWRITE_WORD_WRAPPING_EMERGENCY_BREAK,
@@ -260,7 +262,7 @@ impl TextEngine {
     pub fn rich(&mut self, text: &[u16], bold: &[(u32, u32)], st: Style, max_w: f32) -> Rc<Layout> {
         let max_w = max_w.max(1.);
         let rtl = crate::lang::rtl() && has_rtl(text);
-        let key = hash((text, bold, st.font, st.px().to_bits(), st.weight, st.wrap, max_w.to_bits(), rtl));
+        let key = hash((text, bold, st.font, st.px().to_bits(), st.weight, st.wrap, max_w.to_bits(), crate::lang::tag(crate::lang::current())));
         if let Some((l, used)) = self.cache.get_mut(&key) {
             *used = self.frame;
             return l.clone();

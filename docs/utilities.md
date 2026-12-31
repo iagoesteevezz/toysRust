@@ -156,7 +156,7 @@ Uses one mouse and keyboard on several of your computers, and shares clipboard a
 Changes Windows between light and dark by time, by sunrise and sunset, or following Night light.
 
 - Shortcut: `Win+Ctrl+Shift+D`.
-- Options: schedule, what changes (system, apps), Power Display profiles.
+- Options: schedule, what changes (taskbar and Start, apps, accent color), waiting while something is in full screen or a chosen app is in front, Power Display profiles.
 
 ## Text Extractor
 

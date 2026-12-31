@@ -68,6 +68,8 @@ pub enum Phase {
     /// Down, but not moved yet: it may be a click.
     Pending(Press),
     Dragging(Press),
+    /// Fingers drag it, not a button. See `gesture`.
+    Gesture(Press),
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -136,7 +138,7 @@ impl Engine {
         }
     }
     /// The key is held and still means us.
-    fn armed(&self) -> bool {
+    pub fn armed(&self) -> bool {
         self.session.as_ref().is_some_and(|s| s.pressed && s.hold != Hold::Passthrough)
     }
 
@@ -215,6 +217,8 @@ impl Engine {
     fn stop_drag(&mut self) {
         if let Phase::Dragging(p) = self.phase {
             self.swallow_up[p.button as usize] = true;
+        }
+        if matches!(self.phase, Phase::Dragging(_) | Phase::Gesture(_)) {
             self.phase = Phase::Idle;
         }
     }
@@ -249,6 +253,11 @@ impl Engine {
         match self.phase {
             Phase::Dragging(p) => {
                 self.swallow_up[b as usize] = p.button != b;
+                true
+            }
+            // Pressing the touchpad while sliding on it.
+            Phase::Gesture(_) => {
+                self.swallow_up[b as usize] = true;
                 true
             }
             Phase::Asking { press, .. } | Phase::Pending(press) if press.button != b => false,
@@ -313,6 +322,20 @@ impl Engine {
                     self.hold(Hold::Passthrough);
                 }
             }
+        }
+    }
+    /// Fingers start dragging, as `press` would have. False if it is not the moment.
+    pub fn gesture(&mut self, press: Press) -> bool {
+        let yes = self.armed() && self.phase == Phase::Idle;
+        if yes {
+            self.phase = Phase::Gesture(press);
+            self.hold(Hold::Activated);
+        }
+        yes
+    }
+    pub fn end_gesture(&mut self) {
+        if matches!(self.phase, Phase::Gesture(_)) {
+            self.phase = Phase::Idle;
         }
     }
     fn drag(&mut self, p: Press) {
@@ -560,6 +583,22 @@ mod tests {
         let mut e = dragging(Right);
         e.abandon();
         assert!(sent(&mut e).is_empty() && e.release(Right) && !e.needs_mouse());
+    }
+
+    #[test]
+    fn fingers_drag_without_a_button() {
+        let press = Press { button: Left, at: FROM, opposite: false };
+        assert!(!Engine::default().gesture(press), "only with the key");
+        let mut e = held();
+        assert!(e.gesture(press) && !e.gesture(press) && e.phase() == Phase::Gesture(press));
+        assert!(e.press(Left, FROM, false) && e.release(Left), "a click of the touchpad is part of it");
+        e.end_gesture();
+        assert!(e.phase() == Phase::Idle && e.gesture(press));
+        assert!(e.key(KEY, false, || true) && !e.needs_mouse());
+        assert_eq!(sent(&mut e), [], "and no menu opens");
+        let mut e = held();
+        e.key(F4, true, || true);
+        assert!(!e.gesture(press));
     }
 
     #[test]

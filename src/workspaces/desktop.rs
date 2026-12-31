@@ -264,7 +264,8 @@ fn edge_sites() -> HashMap<String, String> {
     sites
 }
 
-fn window_aumid(w: HWND) -> String {
+/// `AppUserModelID` of a window that has one of its own.
+pub fn window_aumid(w: HWND) -> String {
     unsafe {
         let Ok(store) = SHGetPropertyStoreForWindow::<IPropertyStore>(w) else { return String::new() };
         let Ok(value) = store.GetValue(&key(w!("System.AppUserModel.ID"))) else { return String::new() };

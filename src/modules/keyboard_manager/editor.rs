@@ -191,13 +191,15 @@ pub struct Editor {
     aside: HANDLE,
     /// The entry whose deletion is being asked about.
     deleting: Option<usize>,
+    /// `SortOrder`: 0 as they were added, 1 from A to Z, 2 from Z to A.
+    pub(super) sort: i64,
 }
 
 impl Editor {
     pub fn new(root: PathBuf, private: bool) -> Self {
         let name = sys::wide(&editor_event(private));
         let aside = unsafe { CreateEventW(None, true, false, PCWSTR(name.as_ptr())) }.unwrap_or_default();
-        let mut e = Self { root, profile: String::new(), entries: vec![], draft: None, error: None, keys: names::list(), recording: None, hook: None, aside, deleting: None };
+        let mut e = Self { root, profile: String::new(), entries: vec![], draft: None, error: None, keys: names::list(), recording: None, hook: None, aside, deleting: None, sort: 0 };
         e.reload();
         e
     }
@@ -214,10 +216,27 @@ impl Editor {
         self.profile = settings["properties"]["activeConfiguration"]["value"].as_str().unwrap_or("default").into();
         let (file, editor) = self.paths();
         match (Store::read(&file), Store::read(&editor)) {
-            (Ok(f), Ok(e)) => self.entries = store::load(&f, &e, &self.profile, new_id),
+            (Ok(f), Ok(e)) => {
+                self.entries = store::load(&f, &e, &self.profile, new_id);
+                self.sort = e["SortOrder"].as_i64().unwrap_or(0);
+            }
             // Being written or broken: keep what is shown.
             (Err(e), _) | (_, Err(e)) => self.error = Some(e.to_string()),
         }
+    }
+    /// The mappings of single keys or the shortcuts, in the order chosen: by their keys, then by their program.
+    pub(super) fn sorted(&self, single: bool) -> Vec<usize> {
+        let mut group: Vec<usize> = (0..self.entries.len()).filter(|&i| self.entries[i].m.single() == single).collect();
+        if matches!(self.sort, 1 | 2) {
+            group.sort_by_cached_key(|&i| {
+                let m = &self.entries[i].m;
+                (m.from.iter().map(|&k| names::name(k).to_lowercase()).collect::<Vec<_>>(), m.app.to_lowercase())
+            });
+        }
+        if self.sort == 2 {
+            group.reverse();
+        }
+        group
     }
     /// Writes both files. A file that cannot be read is left as it is.
     fn save(&mut self) {
@@ -462,12 +481,50 @@ impl Editor {
         y + 6. + ROW
     }
 
+    fn sort_button(&mut self, ui: &mut Ui, at: Rect) {
+        let (owner, name) = (ui.id("sort"), tr("Sort mappings", "Ordenar asignaciones"));
+        if ui.button(owner, at, "", Some('\u{E8CB}'), Kind::Subtle, true) {
+            ui.open(owner, true);
+        }
+        if let Some(n) = ui.nodes.last_mut() {
+            n.name = name.into();
+        }
+        ui.tip(owner, name);
+        let options = [tr("In the order added", "En el orden en que se añadieron"), tr("From A to Z", "De la A a la Z"), tr("From Z to A", "De la Z a la A")];
+        let now = self.sort;
+        let chosen = ui.popup(owner, |ui, _| {
+            let width = options.iter().map(|o| ui.measure(o, BODY)).fold(120., f32::max) + 56.;
+            let list = ui.place(at, width, 3. * 36. + 8.);
+            ui.node(id_of(owner, "face"), list, Role::Handle, "", true, 0);
+            ui.fill(list, 8., ui.th.flyout);
+            ui.stroke(list, 8., ui.th.flyout_line, 1.);
+            let mut chosen = None;
+            for (n, o) in options.iter().enumerate() {
+                let r = rect(list.x + 4., list.y + 4. + n as f32 * 36., list.w - 8., 36.);
+                if ui.list_item(id_of(owner, n), r, (now == n as i64).then_some('\u{E73E}'), o, false, owner) {
+                    chosen = Some(n as i64);
+                }
+            }
+            chosen
+        });
+        if let Some(Some(n)) = chosen {
+            self.sort = n;
+            let saved = Store::update(&self.paths().1, |e| e["SortOrder"] = n.into());
+            self.error = saved.as_ref().err().map(ToString::to_string);
+            log_err("save the order of the mappings", saved);
+            ui.close_popup();
+        }
+    }
+
     fn list(&mut self, ui: &mut Ui, x: f32, mut y: f32, w: f32) -> f32 {
         ui.heading("Keyboard Manager", TITLE, x, y + 14., w - 200.);
         let add = tr("Add mapping", "Añadir asignación");
         let aw = ui.button_width(add, Some('\u{E710}'));
         if ui.button(ui.id("add"), rect(x + w - aw, y, aw, ROW), add, Some('\u{E710}'), Kind::Accent, true) {
             (self.draft, self.error) = (Some(Draft::new(None, None)), None);
+        }
+        if self.entries.len() > 1 {
+            self.sort_button(ui, rect(x + w - aw - 40., y, 32., ROW));
         }
         y += 40.;
         if let Some(e) = &self.error {
@@ -483,7 +540,7 @@ impl Editor {
         }
         let (mut toggle, mut open) = (None, None);
         for (title, single) in [(tr("Keys", "Teclas"), true), (tr("Shortcuts", "Atajos"), false)] {
-            let group: Vec<usize> = (0..self.entries.len()).filter(|&i| self.entries[i].m.single() == single).collect();
+            let group = self.sorted(single);
             if group.is_empty() {
                 continue;
             }

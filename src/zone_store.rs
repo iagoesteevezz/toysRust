@@ -319,8 +319,10 @@ impl ZoneStore {
     }
 
     /// Zones where the program was last snapped in this place with this layout.
+    /// What was written without an identity (`path?identity`), before 0.7.0, is still good for all of them.
     pub fn last_zones(&self, app: &str, area: &AreaId, layout: Guid) -> ZoneSet {
-        self.history.get(app).and_then(|h| Some(&h[position(h, area, |l| (l.layout == layout).then_some(&l.area))?])).map_or(vec![], |l| l.zones.clone())
+        let last = |app: &str| self.history.get(app).and_then(|h| Some(&h[position(h, area, |l| (l.layout == layout).then_some(&l.area))?]));
+        last(app).or_else(|| last(app.split_once('?')?.0)).map_or(vec![], |l| l.zones.clone())
     }
     /// Another live window of the same process already speaks for the program.
     fn other_window(&self, app: &str, area: &AreaId, (pid, hwnd): (u32, isize), alive: &dyn Fn(isize) -> bool) -> bool {
@@ -347,6 +349,9 @@ impl ZoneStore {
     }
     /// `same_zones` tells whether a window is alive and in the same zones as the one being released.
     pub fn forget(&mut self, app: &str, area: &AreaId, layout: Guid, who: (u32, isize), alive: &dyn Fn(isize) -> bool, same_zones: &dyn Fn(isize) -> bool) -> io::Result<()> {
+        if let Some((path, _)) = app.split_once('?') {
+            self.forget(path, area, layout, who, alive, same_zones)?;
+        }
         let other = self.other_window(app, area, who, alive);
         let Some(h) = self.history.get_mut(app) else { return Ok(()) };
         let Some(i) = position(h, area, |l| (l.layout == layout).then_some(&l.area)) else { return Ok(()) };
@@ -457,6 +462,13 @@ mod tests {
         assert_eq!(ZoneStore::new(s.dir.clone()).last_zones("C:\\A.EXE", &area, layout), [1, 2]);
         s.forget("C:\\A.EXE", &area, layout, (10, 100), &alive, &|_| false).unwrap();
         assert!(ZoneStore::new(s.dir.clone()).history.is_empty());
+        // Each profile of a browser has its own, and starts with what was written before telling them apart.
+        let last = |s: &ZoneStore| ["C:\\A.EXE", "C:\\A.EXE?One", "C:\\A.EXE?Two"].map(|app| s.last_zones(app, &area, layout));
+        s.remember("C:\\A.EXE", &area, layout, &[0], (10, 100), &alive).unwrap();
+        s.remember("C:\\A.EXE?One", &area, layout, &[1], (10, 101), &alive).unwrap();
+        assert_eq!(last(&s), [vec![0], vec![1], vec![0]]);
+        s.forget("C:\\A.EXE?One", &area, layout, (10, 101), &alive, &|_| false).unwrap();
+        assert!(last(&s).iter().all(Vec::is_empty), "taken out of its zone, it stays out");
         done(s);
     }
 

@@ -333,7 +333,7 @@ impl Welcome {
             y += 48.;
             for line in own(res("Oobe_Overview_Description.Text")).lines().map(str::trim).filter(|l| !l.is_empty()) {
                 // PowerToys' English text ends in "..".
-                let line = format!("{}.", line.trim_end_matches('.'));
+                let line = if line.ends_with('。') { line.to_string() } else { format!("{}.", line.trim_end_matches('.')) };
                 let width = (ui.measure(&line, BODY) + 1.).min(w);
                 y += ui.paragraph(&line, BODY, cx - width / 2., y, width, ink2) + 8.;
             }
