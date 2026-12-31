@@ -46,7 +46,7 @@ fn the_windows_lay_out_without_cut_texts() {
 fn the_smallest_rename_window_in_every_language() {
     let root = temp("languages");
     let paths = files(&root);
-    for tag in ["en", "es", "fr", "de", "it", "pt", "ja", "zh"] {
+    for tag in ["en", "es", "fr", "de", "it", "pt", "ja", "zh", "ar"] {
         crate::lang::set(crate::lang::of_tag(tag));
         let mut view = rename::sample(root.join("PowerRename"), &paths);
         let mut ui = Ui::new(Theme::plain(true, Argb::rgb(0x4CC2FF))).unwrap();
