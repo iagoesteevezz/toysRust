@@ -227,7 +227,7 @@ fn work(root: PathBuf, mut w: Workspace, send: mpsc::Sender<Message>, wake: isiz
 
 fn warn(text: &str) {
     let text = crate::sys::wide(text);
-    unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), w!("Workspaces"), MB_ICONERROR) };
+    unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), w!("Workspaces"), crate::sys::reading() | MB_ICONERROR) };
 }
 
 /// `--launch-workspace ID [invoke point] [--editor-draft=TOKEN]`: what follows the flag.

@@ -188,6 +188,10 @@ pub fn cursor() -> POINT {
     let _ = unsafe { GetCursorPos(&mut p) };
     p
 }
+/// The side from which a message box is read in the language of the interface.
+pub fn reading() -> MESSAGEBOX_STYLE {
+    if crate::lang::rtl() { MB_RTLREADING | MB_RIGHT } else { Default::default() }
+}
 /// Shows a menu at a point of the screen, destroys it, and tells what was chosen (0: nothing).
 pub fn show_menu(menu: HMENU, at: POINT, owner: HWND, dark: bool) -> usize {
     use crate::ui::gfx::import;
@@ -201,7 +205,7 @@ pub fn show_menu(menu: HMENU, at: POINT, owner: HWND, dark: bool) -> usize {
         }
         // Required for the menu to close when clicking elsewhere.
         let _ = SetForegroundWindow(owner);
-        let id = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON, at.x, at.y, None, owner, None);
+        let id = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON | if crate::lang::rtl() { TPM_LAYOUTRTL } else { Default::default() }, at.x, at.y, None, owner, None);
         let _ = DestroyMenu(menu);
         id.0 as usize
     }

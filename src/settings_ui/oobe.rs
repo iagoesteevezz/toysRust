@@ -476,6 +476,8 @@ pub(super) fn date((year, month, day): (u16, u16, u16), form: ENUM_DATE_FORMATS_
     use windows::Win32::{Foundation::SYSTEMTIME, Globalization::GetDateFormatEx};
     let lang = crate::lang::current();
     let tag = sys::wide(crate::lang::LANGS.iter().find(|l| l.0 == lang).map_or("en-US", |l| l.1));
+    // Saudi Arabia writes dates in the Islamic calendar; the releases are read with those of GitHub.
+    let tag = if crate::lang::rtl() { sys::wide("ar-AE") } else { tag };
     let time = SYSTEMTIME { wYear: year, wMonth: month, wDay: day, ..Default::default() };
     let mut out = [0u16; 80];
     let n = unsafe { GetDateFormatEx(PCWSTR(tag.as_ptr()), form, Some(&time), PCWSTR::null(), Some(&mut out), PCWSTR::null()) };

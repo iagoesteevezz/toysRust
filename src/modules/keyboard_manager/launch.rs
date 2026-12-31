@@ -314,7 +314,7 @@ impl Shell for Windows {
             tr("Program", "Programa"), literal(&c.file), tr("Arguments", "Argumentos"), literal(&c.args), tr("Start in", "Iniciar en"), literal(&c.dir),
         );
         let (text, title) = (wide(&text), wide(tr("Keyboard Manager: Run as administrator?", "Keyboard Manager: ¿ejecutar como administrador?")));
-        unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_SETFOREGROUND) == IDYES }
+        unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), crate::sys::reading() | MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_SETFOREGROUND) == IDYES }
     }
     fn hide(&self, pid: u32) {
         for _ in 0..20 {

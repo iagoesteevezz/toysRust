@@ -174,7 +174,7 @@ pub struct TextEngine {
 }
 
 /// Whether a text has letters that are read from right to left.
-fn has_rtl(text: &[u16]) -> bool {
+pub fn has_rtl(text: &[u16]) -> bool {
     text.iter().any(|c| matches!(c, 0x590..=0x8FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFC))
 }
 

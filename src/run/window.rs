@@ -541,7 +541,9 @@ impl View for Launcher {
         let at = rect(50., TOP / 2. - 18., w - 66., 36.);
         // What the selected result would complete to, in grey behind what is typed.
         let typed = self.query.to_lowercase();
-        if let Some(item) = self.items.get(self.selected)
+        // In a box that starts at the right, letters of the left end at its edge: there is no place after them.
+        let room = !ui.rtl || has_rtl(&typed.encode_utf16().collect::<Vec<_>>());
+        if let Some(item) = self.items.get(self.selected).filter(|_| room)
             && !typed.is_empty()
             && item.text.to_lowercase().starts_with(&typed)
         {

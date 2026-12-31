@@ -214,9 +214,15 @@ impl Card {
     pub fn present(&self) {
         unsafe {
             let dc = GetDC(Some(self.hwnd));
+            // What is painted is already mirrored: copied from a mirrored context it would be turned around.
+            SetLayout(self.gdi.dc, Default::default());
             let _ = BitBlt(dc, 0, 0, self.gdi.size.0, self.gdi.size.1, Some(self.gdi.dc), 0, 0, SRCCOPY);
             ReleaseDC(Some(self.hwnd), dc);
         }
+    }
+    /// From where the pointer is to where it would be from left to right, which is how everything here is placed.
+    fn side(&self, x: i32) -> i32 {
+        if crate::lang::rtl() { self.gdi.size.0 - 1 - x } else { x }
     }
 
     fn px(&self, v: i32) -> i32 {
@@ -242,7 +248,9 @@ impl Card {
             SelectObject(self.gdi.dc, font.into());
             SetTextColor(self.gdi.dc, ink);
             SetBkMode(self.gdi.dc, TRANSPARENT);
-            DrawTextW(self.gdi.dc, &mut text, &mut r, format | DT_NOPREFIX)
+            // In a mirrored context it means the opposite: from left to right.
+            let reading = if crate::lang::rtl() && !crate::ui::gfx::has_rtl(&text) { DT_RTLREADING } else { Default::default() };
+            DrawTextW(self.gdi.dc, &mut text, &mut r, format | reading | DT_NOPREFIX)
         }
     }
     fn said(&self, text: &str) -> String {
@@ -309,6 +317,11 @@ impl Card {
             if x > 0 {
                 y += h + gap;
             }
+        }
+        if crate::lang::rtl() {
+            // The keys of each line go in the same order in every language.
+            let ends: Vec<i32> = placed.iter().map(|(_, r)| placed.iter().filter(|p| p.1.top == r.top).map(|p| p.1.right).max().unwrap_or(0)).collect();
+            placed.iter_mut().zip(ends).for_each(|((_, r), end)| (r.left, r.right) = (end - r.right, end - r.left));
         }
         (placed, (y - gap).max(0))
     }
@@ -439,6 +452,9 @@ impl Card {
     fn paint(&self) {
         let t = &self.theme;
         let (w, h) = self.gdi.size;
+        if crate::lang::rtl() {
+            unsafe { SetLayout(self.gdi.dc, LAYOUT_RTL) };
+        }
         let (left, width) = self.list();
         let head = self.px(HEADER);
         self.fill(rect(0, 0, w, h), t.back);
@@ -499,7 +515,9 @@ impl Card {
         } else {
             self.text(&self.query, self.gdi.body, t.ink, inner, one);
         }
-        let caret = (inner.left + self.width_of(&self.query, self.gdi.body)).min(inner.right);
+        // Letters of the left in a box of the right are written towards its edge.
+        let still = crate::lang::rtl() && !crate::ui::gfx::has_rtl(&self.query.encode_utf16().collect::<Vec<_>>());
+        let caret = if still { inner.left } else { (inner.left + self.width_of(&self.query, self.gdi.body)).min(inner.right) };
         self.fill(rect(caret, search.top + self.px(7), 1, self.px(18)), t.ink);
         self.text("\u{E721}", self.gdi.icons, t.faint, rect(search.right - self.px(24), search.top, self.px(20), self.px(32)), one);
         if self.hot == Hot::Close {
@@ -521,7 +539,7 @@ impl Card {
             }
             let (x, y, size) = ((tab.left + tab.right - self.px(20)) / 2, tab.top + self.px(8), self.px(20));
             match app.icon {
-                Some(icon) => drop(unsafe { DrawIconEx(self.gdi.dc, x, y, icon, size, size, 0, None, DI_NORMAL) }),
+                Some(icon) => drop(unsafe { DrawIconEx(self.gdi.dc, x, y, icon, size, size, 0, None, DI_NORMAL | DI_NOMIRROR) }),
                 None if app.id == SHELL => self.logo(rect(x, y, size, size), t.ink),
                 None => drop(self.text("\u{EB91}", self.gdi.icons, t.ink, rect(x, y, size, size), one | DT_CENTER)),
             }
@@ -628,10 +646,10 @@ impl Card {
             }
             WM_MOUSEMOVE => match self.grab {
                 Some(grab) => self.drag(y, grab),
-                None => self.heat(self.over(x, y)),
+                None => self.heat(self.over(self.side(x), y)),
             },
             WM_MOUSELEAVE => self.heat(Hot::Nothing),
-            WM_LBUTTONDOWN if self.over(x, y) == Hot::Bar => {
+            WM_LBUTTONDOWN if self.over(self.side(x), y) == Hot::Bar => {
                 let Some(thumb) = self.thumb() else { return Ok(Out::Nothing) };
                 let inside = (thumb.top..thumb.bottom).contains(&y);
                 // A click elsewhere on the bar brings the thumb there.
@@ -641,7 +659,7 @@ impl Card {
                 self.drag(y, grab);
             }
             // By the title, as any window.
-            WM_LBUTTONDOWN if y < self.px(HEADER) && self.over(x, y) != Hot::Close => {
+            WM_LBUTTONDOWN if y < self.px(HEADER) && self.over(self.side(x), y) != Hot::Close => {
                 self.carry = Some((POINT { x, y }, false));
                 unsafe { SetCapture(self.hwnd) };
             }
@@ -653,21 +671,22 @@ impl Card {
             }
             WM_LBUTTONUP if self.grab.take().is_some() => {
                 let _ = unsafe { ReleaseCapture() };
-                self.hot = self.over(x, y);
+                self.hot = self.over(self.side(x), y);
                 self.paint();
             }
             WM_CAPTURECHANGED => (self.grab, self.carry) = (None, None),
-            WM_LBUTTONUP => match self.over(x, y) {
+            WM_LBUTTONUP => match self.over(self.side(x), y) {
                 Hot::Close => return Ok(Out::Close),
                 Hot::Tab(i) => return Ok(self.select(i)),
                 _ => {}
             },
-            WM_RBUTTONUP => self.pin_menu(x, y),
+            WM_RBUTTONUP => self.pin_menu(self.side(x), y),
             WM_MOUSEWHEEL => {
                 // Touchpads send many small turns.
                 let turn = (wp >> 16) as i16 as f32 / 120. * self.px(120) as f32;
                 let mut p = POINT { x, y };
                 let _ = unsafe { ScreenToClient(self.hwnd, &mut p) };
+                p.x = self.side(p.x);
                 if p.x < self.list().0 && self.rail_end() > 0 {
                     self.rail = (self.rail - turn.round() as i32).clamp(0, self.rail_end());
                     self.hot = self.over(p.x, p.y);
@@ -852,6 +871,14 @@ mod tests {
         card.jump(600.);
         card.paint();
         picture(&card, "guide-es");
+        // In Arabic everything is on the other side, for the mouse too.
+        crate::lang::set(crate::lang::Lang::Ar);
+        card.layout();
+        card.paint();
+        picture(&card, "guide-ar");
+        assert!(matches!(card.message(WM_LBUTTONUP, 0, at(30, 20)).unwrap(), Out::Close));
+        crate::lang::set(crate::lang::Lang::Es);
+        card.layout();
         // Taken by its title it follows the pointer, and says so when it is left.
         assert!(matches!(card.message(WM_LBUTTONDOWN, 1, at(20, 20)).unwrap(), Out::Nothing) && card.carry.is_some());
         assert!(matches!(card.message(WM_LBUTTONUP, 0, at(20, 20)).unwrap(), Out::Nothing), "a click alone moves nothing");
