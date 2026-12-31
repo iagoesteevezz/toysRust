@@ -83,8 +83,8 @@ fn differs(f: &Field, doc: &Value) -> Option<(String, String)> {
         }
         Kind::Color { default, .. } => {
             let now = word()?;
-            let color = crate::settings::parse_color(now)?;
-            (Some(color) != crate::settings::parse_color(default)).then(|| (now.to_uppercase(), default.to_uppercase()))
+            crate::settings::parse_color(now)?;
+            (Some(p.color(f.key, default)) != crate::settings::parse_color(default)).then(|| (now.to_uppercase(), default.to_uppercase()))
         }
         Kind::Keys(default) => {
             saved()?.as_object()?;
