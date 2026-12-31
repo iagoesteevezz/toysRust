@@ -1571,5 +1571,8 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "PC のスリープを防いでいる間は青、そうでないときは灰色です。クリックして切り替えます",
   "Disconnect" : "切断",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows でこのモニターを変更できませんでした。電源が入っていて、ケーブルが接続されていることを確認してください",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "透明効果には Windows 11 22H2 が必要です。この PC では ToysRust のウィンドウは不透明になります"
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "透明効果には Windows 11 22H2 が必要です。この PC では ToysRust のウィンドウは不透明になります",
+  "Windows of every virtual desktop" : "すべての仮想デスクトップのウィンドウ",
+  "The one in use" : "使用中のもの",
+  "Opens on virtual desktop" : "開く仮想デスクトップ"
 }

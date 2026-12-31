@@ -1571,5 +1571,8 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "電腦保持喚醒時為藍色，否則為灰色。按一下即可變更",
   "Disconnect" : "中斷連線",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows 無法變更該顯示器。請確認它已開啟，且纜線已接妥",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "透明效果需要 Windows 11 22H2。在這台電腦上，ToysRust 的視窗為純色"
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "透明效果需要 Windows 11 22H2。在這台電腦上，ToysRust 的視窗為純色",
+  "Windows of every virtual desktop" : "所有虛擬桌面的視窗",
+  "The one in use" : "目前的桌面",
+  "Opens on virtual desktop" : "開啟於虛擬桌面"
 }

@@ -1571,5 +1571,8 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Синий, пока компьютер не засыпает, серый в остальное время. Щёлкните его, чтобы изменить режим",
   "Disconnect" : "Отключить",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows не удалось изменить этот монитор. Проверьте, что он включён и его кабель подключён.",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Для прозрачности нужна Windows 11 22H2. На этом компьютере окна ToysRust непрозрачные."
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Для прозрачности нужна Windows 11 22H2. На этом компьютере окна ToysRust непрозрачные.",
+  "Windows of every virtual desktop" : "Окна всех виртуальных рабочих столов",
+  "The one in use" : "Текущий",
+  "Opens on virtual desktop" : "Открывается на виртуальном рабочем столе"
 }

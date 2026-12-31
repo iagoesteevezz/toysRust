@@ -101,6 +101,13 @@ pub fn desktop_id(w: HWND) -> Option<u128> {
     with_desktops(|m| unsafe { m.GetWindowDesktopId(w) }.ok().map(|id| id.to_u128())).flatten()
 }
 
+/// Takes a window of ours to a virtual desktop: Windows does not allow it with those of others.
+pub fn move_to_desktop(w: HWND, id: Option<u128>) {
+    if let Some(id) = id {
+        with_desktops(|m| crate::app::log_err("move to the virtual desktop", unsafe { m.MoveWindowToDesktop(w, &GUID::from_u128(id)) }));
+    }
+}
+
 fn with_desktops<T>(ask: impl FnOnce(&IVirtualDesktopManager) -> T) -> Option<T> {
     // Never released, like the queue in comp.rs.
     thread_local!(static MANAGER: std::mem::ManuallyDrop<OnceCell<Option<IVirtualDesktopManager>>> = const { std::mem::ManuallyDrop::new(OnceCell::new()) });

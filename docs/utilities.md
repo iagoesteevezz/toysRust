@@ -114,6 +114,7 @@ Saves a set of applications with their window positions and opens them again.
 
 - Shortcut: `Win+Ctrl+` the key below `Esc`, for the editor.
 - Options: capture, edit and launch workspaces, create desktop shortcuts.
+- Each application can open on its own virtual desktop: tick "Windows of every virtual desktop" when capturing, or choose it among the application's options. On launching, ToysRust shows each desktop in its turn, making those missing, and comes back to the one you were on.
 
 ## Grab And Move
 

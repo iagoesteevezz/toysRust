@@ -1571,5 +1571,8 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Blau, solange der Computer wach gehalten wird, sonst grau. Zum Ändern darauf klicken",
   "Disconnect" : "Trennen",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows konnte diesen Monitor nicht ändern. Prüfen Sie, ob er eingeschaltet und sein Kabel angeschlossen ist.",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Transparenz erfordert Windows 11 22H2. Auf diesem Computer sind die Fenster von ToysRust undurchsichtig."
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Transparenz erfordert Windows 11 22H2. Auf diesem Computer sind die Fenster von ToysRust undurchsichtig.",
+  "Windows of every virtual desktop" : "Fenster aller virtuellen Desktops",
+  "The one in use" : "Der aktuelle",
+  "Opens on virtual desktop" : "Öffnet auf virtuellem Desktop"
 }

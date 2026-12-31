@@ -138,9 +138,22 @@ struct Fake {
     started: Vec<(u64, String)>,
     placed: Vec<(isize, String)>,
     states: Vec<State>,
+    /// Where it goes, and with it what is started.
+    here: u32,
+    visited: Vec<u32>,
 }
 
 impl System for Fake {
+    fn desktop(&mut self) -> u32 {
+        self.here
+    }
+    fn go_to(&mut self, desktop: u32) -> bool {
+        if desktop != self.here {
+            self.here = desktop;
+            self.visited.push(desktop);
+        }
+        true
+    }
     fn windows(&mut self) -> Vec<Window> {
         let time = self.time;
         let (ready, later): (Vec<_>, Vec<_>) = std::mem::take(&mut self.coming).into_iter().partition(|c| c.0 <= time);
@@ -197,6 +210,24 @@ fn open_windows_are_moved_to_the_nearest_place_and_the_rest_started() {
     assert_eq!(fake.started.iter().map(|s| s.1.as_str()).collect::<Vec<_>>(), ["b", "broken"]);
     assert_eq!(fake.placed[2], (101, "b".to_string()));
     assert_eq!(fake.states, states);
+}
+
+#[test]
+fn each_virtual_desktop_is_shown_in_its_turn() {
+    // Slow to open: the next desktop waits for it.
+    let mut fake = Fake { delay: 5000, here: 2, ..Default::default() };
+    let on = |name: &str, desktop| App { desktop, ..app(name, (0, 0, 8, 8), 1) };
+    let w = workspace(vec![on("c", 3), on("a", 1), on("any", 0), on("b", 3)], true);
+    let sent = App::parse(&w.apps[0].to_value()).unwrap();
+    assert_eq!((sent.desktop, App::parse(&App { desktop: 0, ..sent }.to_value()).unwrap().desktop), (3, 0));
+    let states = launch(&w, &mut fake);
+    // "any" is given what the desktop in use always had: three seconds.
+    assert_eq!(states, [State::Moved, State::Moved, State::Launched, State::Moved]);
+    assert_eq!(fake.started.iter().map(|s| s.1.as_str()).collect::<Vec<_>>(), ["any", "a", "c", "b"]);
+    assert_eq!(fake.visited, [1, 3, 2], "and back");
+    let mut fake = Fake { delay: 100, here: 1, ..Default::default() };
+    launch(&workspace(vec![on("a", 0)], true), &mut fake);
+    assert!(fake.visited.is_empty());
 }
 
 #[test]
@@ -308,6 +339,12 @@ mod windows_side {
     use std::sync::{Arc, atomic::AtomicBool, mpsc};
 
     #[test]
+    fn the_way_to_a_virtual_desktop() {
+        use windows::Win32::UI::Input::KeyboardAndMouse::*;
+        assert_eq!([desktop::step(2, 3, 2), desktop::step(2, 3, 1), desktop::step(2, 3, 3), desktop::step(2, 3, 4)], [None, Some(VK_LEFT), Some(VK_RIGHT), Some(VK_D)]);
+    }
+
+    #[test]
     fn device_and_browser_identities() {
         assert_eq!(desktop::split_device_id(r"\\?\DISPLAY#GSM1388#4&125707d6&0&UID8388688#{e6f07b5f}"), ("GSM1388".into(), "4&125707d6&0&UID8388688".into()));
         assert_eq!(desktop::split_device_id(r"\\.\DISPLAY1"), (r"\\.\DISPLAY1".into(), String::new()));
@@ -393,11 +430,11 @@ mod windows_side {
         assert!(cut.is_empty(), "{what}: {cut:?}");
     }
 
-    fn fake_capture() -> (Vec<Window>, Vec<Monitor>) {
+    fn fake_capture(every: bool) -> (Vec<Window>, Vec<Monitor>) {
         let monitor = Monitor { number: 1, dpi: 96, unaware: Rect { x: 0, y: 0, width: 1920, height: 1080 }, aware: Rect { x: 0, y: 0, width: 1920, height: 1080 }, ..Default::default() };
         let mut small = window(2, "Paint", 100);
         small.minimized = true;
-        (vec![window(1, "Editor", 0), small], vec![monitor])
+        (vec![Window { desktop: if every { 2 } else { 0 }, ..window(1, "Editor", 0) }, small], vec![monitor])
     }
 
     #[test]
@@ -405,15 +442,16 @@ mod windows_side {
         // Shortcuts are made through COM, which the application has started by then.
         let _ = unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED) };
         let root = temp("editor");
-        let host = Host { capture: fake_capture, spawn: |_| None };
+        let host = Host { capture: fake_capture, desktops: || 3, spawn: |_| None };
         let mut view = Editor::new(&root, true, host, 0);
         let mut ui = start(&mut view, (860., 700.));
         fits(&ui, "empty list");
         click(&mut ui, &mut view, tr("Create Workspace", "Crear espacio de trabajo"));
         fits(&ui, "capture");
-        ui.size = (420., 170.);
+        ui.size = (420., 200.);
         ui.pass(&mut view);
         fits(&ui, "small capture");
+        click(&mut ui, &mut view, tr("Windows of every virtual desktop", "Ventanas de todos los escritorios virtuales"));
         ui.size = (860., 700.);
         ui.pass(&mut view);
         click(&mut ui, &mut view, tr("Capture", "Capturar"));
@@ -439,6 +477,7 @@ mod windows_side {
         assert!(matches!(view.page, Page::List), "{}", ui.nodes.len());
         let saved = Files::new(&root).load().unwrap();
         assert_eq!((saved[0].name.as_str(), saved[0].apps.len(), saved[0].apps[0].args.as_str(), saved[0].apps[0].position.x, saved[0].shortcut), ("Morning", 1, "a.txt", 50, true));
+        assert_eq!(saved[0].apps[0].desktop, 2);
         // The private instance keeps its shortcuts in its own folder.
         assert!(root.join("Desktop").join("Morning.lnk").is_file());
         fits(&ui, "list");
@@ -490,8 +529,9 @@ mod windows_side {
         }
         let d = desktop::Desktop::new();
         println!("{} installed", d.list.len());
-        for w in d.windows() {
+        for w in d.windows(true) {
             println!("{} | {} | {} | {:?} min={} thick={} popup={}", w.app.name, w.app.path, w.app.aumid, w.rect, w.minimized, w.thick, w.popup);
+            println!("  desktop {} of {:?}", w.desktop, desktop::desktops());
             assert!(desktop::icon(&w.app.path, &w.app.aumid, 32).is_some(), "no icon");
         }
     }
@@ -509,13 +549,28 @@ fn capture_pictures() {
     let mut w = Workspace { id: "{11111111-2222-3333-4444-555555555555}".into(), name: "Morning".into(), created: 1, apps: vec![exe("Notepad", r"C:\Windows\notepad.exe", 0), exe("File Explorer", r"C:\Windows\explorer.exe", 960)], ..Default::default() };
     w.monitors = vec![Monitor { number: 1, dpi: 96, aware: Rect { x: 0, y: 0, width: 1920, height: 1080 }, unaware: Rect { x: 0, y: 0, width: 1920, height: 1080 }, ..Default::default() }];
     files.save(&w).unwrap();
-    let host = || Host { capture: || Default::default(), spawn: |_| None };
+    let host = || Host { capture: |_| Default::default(), desktops: || 2, spawn: |_| None };
     let r = root.clone();
     shot("workspaces", (1100., 760.), false, move || Box::new(Editor::new(&r, true, host(), 0)));
     let r = root.clone();
     shot("workspaces-edit", (1100., 760.), false, move || {
         let mut view = Editor::new(&r, true, host(), 0);
         view.edit("{11111111-2222-3333-4444-555555555555}");
+        Box::new(view)
+    });
+    let r = root.clone();
+    shot("workspaces-options", (1100., 760.), false, move || {
+        let mut view = Editor::new(&r, true, host(), 0);
+        view.edit("{11111111-2222-3333-4444-555555555555}");
+        if let Page::Edit(d) = &mut view.page {
+            (d.w.apps[0].desktop, d.open) = (2, Some(0));
+        }
+        Box::new(view)
+    });
+    let r = root.clone();
+    shot("workspaces-capture", (420., 200.), false, move || {
+        let mut view = Editor::new(&r, true, host(), 0);
+        view.page = Page::Capture(None);
         Box::new(view)
     });
     let w2 = w.clone();

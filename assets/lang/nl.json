@@ -1571,5 +1571,8 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Blauw zolang de computer actief wordt gehouden, anders grijs. Klik erop om dit te wijzigen",
   "Disconnect" : "Verbinding verbreken",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows kan deze monitor niet wijzigen. Controleer of deze aan staat en of de kabel is aangesloten.",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Voor transparantie is Windows 11 22H2 nodig. Op deze computer zijn de vensters van ToysRust ondoorzichtig."
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Voor transparantie is Windows 11 22H2 nodig. Op deze computer zijn de vensters van ToysRust ondoorzichtig.",
+  "Windows of every virtual desktop" : "Vensters van alle virtuele bureaubladen",
+  "The one in use" : "Het huidige",
+  "Opens on virtual desktop" : "Opent op virtueel bureaublad"
 }
