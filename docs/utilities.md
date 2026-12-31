@@ -51,8 +51,8 @@ Puts a border around the window you are using and, if you like, darkens everythi
 
 Keeps the computer awake without changing the power plan.
 
-- No shortcut: use the Awake submenu of the tray icon, or `toysrust.exe --awake`.
-- Options: keep awake indefinitely, for a time or until a date, and keep the screen on.
+- No shortcut: click its icon next to the clock, blue while it is on and gray while it is off. The Awake submenu of ToysRust's own icon and `toysrust.exe --awake` do the same.
+- Options: keep awake indefinitely, for a time or until a date, keep the screen on, and hide the icon.
 
 ## Color Picker
 
