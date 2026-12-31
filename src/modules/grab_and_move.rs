@@ -667,9 +667,11 @@ impl Module for GrabAndMove {
                 self.look_for_fingers();
             }
             Event::Timer(t) if t == self.cx.timer(T_TOUCH) => {
-                let (down, other) = Catcher::read();
+                let (moments, other) = Catcher::read();
                 self.fingers(By::Screen, |h, screen, _, o| {
-                    if other || !screen.contacts(h, o, &down) {
+                    // All of them, whatever the first ones say.
+                    let ours = moments.iter().fold(!other, |ours, down| screen.contacts(h, o, down) & ours);
+                    if !ours {
                         h.module.catcher.step_aside();
                     }
                 });
