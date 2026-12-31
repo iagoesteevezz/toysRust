@@ -1,6 +1,6 @@
 //! Reading and changing windows of other programs.
 use crate::sys;
-use std::cell::OnceCell;
+use std::{cell::OnceCell, sync::OnceLock};
 use windows::{
     Win32::{
         Foundation::*,
@@ -11,6 +11,29 @@ use windows::{
     },
     core::*,
 };
+
+/// The build of Windows: 19045 is Windows 10 22H2, 22000 the first Windows 11 and 22621 its 22H2. 0 if it cannot be told.
+pub fn build() -> u32 {
+    static BUILD: OnceLock<u32> = OnceLock::new();
+    *BUILD.get_or_init(|| {
+        #[cfg(test)]
+        if let Some(b) = std::env::var("TOYSRUST_BUILD").ok().and_then(|b| b.parse().ok()) {
+            return b;
+        }
+        let (mut text, mut size) = ([0u16; 32], 64);
+        let found = unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, w!("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"), w!("CurrentBuildNumber"), RRF_RT_REG_SZ, None, Some(text.as_mut_ptr().cast()), Some(&mut size)) };
+        if found.is_err() { 0 } else { String::from_utf16_lossy(&text).trim_end_matches('\0').parse().unwrap_or(0) }
+    })
+}
+
+pub fn windows_10() -> bool {
+    (1..22000).contains(&build())
+}
+
+/// Windows' font of icons. That of Windows 11 has the same ones at the same places.
+pub fn icon_font() -> &'static str {
+    if windows_10() { "Segoe MDL2 Assets" } else { "Segoe Fluent Icons" }
+}
 
 pub fn style(w: HWND) -> WINDOW_STYLE {
     WINDOW_STYLE(unsafe { GetWindowLongW(w, GWL_STYLE) } as u32)
