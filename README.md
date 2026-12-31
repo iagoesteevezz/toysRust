@@ -270,11 +270,18 @@ Every release is built from this repository by [GitHub Actions](.github/workflow
 
 **Privacy.** ToysRust sends no telemetry and collects no personal data. It connects to other systems only to check this repository's releases for updates (Settings › Updates), and when you ask it to: Mouse Without Borders with the computers you connect, or a web search from PowerToys Run or Command Palette.
 
+## Contributors
+
+<p align="center">Thank you to everyone who has helped make ToysRust better.</p>
+
+<p align="center">
+  <a href="https://github.com/JasimAlrawie"><img src="docs/readme/contributors/JasimAlrawie.svg" width="110" alt="Jasim Alrawie"></a>
+  <a href="https://github.com/crazyro6"><img src="docs/readme/contributors/crazyro6.svg" width="110" alt="crazyro6"></a>
+</p>
+
 ## Thanks
 
 To the [PowerToys](https://github.com/microsoft/PowerToys) team and community, whose work this is a port of, and to [rustyfiles](https://github.com/gelenmedya/rustyfiles), whose settings and README inspired ours.
-
-To [Jasim Alrawie](https://github.com/JasimAlrawie), who translated ToysRust into Arabic.
 
 ## License
 
