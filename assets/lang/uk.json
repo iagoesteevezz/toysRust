@@ -1571,5 +1571,7 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Синій, поки комп’ютер не засинає, сірий в інший час. Клацніть його, щоб змінити режим",
   "Disconnect" : "Від’єднати",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows не вдалося змінити цей монітор. Перевірте, чи він увімкнений і чи під’єднано його кабель.",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Для прозорості потрібна Windows 11 22H2. На цьому комп’ютері вікна ToysRust непрозорі."
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Для прозорості потрібна Windows 11 22H2. На цьому комп’ютері вікна ToysRust непрозорі.",
+  "Search with Everything" : "Шукати за допомогою Everything",
+  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Результати надходять з Everything від voidtools, поки програму відкрито, інакше — з індексу Windows."
 }

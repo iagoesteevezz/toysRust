@@ -1571,5 +1571,7 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "电脑保持唤醒时为蓝色，否则为灰色。单击即可更改",
   "Disconnect" : "断开连接",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows 无法更改该显示器。请检查它是否已打开，以及线缆是否已接好",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "透明效果需要 Windows 11 22H2。在这台电脑上，ToysRust 的窗口为纯色"
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "透明效果需要 Windows 11 22H2。在这台电脑上，ToysRust 的窗口为纯色",
+  "Search with Everything" : "使用 Everything 搜索",
+  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "voidtools 的 Everything 打开时，结果来自它；否则来自 Windows 索引。"
 }

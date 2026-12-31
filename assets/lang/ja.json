@@ -1571,5 +1571,7 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "PC のスリープを防いでいる間は青、そうでないときは灰色です。クリックして切り替えます",
   "Disconnect" : "切断",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows でこのモニターを変更できませんでした。電源が入っていて、ケーブルが接続されていることを確認してください",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "透明効果には Windows 11 22H2 が必要です。この PC では ToysRust のウィンドウは不透明になります"
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "透明効果には Windows 11 22H2 が必要です。この PC では ToysRust のウィンドウは不透明になります",
+  "Search with Everything" : "Everything で検索する",
+  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "voidtools の Everything が起動している間は、その結果を表示します。それ以外は Windows のインデックスを使います。"
 }

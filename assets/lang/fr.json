@@ -1571,5 +1571,7 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Bleue tant que l’ordinateur est maintenu éveillé, grise sinon. Cliquez dessus pour changer",
   "Disconnect" : "Déconnecter",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows n’a pas pu modifier cet écran. Vérifiez qu’il est allumé et que son câble est branché.",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "La transparence nécessite Windows 11 22H2. Sur cet ordinateur, les fenêtres de ToysRust sont opaques."
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "La transparence nécessite Windows 11 22H2. Sur cet ordinateur, les fenêtres de ToysRust sont opaques.",
+  "Search with Everything" : "Rechercher avec Everything",
+  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Les résultats viennent d’Everything, de voidtools, tant qu’il est ouvert. Sinon, de l’index de Windows."
 }

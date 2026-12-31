@@ -1571,5 +1571,7 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Bilgisayar uyanık tutulurken mavi, tutulmazken gri. Değiştirmek için tıklayın",
   "Disconnect" : "Bağlantıyı kes",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows bu monitörü değiştiremedi. Açık olduğunu ve kablosunun takılı olduğunu denetleyin.",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Saydamlık için Windows 11 22H2 gerekir. Bu bilgisayarda ToysRust pencereleri opaktır."
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Saydamlık için Windows 11 22H2 gerekir. Bu bilgisayarda ToysRust pencereleri opaktır.",
+  "Search with Everything" : "Everything ile ara",
+  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Sonuçlar, açık olduğu sürece voidtools'un Everything programından gelir. Aksi halde Windows dizininden alınır."
 }

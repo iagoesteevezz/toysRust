@@ -1,5 +1,5 @@
 //! The real computer: what the plugins ask about it, and what a chosen result does to it.
-use super::{Action, KEY, Power, Verb, adapters, com, later::Later, network::Adapter, onenote, plugins::*, sqlite, vscode, terminal::Terminal, timedate::{Moment, moment}};
+use super::{Action, KEY, Power, Verb, adapters, com, everything, later::Later, network::Adapter, onenote, plugins::*, sqlite, vscode, terminal::Terminal, timedate::{Moment, moment}};
 use crate::{app::{log_err, tr}, settings::Store, sys, ui::gfx::Image, win, workspaces::desktop};
 use serde_json::{Value, json};
 use std::{cell::RefCell, path::{Path, PathBuf}, rc::Rc};
@@ -444,10 +444,13 @@ impl Host for System {
     fn general(&self) -> Value {
         Store::read(&Store { root: self.root.clone() }.general_path()).unwrap_or_default()
     }
-    fn files(&self, text: &str, excluded: &[String]) -> Vec<(String, String)> {
-        let question = format!("{text}\0{}", excluded.join("\r"));
+    fn everything(&self) -> bool {
+        everything::find().is_some()
+    }
+    fn files(&self, text: &str, excluded: &[String], everything: bool) -> Vec<(String, String)> {
+        let question = format!("{text}\0{}\0{everything}", excluded.join("\r"));
         let (text, excluded) = (text.to_string(), excluded.to_vec());
-        self.later.ask("files", &question, move || com::files(&text, &excluded))
+        self.later.ask("files", &question, move || everything.then(|| everything::files(&text, &excluded)).flatten().unwrap_or_else(|| com::files(&text, &excluded)))
     }
     fn onenote(&self, text: &str) -> Vec<onenote::Page> {
         let asked = text.to_string();

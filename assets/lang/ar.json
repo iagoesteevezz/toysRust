@@ -1571,5 +1571,7 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "زرقاء ما دام الكمبيوتر في وضع التنبيه، ورمادية في غير ذلك. انقر فوقها للتغيير",
   "Disconnect" : "قطع الاتصال",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "تعذّر على Windows تغيير هذه الشاشة. تأكد من أنها قيد التشغيل وأن كابلها موصول.",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "تتطلب الشفافية Windows 11 22H2. نوافذ ToysRust معتمة على هذا الكمبيوتر."
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "تتطلب الشفافية Windows 11 22H2. نوافذ ToysRust معتمة على هذا الكمبيوتر.",
+  "Search with Everything" : "البحث باستخدام Everything",
+  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "تأتي النتائج من Everything من voidtools ما دام مفتوحًا، وإلا فمن فهرس Windows."
 }

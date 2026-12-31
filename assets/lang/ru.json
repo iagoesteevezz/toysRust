@@ -1571,5 +1571,7 @@
   "Blue while the computer is kept awake, gray while it is not. Click it to change it" : "Синий, пока компьютер не засыпает, серый в остальное время. Щёлкните его, чтобы изменить режим",
   "Disconnect" : "Отключить",
   "Windows could not change that monitor. Check that it is turned on and that its cable is plugged in." : "Windows не удалось изменить этот монитор. Проверьте, что он включён и его кабель подключён.",
-  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Для прозрачности нужна Windows 11 22H2. На этом компьютере окна ToysRust непрозрачные."
+  "Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid." : "Для прозрачности нужна Windows 11 22H2. На этом компьютере окна ToysRust непрозрачные.",
+  "Search with Everything" : "Искать с помощью Everything",
+  "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Результаты берутся из Everything от voidtools, пока программа открыта, иначе — из индекса Windows."
 }
