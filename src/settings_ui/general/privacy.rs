@@ -160,6 +160,7 @@ impl Settings {
             ('\u{E721}', tr("Web searches", "Búsquedas en la web"), tr("PowerToys Run and Command Palette only open your browser, and only when you choose the result.", "PowerToys Run y Command Palette solo abren tu navegador, y solo cuando eliges el resultado.")),
             ('\u{E81D}', tr("Your location", "Tu ubicación"), tr("Light Switch asks Windows for it only when you press the button to get it.", "Light Switch se la pide a Windows solo cuando pulsas el botón para obtenerla.")),
             ('\u{EA86}', tr("Command Palette extensions", "Extensiones de Command Palette"), tr("Those made by others are separate programs and may use the network on their own.", "Las hechas por otros son programas aparte y pueden usar la red por su cuenta.")),
+            ('\u{EA86}', tr("PowerToys Run plugins", "Complementos de PowerToys Run"), tr("Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it.", "Los hechos por otros pueden usar la red por su cuenta. El primero que añades descarga .NET de Microsoft si este PC no lo tiene.")),
         ];
         for (glyph, title, desc) in others {
             cards::card(ui, c, &Card { art: Art::Glyph(glyph), desc, ..Card::new(title) });

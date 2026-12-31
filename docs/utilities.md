@@ -301,6 +301,13 @@ Start a query with a plugin's keyword to ask only that plugin. The keywords can 
 
 ToysRust has PowerToys' twenty plugins built in.
 
+The [plugins the community makes](https://github.com/microsoft/PowerToys/blob/main/doc/thirdPartyRunPlugins.md) work too, the same files made for PowerToys:
+
+- On the Settings page, "Add from a .zip" takes the file its author publishes. Or put its folder yourself in `%LOCALAPPDATA%\Microsoft\PowerToys\PowerToys Run\Plugins`, the one PowerToys uses. "Open folder" goes there.
+- That is all: the next time you open PowerToys Run it is there, with its keyword and its options on the Settings page. The ones you already had in PowerToys need nothing.
+- They are written for .NET. If the PC does not have .NET 11, ToysRust downloads it from Microsoft with the first plugin, about 90 MB, to a folder of its own. Uninstalling ToysRust removes it.
+- They run in a process apart, which only exists if you have one on. A plugin is a program: add those of authors you trust.
+
 ## Peek
 
 Previews the file selected in Explorer.

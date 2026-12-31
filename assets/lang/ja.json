@@ -1590,5 +1590,7 @@
   "Add from a .zip…" : ".zip から追加…",
   "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "コミュニティが作成した PowerToys Run 用プラグインはここでも動作します。この PC に .NET がない場合は、最初のプラグインで一度だけ Microsoft からダウンロードします。",
   "Community plugins" : "コミュニティのプラグイン",
-  "Plugins" : "プラグイン"
+  "Plugins" : "プラグイン",
+  "PowerToys Run plugins" : "PowerToys Run のプラグイン",
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "他の人が作成したものは、独自にネットワークを使用することがあります。この PC に .NET がない場合は、最初に追加したときに Microsoft からダウンロードします。"
 }

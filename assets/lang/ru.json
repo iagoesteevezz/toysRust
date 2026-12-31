@@ -1590,5 +1590,7 @@
   "Add from a .zip…" : "Добавить из .zip…",
   "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "Плагины, которые сообщество создаёт для PowerToys Run, работают и здесь. Первый из них один раз загрузит .NET с сайта Microsoft, если его нет на этом компьютере.",
   "Community plugins" : "Плагины сообщества",
-  "Plugins" : "Плагины"
+  "Plugins" : "Плагины",
+  "PowerToys Run plugins" : "Плагины PowerToys Run",
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Созданные другими могут сами использовать сеть. Первый добавленный плагин загрузит .NET с сайта Microsoft, если его нет на этом компьютере."
 }

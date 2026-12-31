@@ -1590,5 +1590,7 @@
   "Add from a .zip…" : ".zip dosyasından ekle…",
   "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "Topluluğun PowerToys Run için yaptığı eklentiler burada da çalışır. Bu bilgisayarda yoksa, ilk eklenti .NET'i Microsoft'tan bir kez indirir.",
   "Community plugins" : "Topluluk eklentileri",
-  "Plugins" : "Eklentiler"
+  "Plugins" : "Eklentiler",
+  "PowerToys Run plugins" : "PowerToys Run eklentileri",
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Başkalarının yaptıkları ağı kendi başlarına kullanabilir. Bu bilgisayarda yoksa, eklediğiniz ilk eklenti .NET'i Microsoft'tan indirir."
 }

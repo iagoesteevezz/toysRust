@@ -1590,5 +1590,7 @@
   "Add from a .zip…" : "從 .zip 新增…",
   "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "社群為 PowerToys Run 製作的外掛程式在這裡也能使用。如果這台電腦沒有 .NET，第一個外掛程式會從 Microsoft 下載一次。",
   "Community plugins" : "社群外掛程式",
-  "Plugins" : "外掛程式"
+  "Plugins" : "外掛程式",
+  "PowerToys Run plugins" : "PowerToys Run 外掛程式",
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "他人製作的外掛程式可能會自行使用網路。如果這台電腦沒有 .NET，新增第一個外掛程式時會從 Microsoft 下載。"
 }

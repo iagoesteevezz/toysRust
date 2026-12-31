@@ -125,7 +125,9 @@ impl Settings {
         if community::supported() {
             self.add_plugins(ui, c, enabled);
         }
-        for (k, p) in cfg.plugins.iter().enumerate() {
+        // Those that others make first, under what adds them.
+        for k in (PLUGINS.len()..cfg.plugins.len()).chain(0..PLUGINS.len()) {
+            let p = &cfg.plugins[k];
             let which = cfg.other(k).map_or_else(|| Which::Ours(&PLUGINS[k]), Which::Other);
             let (id, about) = match which {
                 Which::Ours(spec) => (spec.guid, text(spec.about).to_string()),

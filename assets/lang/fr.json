@@ -1590,5 +1590,7 @@
   "Add from a .zip…" : "Ajouter depuis un .zip…",
   "The plugins the community makes for PowerToys Run work here too. The first one downloads .NET from Microsoft, once, if this PC does not have it." : "Les plug-ins créés par la communauté pour PowerToys Run fonctionnent aussi ici. Le premier télécharge .NET depuis Microsoft, une seule fois, si ce PC ne l’a pas.",
   "Community plugins" : "Plug-ins de la communauté",
-  "Plugins" : "Plug-ins"
+  "Plugins" : "Plug-ins",
+  "PowerToys Run plugins" : "Plug-ins de PowerToys Run",
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Ceux créés par d’autres peuvent utiliser le réseau de leur côté. Le premier que vous ajoutez télécharge .NET depuis Microsoft si ce PC ne l’a pas."
 }
