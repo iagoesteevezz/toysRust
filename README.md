@@ -272,15 +272,12 @@ Every release is built from this repository by [GitHub Actions](.github/workflow
 
 ## Contributors
 
-<table>
-  <tr>
-    <td align="center"><a href="https://github.com/iagoesteevezz"><img src="https://github.com/iagoesteevezz.png?size=128" width="64" alt=""><br><b>iagoesteevezz</b></a><br><sub>Creator</sub></td>
-    <td align="center"><a href="https://github.com/JasimAlrawie"><img src="https://github.com/JasimAlrawie.png?size=128" width="64" alt=""><br><b>Jasim Alrawie</b></a><br><sub>Arabic translation</sub></td>
-    <td align="center"><a href="https://github.com/crazyro6"><img src="https://github.com/crazyro6.png?size=128" width="64" alt=""><br><b>crazyro6</b></a><br><sub>404 page of the website</sub></td>
-  </tr>
-</table>
+<p align="center">Thank you to everyone who has helped make ToysRust better.</p>
 
-Want to be here? Fix a text in your language or [suggest something](https://github.com/iagoesteevezz/toysRust/issues/new/choose).
+<p align="center">
+  <a href="https://github.com/JasimAlrawie"><img src="docs/readme/contributors/JasimAlrawie.svg" width="110" alt="Jasim Alrawie"></a>
+  <a href="https://github.com/crazyro6"><img src="docs/readme/contributors/crazyro6.svg" width="110" alt="crazyro6"></a>
+</p>
 
 ## Thanks
 
