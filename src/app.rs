@@ -49,7 +49,7 @@ pub fn log_err<E: Display>(what: &str, r: std::result::Result<(), E>) {
 
 fn message(text: &str) {
     let text = sys::wide(text);
-    unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), w!("ToysRust"), MB_ICONINFORMATION) };
+    unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), w!("ToysRust"), crate::sys::reading() | MB_ICONINFORMATION) };
 }
 
 /// We have no console of our own: the text goes where our output was sent, to the console we were
@@ -408,7 +408,7 @@ fn ask(host: HWND, dir: &std::path::Path, root: &std::path::Path, state: &update
     };
     let text = format!("{} ToysRust {}\n\n{question}", tr("A new version is available:", "Hay una versión nueva:"), state.version);
     let wide = sys::wide(&text);
-    let answer = unsafe { MessageBoxW(None, PCWSTR(wide.as_ptr()), w!("ToysRust"), MB_YESNO | MB_ICONINFORMATION | MB_SETFOREGROUND | MB_TOPMOST) };
+    let answer = unsafe { MessageBoxW(None, PCWSTR(wide.as_ptr()), w!("ToysRust"), crate::sys::reading() | MB_YESNO | MB_ICONINFORMATION | MB_SETFOREGROUND | MB_TOPMOST) };
     if answer != IDYES {
         return;
     }

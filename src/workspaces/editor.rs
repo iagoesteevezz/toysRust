@@ -483,7 +483,8 @@ impl Editor {
         ui.card(card);
         let side = (wide / 2.).clamp(280., 360.).min(wide - 2. * pad - 160.);
         let column = card.right() - pad - side;
-        self.preview(ui, rect(x + pad, y + pad, column - x - pad - 24., tall), &d.w, &d.included);
+        let screens = rect(x + pad, y + pad, column - x - pad - 24., tall);
+        ui.straight(screens, |ui| self.preview(ui, screens, &d.w, &d.included));
         let name = tr("Workspace name", "Nombre del espacio de trabajo");
         ui.label = (name.into(), String::new());
         if let Typed::Changed(s) | Typed::Done(s) = ui.text_box(id_of(2, "name"), rect(column, y + pad, side, ROW), &d.w.name, BoxOpts { placeholder: name, ..Default::default() }) {

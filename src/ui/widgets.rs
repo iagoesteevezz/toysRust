@@ -393,7 +393,7 @@ impl Ui {
     }
 
     pub fn text_box(&mut self, id: Id, r: Rect, value: &str, o: BoxOpts) -> Typed {
-        let mut out = match &self.blurred {
+        let out = match &self.blurred {
             Some((b, text)) if *b == id => Typed::Done(text.clone()),
             _ => Typed::No,
         };
@@ -420,14 +420,23 @@ impl Ui {
         style.size = o.size.unwrap_or(style.size);
         let line = style.line();
         let inner = if o.lines { rect(r.x + left, r.y + 7., r.w - left - 14., r.h - 14.) } else { rect(r.x + left, r.cy() - line / 2., r.w - left - 8. - o.right, line) };
-        let width = if o.lines { inner.w } else { 1e5 };
 
-        if !st.focus {
+        // Boxes of prose start at the right; code always does at the left.
+        let end = self.rtl && !o.mono;
+        let r = if self.rtl { r.mirror(inner.x + inner.right()) } else { r };
+        self.straight(inner, |ui| ui.box_inside(id, r, inner, value, o, style, st.focus, end, out))
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn box_inside(&mut self, id: Id, r: Rect, inner: Rect, value: &str, o: BoxOpts, style: Style, focused: bool, end: bool, mut out: Typed) -> Typed {
+        let (th, dim, line) = (self.th.clone(), self.dim(o.enabled), style.line());
+        let width = if o.lines { inner.w } else { 1e5 };
+        let shift = |l: &Layout| if end { (inner.w - l.w).max(0.) } else { 0. };
+        if !focused {
             let normal = value.replace("\r\n", "\n").replace('\r', "\n");
             let (s, c) = if value.is_empty() { (o.placeholder, th.ink3) } else { (normal.as_str(), self.ink_for(o.enabled)) };
             let l = self.text.layout(s, if o.lines { style } else { style.wrap(Wrap::Ellipsis) }, inner.w);
             let y = if o.lines { self.box_scroll(id, inner, l.h) } else { 0. };
-            self.clipped(inner.inset(-1., 0.), |ui| ui.put(&l, inner.x, inner.y - y, c.alpha(dim)));
+            self.clipped(inner.inset(-1., 0.), |ui| ui.put(&l, inner.x + shift(&l), inner.y - y, c.alpha(dim)));
             return out;
         }
 
@@ -454,10 +463,10 @@ impl Ui {
             let _ = unsafe { l.raw.HitTestTextPosition(i as u32, false, &mut x, &mut y, &mut m) };
             (x, y)
         };
-        let point = |e: &Editing, at: (f32, f32)| (at.0 - inner.x + e.scroll.0, at.1 - inner.y + e.scroll.1);
+        let point = |e: &Editing, l: &Layout, at: (f32, f32)| (at.0 - inner.x - shift(l) + e.scroll.0, at.1 - inner.y + e.scroll.1);
         match self.event.clone() {
             Some(Ev::Press { id: i, at, clicks, shift }) if i == id => {
-                let p = point(&e, at);
+                let p = point(&e, &l, at);
                 let i = to_index(&l, p.0, p.1);
                 match clicks {
                     1 => e.edit.move_to(i, shift),
@@ -467,7 +476,7 @@ impl Ui {
                 e.selecting = clicks == 1;
             }
             Some(Ev::Drag { id: i, at }) if i == id && e.selecting => {
-                let p = point(&e, at);
+                let p = point(&e, &l, at);
                 e.edit.move_to(to_index(&l, p.0, p.1), true);
             }
             Some(Ev::SetText(i, s)) if i == id => {
@@ -481,8 +490,10 @@ impl Ui {
             let ctrl = m.ctrl && !m.alt;
             let (x, y) = place(&l, e.edit.caret);
             let mut used = true;
+            let leftwards = unsafe { l.raw.GetReadingDirection() } == windows::Win32::Graphics::DirectWrite::DWRITE_READING_DIRECTION_RIGHT_TO_LEFT;
+            let (first, last) = if leftwards { (1e5, 0.) } else { (0., 1e5) };
             match key {
-                VK_LEFT | VK_RIGHT => e.edit.arrow(key == VK_RIGHT, ctrl, m.shift),
+                VK_LEFT | VK_RIGHT => e.edit.arrow((key == VK_RIGHT) != leftwards, ctrl, m.shift),
                 VK_UP | VK_DOWN | VK_PRIOR | VK_NEXT if o.lines => {
                     let by = match key {
                         VK_UP => -line,
@@ -497,11 +508,11 @@ impl Ui {
                 VK_HOME if ctrl || !o.lines => e.edit.move_to(0, m.shift),
                 VK_END if ctrl || !o.lines => e.edit.move_to(usize::MAX, m.shift),
                 VK_HOME => {
-                    let i = to_index(&l, 0., y + line / 2.).max(e.edit.line(e.edit.caret).start);
+                    let i = to_index(&l, first, y + line / 2.).max(e.edit.line(e.edit.caret).start);
                     e.edit.move_to(i, m.shift);
                 }
                 VK_END => {
-                    let i = to_index(&l, 1e5, y + line / 2.).min(e.edit.line(e.edit.caret).end);
+                    let i = to_index(&l, last, y + line / 2.).min(e.edit.line(e.edit.caret).end);
                     // The end of a wrapped line is also the start of the next one: stay on this one.
                     let i = if place(&l, i).1 > y + 1. { e.edit.step(i, false, false) } else { i };
                     e.edit.move_to(i, m.shift);
@@ -557,7 +568,7 @@ impl Ui {
         if !o.lines {
             e.scroll.0 = e.scroll.0.clamp((cx + 2. - inner.w).max(0.), cx.max(0.)).min((l.w + 2. - inner.w).max(0.));
         }
-        let (ox, oy) = (inner.x - e.scroll.0, inner.y - e.scroll.1);
+        let (ox, oy) = (inner.x + shift(&l) - e.scroll.0, inner.y - e.scroll.1);
         let selection = e.edit.selection();
         self.clipped(rect(inner.x - 1., inner.y, inner.w + 2., inner.h), |ui| {
             if !selection.is_empty() {
@@ -573,7 +584,8 @@ impl Ui {
             }
             ui.put(&l, ox, oy, th.ink);
             if e.edit.text.is_empty() {
-                ui.say(o.placeholder, style.wrap(Wrap::Ellipsis), inner.x, inner.y + line / 2., inner.w, th.ink3);
+                let x = if end { inner.right() - ui.measure(o.placeholder, style).min(inner.w) } else { inner.x };
+                ui.say(o.placeholder, style.wrap(Wrap::Ellipsis), x, inner.y + line / 2., inner.w, th.ink3);
             }
             let caret = rect(ox + cx, oy + cy + 1., 1., line - 2.);
             ui.caret = Some(caret);

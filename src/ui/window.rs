@@ -314,12 +314,12 @@ fn hit_test(hwnd: HWND, screen: POINT, normal: LRESULT) -> LRESULT {
         // Hidden ones are never dragged; Command Palette's dock is one of them until it places itself.
         let at = (p.x as f32 / w.ui.scale, p.y as f32 / w.ui.scale);
         if let (true, Some(strips)) = (w.flyout, w.ui.strips) {
-            return strip_hit(at, w.ui.size, strips, w.ui.node_at(at).is_none());
+            return strip_hit(at, w.ui.size, strips, w.ui.node_at(w.ui.flip(at)).is_none());
         }
         if w.flyout || w.hidden || w.full.is_some() {
             return HTCLIENT;
         }
-        match w.ui.node_at(at).map(|n| n.id) {
+        match w.ui.node_at(w.ui.flip(at)).map(|n| n.id) {
             // The thin top border goes first: it is the only way to grab it.
             Some(CAP_CLOSE | CAP_MAX | CAP_MIN) | None if at.1 < 5. && !w.ui.maximized => HTTOP,
             Some(CAP_CLOSE) => HTCLOSE,
@@ -424,7 +424,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 if released {
                     w.ui.mouse_cancel();
                 }
-                w.ui.mouse_move(&mut *w.view, client(point(lp)))
+                w.ui.mouse_move(&mut *w.view, w.ui.flip(client(point(lp))))
             });
             track_leave(hwnd, Default::default());
             if changed == Some(true) {
@@ -437,10 +437,10 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         }
         WM_LBUTTONDOWN => {
             unsafe { SetCapture(hwnd) };
-            input(hwnd, |ui, v| ui.mouse_down(v, client(point(lp)), wp.0 & 4 != 0));
+            input(hwnd, |ui, v| ui.mouse_down(v, ui.flip(client(point(lp))), wp.0 & 4 != 0));
         }
         WM_LBUTTONUP => {
-            input(hwnd, |ui, v| ui.mouse_up(v, client(point(lp))));
+            input(hwnd, |ui, v| ui.mouse_up(v, ui.flip(client(point(lp)))));
             let _ = unsafe { ReleaseCapture() };
         }
         WM_CAPTURECHANGED => {
@@ -448,7 +448,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         }
         WM_NCMOUSEMOVE => {
             let on_button = caption_id(wp.0 as u32).is_some();
-            let changed = with(|w| if on_button { w.ui.mouse_move(&mut *w.view, from_screen(point(lp))) } else { w.ui.mouse_move(&mut *w.view, (-1., -1.)) });
+            let changed = with(|w| if on_button { w.ui.mouse_move(&mut *w.view, w.ui.flip(from_screen(point(lp)))) } else { w.ui.mouse_move(&mut *w.view, (-1., -1.)) });
             track_leave(hwnd, TME_NONCLIENT);
             if changed == Some(true) {
                 repaint(hwnd);
@@ -459,7 +459,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             if caption_id(wp.0 as u32).is_none() {
                 return default();
             }
-            input(hwnd, |ui, v| ui.mouse_down(v, from_screen(point(lp)), false));
+            input(hwnd, |ui, v| ui.mouse_down(v, ui.flip(from_screen(point(lp))), false));
         }
         WM_NCLBUTTONUP => {
             let Some((id, command)) = caption_id(wp.0 as u32) else { return default() };
@@ -472,7 +472,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             let mut lines = 3u32;
             let _ = unsafe { SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, Some(&mut lines as *mut _ as *mut _), Default::default()) };
             let notches = (wp.0 >> 16) as i16 as f32 / 120.;
-            input(hwnd, |ui, _| ui.wheel(from_screen(point(lp)), notches * lines.min(20) as f32, notches));
+            input(hwnd, |ui, _| ui.wheel(ui.flip(from_screen(point(lp))), notches * lines.min(20) as f32, notches));
         }
         WM_KEYUP | WM_SYSKEYUP => {
             let was = with(|w| wp.0 as u16 == VK_MENU.0 && std::mem::take(&mut w.ui.alt));

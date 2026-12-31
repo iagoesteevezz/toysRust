@@ -332,7 +332,7 @@ fn follow(owner: HWND, uri: String) {
     // Off the handler: a message box inside it would run the web view again while it is busy.
     std::thread::spawn(move || {
         let text = sys::wide(&format!("{}\n\n{uri}", crate::app::tr("Open this link in your browser?", "¿Abrir este enlace en el navegador?")));
-        let answer = unsafe { MessageBoxW(Some(HWND(owner as *mut _)), PCWSTR(text.as_ptr()), w!("Peek"), MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) };
+        let answer = unsafe { MessageBoxW(Some(HWND(owner as *mut _)), PCWSTR(text.as_ptr()), w!("Peek"), crate::sys::reading() | MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) };
         if answer == IDYES {
             super::shell::open(Path::new(&uri), false);
         }
