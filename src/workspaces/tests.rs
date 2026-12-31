@@ -467,7 +467,7 @@ mod windows_side {
         write(&mut ui, &mut view, tr("Workspace name", "Nombre del espacio de trabajo"), "Morning");
         click(&mut ui, &mut view, &format!("{} Editor", tr("Options", "Opciones")));
         fits(&ui, "options");
-        write(&mut ui, &mut view, tr("CLI arguments", "Argumentos"), "a.txt");
+        write(&mut ui, &mut view, tr("CLI arguments", "Argumentos"), r"C:\a.txt");
         write(&mut ui, &mut view, tr("Left", "Izquierda"), "50");
         // Leaving the box applies the number.
         write(&mut ui, &mut view, tr("Workspace name", "Nombre del espacio de trabajo"), "Morning");
@@ -476,7 +476,7 @@ mod windows_side {
         click(&mut ui, &mut view, tr("Save", "Guardar"));
         assert!(matches!(view.page, Page::List), "{}", ui.nodes.len());
         let saved = Files::new(&root).load().unwrap();
-        assert_eq!((saved[0].name.as_str(), saved[0].apps.len(), saved[0].apps[0].args.as_str(), saved[0].apps[0].position.x, saved[0].shortcut), ("Morning", 1, "a.txt", 50, true));
+        assert_eq!((saved[0].name.as_str(), saved[0].apps.len(), saved[0].apps[0].args.as_str(), saved[0].apps[0].position.x, saved[0].shortcut), ("Morning", 1, r"C:\a.txt", 50, true));
         assert_eq!(saved[0].apps[0].desktop, 2);
         // The private instance keeps its shortcuts in its own folder.
         assert!(root.join("Desktop").join("Morning.lnk").is_file());
