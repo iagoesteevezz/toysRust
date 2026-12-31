@@ -76,7 +76,19 @@ impl Props<'_> {
         self.get(key).as_str()
     }
     pub fn color(&self, key: &str, default: &str) -> Argb {
-        self.str(key).and_then(parse_color).or_else(|| parse_color(default)).expect("valid default color")
+        let saved = self.str(key).and_then(|s| Some(Argb { a: self.old_opacity(s).unwrap_or(parse_color(s)?.a), ..parse_color(s)? }));
+        saved.or_else(|| parse_color(default)).expect("valid default color")
+    }
+    /// Older versions of PowerToys saved Find My Mouse's and Mouse Highlighter's colors as `#RRGGBB`, with their opacity apart.
+    fn old_opacity(&self, color: &str) -> Option<u8> {
+        if color.len() != 7 {
+            return None;
+        }
+        let of = |key, max| self.get(key).as_f64().filter(|v| (0. ..=max).contains(v));
+        let percent = |v: f64| ((v as u32 * 255 + 50) / 100) as u8;
+        // The first version of Mouse Highlighter counted to 255.
+        let highlight = || if self.0["version"] == "1.0" { of("highlight_opacity", 255.).map(|v| v as u8) } else { of("highlight_opacity", 100.).map(percent) };
+        of("overlay_opacity", 100.).map(percent).or_else(highlight)
     }
     pub fn hotkey(&self, key: &str, default: Hotkey) -> Hotkey {
         let v = self.get(key);
@@ -184,6 +196,17 @@ mod tests {
         assert_eq!(p.hotkey("same", default), here, "as PowerToys saves it");
         // What the user chose is what it is.
         assert_eq!(p.hotkey("other", default), Hotkey { win: true, ctrl: true, key: BACKTICK, ..Default::default() });
+    }
+
+    #[test]
+    fn an_opacity_saved_apart_goes_into_the_color() {
+        let color = |v: Value| Props(&v).color("c", "#80000000").a;
+        assert_eq!(color(json!({"properties": {"c": {"value": "#000000"}, "overlay_opacity": {"value": 50}}})), 128);
+        assert_eq!(color(json!({"version": "1.1", "properties": {"c": {"value": "#000000"}, "highlight_opacity": {"value": 65}}})), 166);
+        assert_eq!(color(json!({"version": "1.0", "properties": {"c": {"value": "#000000"}, "highlight_opacity": {"value": 160}}})), 160);
+        assert_eq!(color(json!({"properties": {"c": {"value": "#000000"}}})), 255);
+        // The color has its own once PowerToys saves it again, and the old number stays in the file.
+        assert_eq!(color(json!({"properties": {"c": {"value": "#40000000"}, "overlay_opacity": {"value": 50}}})), 0x40);
     }
 
     #[test]
