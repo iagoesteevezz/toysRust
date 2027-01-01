@@ -18,6 +18,7 @@ mod mwb;
 mod oobe;
 mod own;
 mod pages;
+mod paste_ai;
 mod panel;
 mod perf;
 mod power_display;
@@ -287,6 +288,7 @@ pub struct Settings {
     pending: Option<(usize, &'static Field, String)>,
     mwb: mwb::Form,
     run: run_plugins::State,
+    ai: paste_ai::State,
     /// The tour, while it is being taken.
     tour: Option<tour::Tour>,
     /// The card that asks for a star is in view.
@@ -296,10 +298,11 @@ pub struct Settings {
 impl Settings {
     pub fn new(data: Data, host: HWND) -> Self {
         let mode = (general::mode_of(&data.general), crate::prefs::look_of(&data.own));
-        Self { data, host, monitor: Default::default(), startup: None, host_page: Default::default(), page: Page::Home, groups: Default::default(), general_open: None, search: Default::default(), target: None, mode, undo: None, opened: Default::default(), dialog: None, picking: None, fonting: None, pending: None, mwb: Default::default(), run: Default::default(), tour: None, star: false }
+        Self { data, host, monitor: Default::default(), startup: None, host_page: Default::default(), page: Page::Home, groups: Default::default(), general_open: None, search: Default::default(), target: None, mode, undo: None, opened: Default::default(), dialog: None, picking: None, fonting: None, pending: None, mwb: Default::default(), run: Default::default(), ai: Default::default(), tour: None, star: false }
     }
     fn flush(&mut self) {
         self.flush_apps();
+        self.ai.save_key();
         if let Some((i, f, text)) = self.pending.take()
             && let Some(page) = pages::of(ALL[i].key)
         {

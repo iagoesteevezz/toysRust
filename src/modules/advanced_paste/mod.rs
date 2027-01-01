@@ -1,4 +1,5 @@
-//! Advanced Paste without its AI part: the clipboard is converted, replaced and Ctrl+V is pressed.
+//! Advanced Paste: the clipboard is converted, replaced and Ctrl+V is pressed. `ai` is the part that asks a model.
+pub(crate) mod ai;
 pub(crate) mod clip;
 mod convert;
 mod markup;
@@ -88,6 +89,8 @@ struct Options {
     result_preview: bool,
     close_on_blur: bool,
     quality: i32,
+    /// "Paste with AI", if it is on and may be used.
+    ai: Option<ai::Settings>,
 }
 
 fn options(p: &Props) -> Options {
@@ -115,6 +118,7 @@ fn options(p: &Props) -> Options {
         result_preview: p.bool("ShowCustomPreview", true),
         close_on_blur: p.bool("CloseAfterLosingFocus", false),
         quality: p.int("paste-as-jpg-quality", 90, 1..=100),
+        ai: p.bool("ai_enabled", false).then(|| ai::Settings::read(p)).filter(|s| !ai::server(s).is_ok_and(|s| ai::forbidden(&s).is_some())),
     }
 }
 

@@ -506,6 +506,11 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 return default();
             }
         }
+        // Asked again for a window that has a box to type in.
+        COME if with(|w| w.quiet) == Some(false) => {
+            sys::empty_input();
+            let _ = unsafe { SetForegroundWindow(hwnd) };
+        }
         COME => come(hwnd, 0),
         KEY if wp.0 == 0 => leave(hwnd),
         KEY => input(hwnd, |ui, v| {
@@ -633,6 +638,24 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
     LRESULT(0)
 }
 
+/// A window of `run_quiet` that now has a box to type in: from here on it is like any other.
+pub fn take_focus() {
+    let hwnd = sys::host();
+    if with(|w| {
+        w.quiet = false;
+        w.hidden
+    }) != Some(false)
+    {
+        return;
+    }
+    quiet::stop();
+    unsafe {
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & !(WS_EX_NOACTIVATE.0 as isize));
+        sys::empty_input();
+        let _ = SetForegroundWindow(hwnd);
+    }
+}
+
 /// Shows a quiet window over the rest and takes the keys that are for it, or the focus if that is not enough.
 fn come(hwnd: HWND, opened: u16) {
     let over = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW;
@@ -708,7 +731,8 @@ pub fn run(o: Options, th: Theme, view: Box<dyn View>) -> Result<()> {
 }
 
 /// The same without taking the focus from the program in front, so its menus and dialogs stay open. `opened` is
-/// the key of the shortcut that asked for it. Not for windows with text boxes: only the keys to choose arrive.
+/// the key of the shortcut that asked for it. Only the keys to choose arrive:
+/// a view that shows a text box calls `take_focus` first.
 pub fn run_quiet(o: Options, th: Theme, view: Box<dyn View>, opened: u8) -> Result<()> {
     show(o, th, view, Some(opened))
 }
