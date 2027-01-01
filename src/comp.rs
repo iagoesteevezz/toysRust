@@ -237,7 +237,8 @@ impl Text {
     }
     /// Symbol of Windows' icon font.
     pub fn icon(c: &Compositor, symbol: char, size: f32, ink: Argb) -> Result<Self> {
-        Self::with_font(c, w!("Segoe Fluent Icons"), symbol.encode_utf8(&mut [0; 4]), size, 400, ink, f32::MAX)
+        let font = sys::wide(crate::win::icon_font());
+        Self::with_font(c, PCWSTR(font.as_ptr()), symbol.encode_utf8(&mut [0; 4]), size, 400, ink, f32::MAX)
     }
     fn with_font(c: &Compositor, font: PCWSTR, text: &str, size: f32, weight: i32, ink: Argb, max_width: f32) -> Result<Self> {
         // Outlines have whole coordinates, so take them from a larger font.

@@ -118,7 +118,7 @@ fn results_are_ranked_by_score_boost_and_use() {
     let chosen = ask("note").remove(1);
     let mut used = json!({});
     for _ in 0..40 {
-        record(&mut used, &chosen, "note", "2026-12-27T10:00:00Z");
+        record(&mut used, &chosen, &cfg(), "note", "2026-12-27T10:00:00Z");
     }
     assert_eq!(used["Records"][chosen.record_key()]["SelectedCount"], 40);
     assert_eq!(run_query("note", &cfg(), &Fake, &used)[0].title, chosen.title);
@@ -236,7 +236,7 @@ fn reads_this_computer() {
     let adapters = system.adapters();
     println!("adapters: {} {} up", adapters.len(), adapters.iter().filter(|a| a.up && !a.ipv4.is_empty()).count());
     println!("vscode: {:?}", system.vscode().iter().map(|s| super::vscode::query("", std::slice::from_ref(s), &|p| system.kind(p).is_some()).len()).collect::<Vec<_>>());
-    println!("index: {} files, partly {}", system.files("notepad", &[]).len(), system.partly_indexed());
+    println!("index: {} files, partly {}", system.files("notepad", &[], false).len(), system.partly_indexed());
     println!("terminals: {:?}", system.terminals().iter().map(|t| super::terminal::profiles(&t.settings).len()).collect::<Vec<_>>());
     println!("commands: {:?}", ["regedit", "winver.exe", "control", "nothing-like-it"].map(|n| system.command(n)));
     println!("{} apps without id: {:?}", system.apps().iter().filter(|a| a.aumid.is_empty()).count(), system.apps().iter().filter(|a| a.aumid.is_empty()).map(|a| a.path.rsplit('.').next().unwrap_or("").to_string()).collect::<std::collections::HashSet<_>>());

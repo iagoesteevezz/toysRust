@@ -17,6 +17,11 @@ fn ready_made(choice: &material::Choice) -> Option<usize> {
 impl Settings {
     /// What is behind the windows and flyouts, and the adjustable glass.
     pub(super) fn glass_page(&mut self, ui: &mut Ui, c: &mut Col) {
+        if !material::supported() {
+            let text = tr("Transparency needs Windows 11 22H2. On this computer ToysRust's windows are solid.", "La transparencia necesita Windows 11 22H2. En este equipo las ventanas de ToysRust son sólidas.");
+            c.y += ui.info(c.x, c.y + 4., c.w, Tone::Info, text) + 8.;
+            return;
+        }
         let choice = material::Choice::read(&self.data.own);
         self.looks(ui, c, &choice);
         cards::group(ui, c, tr("Materials", "Materiales"));

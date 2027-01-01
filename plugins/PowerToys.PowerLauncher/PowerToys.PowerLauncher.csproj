@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Wox.Plugin/Wox.Plugin.csproj" />
+  </ItemGroup>
+</Project>

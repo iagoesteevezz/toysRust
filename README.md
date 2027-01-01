@@ -165,6 +165,7 @@ Every utility has its section in [the guide](docs/utilities.md): shortcut, optio
 
 - It installs for your user only, without administrator rights, in `%LOCALAPPDATA%\Programs\ToysRust`, with a Start menu shortcut.
 - The installed copy looks for a new version once a day and asks before installing it.
+- To carry it on a USB drive, do not install it: turn on **Portable mode** in Settings › Backup and restore, and the settings go in a folder beside the program.
 - From a terminal: `toysrust.exe --install`, or `toysrust.exe --install --quiet` for no questions.
 - To remove it, use Windows' "Installed apps" or `toysrust.exe --uninstall`. Your settings are kept.
 - It needs 64-bit Windows 11. It has not been tested on Windows 10.
@@ -198,6 +199,13 @@ target/release/toysrust.exe --settings-dir C:/path/to/a/folder
 ```
 
 Its shortcuts are PowerToys' in that mode too: change them in that folder's `settings.json` files if both programs are going to be open.
+
+`plugins/` is what runs the community plugins of PowerToys Run, in C#. It needs the .NET 10 SDK, and the program carries it only if it is told where it is:
+
+```sh
+dotnet build plugins/Host -c Release -o target/plugins
+TOYSRUST_PLUGINS_DIR="$PWD/target/plugins" cargo build --release
+```
 
 #### Tests
 
@@ -268,7 +276,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 
 Every release is built from this repository by [GitHub Actions](.github/workflows/release.yml), from a tagged commit of the main branch, with a build provenance attestation, and scanned on VirusTotal before it is offered.
 
-**Privacy.** ToysRust sends no telemetry and collects no personal data. It connects to other systems only to check this repository's releases for updates (Settings › Updates), and when you ask it to: Mouse Without Borders with the computers you connect, or a web search from PowerToys Run or Command Palette.
+**Privacy.** ToysRust sends no telemetry and collects no personal data. It connects to other systems only to check this repository's releases for updates (Settings › Updates), and when you ask it to: Mouse Without Borders with the computers you connect, a web search from PowerToys Run or Command Palette, or .NET, downloaded from Microsoft the first time you add a community plugin to PowerToys Run.
 
 ## Contributors
 

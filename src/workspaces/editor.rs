@@ -34,15 +34,18 @@ pub(super) type Snapshot = (Vec<Window>, Vec<Monitor>);
 /// What the editor asks of the system; tests give their own.
 #[derive(Clone, Copy)]
 pub(super) struct Host {
-    pub capture: fn() -> Snapshot,
+    /// `true` for the windows of every virtual desktop.
+    pub capture: fn(bool) -> Snapshot,
+    /// How many virtual desktops there are.
+    pub desktops: fn() -> usize,
     /// Starts `toysrust` with these arguments; `true` to wait for it and say whether it went well.
     pub spawn: fn(&[String]) -> Option<std::process::Child>,
 }
 
-fn capture_desktop() -> Snapshot {
+fn capture_desktop(every: bool) -> Snapshot {
     let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
     let monitors = desktop::displays().into_iter().map(|d| d.saved).collect();
-    (desktop::Desktop::new().windows(), monitors)
+    (desktop::Desktop::new().windows(every), monitors)
 }
 
 fn spawn(args: &[String]) -> Option<std::process::Child> {
@@ -90,7 +93,7 @@ pub(super) struct Draft {
     pub w: Workspace,
     pub new: bool,
     pub included: Vec<bool>,
-    open: Option<usize>,
+    pub open: Option<usize>,
     /// Ids of applications whose position was written by hand.
     edited: Vec<String>,
     old_name: String,
@@ -130,6 +133,8 @@ pub struct Editor {
     host: Host,
     pub(super) list: Vec<Workspace>,
     pub(super) page: Page,
+    /// Whether to capture every virtual desktop; None until chosen.
+    every: Option<bool>,
     /// The back button was pressed.
     leave: bool,
     sort: usize,
@@ -160,6 +165,7 @@ impl Editor {
             host,
             list: vec![],
             page: Page::List,
+            every: None,
             leave: false,
             sort: Props(&settings).int("sortby", 0, 0..=2) as usize,
             search: String::new(),
@@ -247,14 +253,19 @@ impl Editor {
         });
     }
 
+    /// As chosen, or as the workspace being captured again was.
+    fn every_desktop(&self) -> bool {
+        self.every.unwrap_or_else(|| matches!(&self.page, Page::Capture(Some(d)) if d.w.apps.iter().any(|a| a.desktop > 0)))
+    }
+
     fn start_capture(&mut self) {
         if self.capturing {
             return;
         }
         self.capturing = true;
-        let (send, take, wake) = (self.captured.0.clone(), self.host.capture, self.wake);
+        let (send, take, wake, every) = (self.captured.0.clone(), self.host.capture, self.wake, self.every_desktop());
         std::thread::spawn(move || {
-            if send.send(take()).is_ok() && wake != 0 {
+            if send.send(take(every)).is_ok() && wake != 0 {
                 let _ = unsafe { SetEvent(HANDLE(wake as *mut _)) };
             }
         });
@@ -264,6 +275,7 @@ impl Editor {
     pub(super) fn collect(&mut self) {
         while let Ok((windows, monitors)) = self.captured.1.try_recv() {
             self.capturing = false;
+            self.every = None;
             let Page::Capture(before) = std::mem::replace(&mut self.page, Page::List) else { continue };
             let apps = arrange::capture(&windows, &monitors, new_guid);
             let draft = match before {
@@ -555,10 +567,13 @@ impl Editor {
         let app = &mut d.w.apps[i];
         let id = id_of(3, i);
         let placed = !app.minimized && !app.maximized;
-        let r = rect(x, y, width, 56. + if open { 40. + 68. + 40. + if placed { 40. } else { 0. } + 8. } else { 0. });
+        let r = rect(x, y, width, 56. + if open { 40. + 68. + 80. + if placed { 40. } else { 0. } + 8. } else { 0. });
         ui.card(r);
         self.icon(ui, app, rect(x + 16., y + 16., 24., 24.));
         let mut summary = vec![];
+        if app.desktop > 0 {
+            summary.push(format!("{} {}", tr("Desktop", "Escritorio"), app.desktop));
+        }
         if app.elevated {
             summary.push(tr("Admin", "Administrador").to_string());
         }
@@ -602,6 +617,16 @@ impl Editor {
             app.args = s;
         }
         y += 68.;
+        let numbers: Vec<String> = (1..=((self.host.desktops)() as u32).max(app.desktop).max(2)).map(|n| format!("{} {n}", tr("Desktop", "Escritorio"))).collect();
+        let desktops: Vec<&str> = [tr("The one in use", "El que esté en uso")].into_iter().chain(numbers.iter().map(String::as_str)).collect();
+        let name = tr("Opens on virtual desktop", "Se abre en el escritorio virtual");
+        ui.say(name, BODY, field, y + ROW / 2., inner / 2., ui.th.ink);
+        ui.label = (name.into(), String::new());
+        let dw = ui.dropdown_width(&desktops).max(140.).min(inner / 2.);
+        if let Some(n) = ui.dropdown(id_of(id, "desktop"), rect(r.right() - 16. - dw, y, dw, ROW), &desktops, Some(app.desktop as usize), true) {
+            app.desktop = n as u32;
+        }
+        y += 40.;
         let kinds = [tr("Custom", "Personalizada"), tr("Maximized", "Maximizada"), tr("Minimized", "Minimizada")];
         let chosen = if app.maximized { 1 } else if app.minimized { 2 } else { 0 };
         let position = tr("Window position", "Posición de la ventana");
@@ -693,6 +718,11 @@ impl Editor {
         let text = tr("Edit your layout and click \"Capture\" when finished.", "Coloca las ventanas y pulsa \"Capturar\" al terminar.");
         let text = if self.capturing { tr("Capturing…", "Capturando…") } else { text };
         ui.paragraph(text, BODY, 16., window::CAPTION, w - 32., ui.th.ink);
+        // One that is open while they are made is told too.
+        let every = self.every_desktop();
+        if (every || (self.host.desktops)() > 1) && check(ui, id_of(4, "every"), 16., h - 66., tr("Windows of every virtual desktop", "Ventanas de todos los escritorios virtuales"), every, !self.capturing) {
+            self.every = Some(!every);
+        }
         let half = (w - 40.) / 2.;
         if ui.button(id_of(4, "capture"), rect(16., h - 44., half, ROW), tr("Capture", "Capturar"), Some('\u{E722}'), Kind::Accent, !self.capturing) {
             self.start_capture();
@@ -715,7 +745,7 @@ impl Editor {
             let _ = unsafe { GetWindowRect(hwnd, &mut old) };
             self.frame = Some(old);
             let monitor = sys::Monitor::at(sys::cursor());
-            let (w, h) = ((420. * ui.scale) as i32, (170. * ui.scale) as i32);
+            let (w, h) = ((420. * ui.scale) as i32, (200. * ui.scale) as i32);
             let (x, y) = ((monitor.work.left + monitor.work.right - w) / 2, monitor.work.bottom - h - 24);
             ui.after.push(Box::new(move || {
                 let _ = unsafe { ShowWindow(hwnd, SW_RESTORE) };
@@ -801,7 +831,7 @@ pub fn run(root: PathBuf, private: bool, icon: HICON) -> Result<()> {
     let files = Files::new(&root);
     log_err("create the folder", std::fs::create_dir_all(&files.dir));
     watch(files.dir.clone(), wake.0 as isize);
-    let view = Editor::new(&root, private, Host { capture: capture_desktop, spawn }, wake.0 as isize);
+    let view = Editor::new(&root, private, Host { capture: capture_desktop, desktops: || desktop::desktops().1.len(), spawn }, wake.0 as isize);
     fn again(_: HANDLE) {}
     let class = crate::editors::Editor::Workspaces.class(private);
     let title = tr("Workspaces Editor", "Editor de Workspaces").into();

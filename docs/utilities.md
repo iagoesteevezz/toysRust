@@ -21,7 +21,7 @@ Under **Settings**, at the top of the window, are the pages about ToysRust itsel
 - **Shortcuts**: every shortcut in one list, with a search, conflicts and the default one click away. Shortcuts can be left to full-screen programs, or to the programs you choose.
 - **Notifications**: their sound, whether they show over a full-screen program, and how long signs stay.
 - **Updates**: installing ToysRust, how often it looks for a new version, and skipping one.
-- **Backup and restore**: copies by hand or automatic, restoring any of them, exporting and importing everything in one file, and starting again.
+- **Backup and restore**: copies by hand or automatic, restoring any of them, exporting and importing everything in one file, and starting again. **Portable mode**, for a copy that is not installed, keeps the settings, their copies, the log and the updates in `ToysRust-data`, a folder beside the program. ZoomIt's options are in the registry, as in PowerToys, and stay on each computer.
 - **Changed settings**: what you have set differently from the defaults, to go to it or put it back.
 - **Performance**: the processor and memory ToysRust is using.
 - **Privacy**: what uses the network, which histories are kept, with a button to clear each one, and which utilities follow the keys or the mouse.
@@ -51,8 +51,8 @@ Puts a border around the window you are using and, if you like, darkens everythi
 
 Keeps the computer awake without changing the power plan.
 
-- No shortcut: use the Awake submenu of the tray icon, or `toysrust.exe --awake`.
-- Options: keep awake indefinitely, for a time or until a date, and keep the screen on.
+- No shortcut: click its icon next to the clock, blue while it is on and gray while it is off. The Awake submenu of ToysRust's own icon and `toysrust.exe --awake` do the same.
+- Options: keep awake indefinitely, for a time or until a date, keep the screen on, and hide the icon.
 
 ## Color Picker
 
@@ -114,6 +114,7 @@ Saves a set of applications with their window positions and opens them again.
 
 - Shortcut: `Win+Ctrl+` the key below `Esc`, for the editor.
 - Options: capture, edit and launch workspaces, create desktop shortcuts.
+- Each application can open on its own virtual desktop: tick "Windows of every virtual desktop" when capturing, or choose it among the application's options. On launching, ToysRust shows each desktop in its turn, making those missing, and comes back to the one you were on.
 
 ## Grab And Move
 
@@ -201,6 +202,7 @@ Shows a cropped part of a window in a small window of its own.
 Pastes the clipboard as plain text, Markdown, JSON or a file.
 
 - Shortcuts: `Win+Shift+V` opens the window, `Win+Ctrl+Alt+V` pastes as plain text.
+- The window does not take the focus: menus and dialogs of your program stay open while you choose with the arrows and `Enter`, or `Ctrl+1` to `Ctrl+9`. Any other key goes to your program.
 - Options: shortcuts for each format, closing on losing focus.
 
 ## Keyboard Manager
@@ -252,7 +254,7 @@ A launcher for applications, commands, calculations, bookmarks, windows and exte
 - Options: the shortcut, theme and material, position, providers with their options and aliases, dock.
 - Drag it by any empty part of its top or bottom, and resize it by its edges. It remembers its size, and also its place if "Show on" is "Last position".
 - `Alt+1` to `Alt+9` open one of the results in view; their numbers are shown while `Alt` is held.
-- **Files** searches by name in Windows' index, and walks folders when a path is typed.
+- **Files** searches by name in Windows' index, or with [Everything](https://www.voidtools.com) while it is open, and walks folders when a path is typed.
 - **Calculator** keeps the last hundred results, to copy or edit them again.
 - **Clipboard history** also shows the pictures. Entries are pasted with their format, or as plain text from the "More" menu, and can be deleted with `Ctrl+Delete`.
 - Typing on the home page also finds pages of Windows' settings, the time and date, and Remote Desktop servers.
@@ -271,7 +273,7 @@ Start a query with a plugin's keyword to ask only that plugin. The keywords can 
 | Keyword | Plugin |
 |---|---|
 | `=` | Calculator |
-| `?` | Windows Search (files and folders) |
+| `?` | Windows Search (files and folders), or [Everything](https://www.voidtools.com) while it is open |
 | `.` | Programs |
 | `<` | Window walker |
 | `??` | Web search |
@@ -299,6 +301,13 @@ Start a query with a plugin's keyword to ask only that plugin. The keywords can 
 
 ToysRust has PowerToys' twenty plugins built in.
 
+The [plugins the community makes](https://github.com/microsoft/PowerToys/blob/main/doc/thirdPartyRunPlugins.md) work too, the same files made for PowerToys:
+
+- On the Settings page, "Add from a .zip" takes the file its author publishes. Or put its folder yourself in `%LOCALAPPDATA%\Microsoft\PowerToys\PowerToys Run\Plugins`, the one PowerToys uses. "Open folder" goes there.
+- That is all: the next time you open PowerToys Run it is there, with its keyword and its options on the Settings page. The ones you already had in PowerToys need nothing.
+- They are written for .NET. If the PC does not have .NET 11, ToysRust downloads it from Microsoft with the first plugin, about 90 MB, to a folder of its own. Uninstalling ToysRust removes it.
+- They run in a process apart, which only exists if you have one on. A plugin is a program: add those of authors you trust.
+
 ## Peek
 
 Previews the file selected in Explorer.
@@ -314,6 +323,7 @@ Controls brightness, contrast, volume and more of your monitors.
 - Shortcut: `Win+Ctrl+Shift+P`.
 - Each monitor can be hidden from its own card, and the eye at the bottom brings it back.
 - Undo and redo every change (`Ctrl+Z`, `Ctrl+Y`).
+- With more than one monitor on, "More options" on a card disconnects that monitor from Windows without touching its cable, and "Connect" brings it back, with the windows it had, except those you have moved since. The last one always stays on. If you ever end up without a picture, press `Win+P` and choose "Extend".
 - Rest the pointer on an icon to read what it changes.
 - Options: which controls each monitor shows, profiles, tray icon, shortcuts for more and less brightness (not set at first).
 

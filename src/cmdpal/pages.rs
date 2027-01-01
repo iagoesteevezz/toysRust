@@ -198,7 +198,7 @@ fn from_run(provider: &'static str, r: run::Item) -> Item {
     let (name, glyph) = verb(&r.action);
     let mut item = Item::new(provider, r.title, r.sub, Art::Image(r.icon), cmd(name, glyph, ENTER, Do::Act(r.action)));
     // Run's titles end with the shortcut; here the menu shows it on its own.
-    item.more = r.menu.into_iter().map(|e| cmd(e.title.split(" (").next().unwrap_or(e.title), e.glyph, e.key, Do::Act(e.action))).collect();
+    item.more = r.menu.into_iter().map(|e| cmd(e.title.split(" (").next().unwrap_or(&e.title), e.glyph, e.key, Do::Act(e.action))).collect();
     item.score = r.score;
     item
 }

@@ -15,6 +15,8 @@ use windows::{
 pub const WM_TRAY: u32 = WM_APP + 1;
 /// The same for ZoomIt's own icon.
 pub const WM_ZOOMIT_TRAY: u32 = WM_APP + 2;
+/// The same for Awake's.
+pub const WM_AWAKE_TRAY: u32 = WM_APP + 4;
 /// A window of the settings asks the host to show a notification.
 pub const WM_TEST_NOTIFICATION: u32 = WM_APP + 3;
 pub const CLASS_HOST: PCWSTR = w!("ToysRust.Host");
@@ -49,6 +51,7 @@ pub enum Event {
     TaskbarCreated,
     TestNotification,
     ZoomItTray(u32),
+    AwakeTray(u32),
     Quit,
 }
 
@@ -611,6 +614,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         }
         WM_TRAY => push(Event::Tray(lp.0 as u32)),
         WM_ZOOMIT_TRAY => push(Event::ZoomItTray(lp.0 as u32)),
+        WM_AWAKE_TRAY => push(Event::AwakeTray(lp.0 as u32)),
         WM_TEST_NOTIFICATION => push(Event::TestNotification),
         WM_WTSSESSION_CHANGE => match wp.0 as u32 {
             WTS_SESSION_LOCK => push(Event::SessionLock(true)),

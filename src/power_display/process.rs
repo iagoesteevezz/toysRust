@@ -2,7 +2,7 @@
 //! the thread that talks to the monitors, the tray icon and the identify numbers.
 use super::{
     data::{self, Settings},
-    engine::{self, Feature, Hardware, Monitor},
+    engine::{self, Feature, Hardware, Monitor, Screen},
     hw::Real,
     window::{Cmd, Flyout, Reply, WIDTH},
 };
@@ -98,6 +98,8 @@ struct Worker<H> {
     monitors: Vec<Monitor>,
     /// How many did not say what they can do.
     silent: usize,
+    /// Every display plugged in.
+    screens: Vec<Screen>,
     /// (when, max compatibility, restore)
     scan: Option<(Instant, bool, bool)>,
 }
@@ -111,8 +113,24 @@ impl<H: Hardware> Worker<H> {
             None
         } else {
             // The flyout shows what the monitor is really at.
-            self.scan.is_none().then(|| Reply::Monitors(self.monitors.clone(), self.silent))
+            self.scan.is_none().then(|| self.found())
         }
+    }
+
+    fn found(&self) -> Reply {
+        Reply::Monitors(self.monitors.clone(), self.silent, self.screens.clone())
+    }
+
+    /// Adds a monitor to the desktop or takes it out, and then looks again.
+    fn connect(&mut self, id: &str, on: bool) -> Option<Reply> {
+        if !self.hw.connect(id, on) {
+            return Some(Reply::Refused);
+        }
+        // The monitors need a moment to answer again. Windows' own notice of the change may ask for longer.
+        let max_compat = Settings::load(&self.root).is_ok_and(|s| s.max_compat);
+        let restore = self.scan.is_some_and(|s| s.2);
+        self.scan = Some((Instant::now() + Duration::from_secs(2), max_compat, restore));
+        None
     }
 
     fn record(&self, id: &str, f: Feature, value: u32) {
@@ -126,6 +144,7 @@ impl<H: Hardware> Worker<H> {
         // A crash in a driver while looking leaves this behind, and the module is turned off.
         log_err("write the discovery lock", std::fs::create_dir_all(data::dir(&self.root)).and_then(|_| std::fs::write(&lock, data::now())));
         (self.monitors, self.silent) = engine::discover(&mut self.hw, max_compat);
+        self.screens = self.hw.screens();
         let _ = std::fs::remove_file(&lock);
         let now = data::now();
         match Settings::load(&self.root) {
@@ -145,7 +164,7 @@ impl<H: Hardware> Worker<H> {
             }
             Err(e) => log_err("read the settings", Err(e)),
         }
-        Reply::Monitors(self.monitors.clone(), self.silent)
+        self.found()
     }
 
     fn run(mut self, commands: mpsc::Receiver<Cmd>, replies: mpsc::Sender<Reply>, wake: impl Fn()) {
@@ -165,6 +184,7 @@ impl<H: Hardware> Worker<H> {
                     for cmd in coalesce(batch) {
                         match cmd {
                             Cmd::Set(id, f, v) => self.set(&id, f, v).into_iter().for_each(&answer),
+                            Cmd::Connect(id, on) => self.connect(&id, on).into_iter().for_each(&answer),
                             Cmd::Discover { max_compat, restore, delay } => {
                                 let restore = restore || self.scan.is_some_and(|s| s.2);
                                 self.scan = Some((Instant::now() + Duration::from_secs(delay as u64), max_compat, restore));
@@ -557,7 +577,7 @@ pub fn run(root: PathBuf, private: bool, icon: HICON, show_now: bool) -> Result<
     let (done, replies) = mpsc::channel();
     let (wake, worker_root) = (event.0 as isize, root.clone());
     std::thread::spawn(move || {
-        let worker = Worker { hw: Real::new(), root: worker_root, monitors: vec![], silent: 0, scan: None };
+        let worker = Worker { hw: Real::new(), root: worker_root, monitors: vec![], silent: 0, screens: vec![], scan: None };
         worker.run(to_do, done, move || unsafe {
             let _ = SetEvent(HANDLE(wake as *mut _));
         });
@@ -623,8 +643,8 @@ mod tests {
     fn the_worker_saves_what_it_finds_and_sets_and_restores_it() {
         let root = std::env::temp_dir().join(format!("toysrust-pd-worker-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        let mut worker = Worker { hw: Fake::desk(), root: root.clone(), monitors: vec![], silent: 0, scan: None };
-        let Reply::Monitors(found, _) = worker.scan(false, false);
+        let mut worker = Worker { hw: Fake::desk(), root: root.clone(), monitors: vec![], silent: 0, screens: vec![], scan: None };
+        let Reply::Monitors(found, ..) = worker.scan(false, false) else { panic!() };
         assert_eq!(found.len(), 3);
         assert!(!data::lock_path(&root).exists());
         assert_eq!(Settings::load(&root).unwrap().monitors.len(), 3);
@@ -635,7 +655,13 @@ mod tests {
         assert!(matches!(worker.set(&id, Feature::InputSource, 99), Some(Reply::Monitors(..))));
         worker.hw.writes.clear();
         worker.scan(false, true);
-        assert_eq!(worker.hw.writes, [(id, 0x10, 24)]);
+        assert_eq!(worker.hw.writes, [(id.clone(), 0x10, 24)]);
+        // A monitor leaves the desktop: it is still among the screens, and it is looked for again.
+        assert!(worker.connect(&id, false).is_none() && worker.scan.is_some());
+        let Reply::Monitors(found, _, screens) = worker.scan(false, false) else { panic!() };
+        assert_eq!((found.len(), screens.iter().filter(|s| s.on).count(), screens.len()), (2, 2, 3));
+        assert!(worker.connect(&id, true).is_none());
+        assert!(matches!(worker.connect("nobody", false), Some(Reply::Refused)));
         let _ = std::fs::remove_dir_all(root);
     }
 

@@ -338,6 +338,7 @@ pub const PAGES: &[Page] = &[
             ])), "mode", 0, 2),
             gray(card("keepDisplayOn", res("Awake_DisplaySettingsCard.Header"), res("Awake_DisplaySettingsCard.Description"), Kind::Switch(false)), "mode", 0, 0b1110),
             gray(card("allowDisplayOffWhileLocked", res("Awake_AllowDisplayOffWhileLockedSettingsCard.Header"), res("Awake_AllowDisplayOffWhileLockedSettingsCard.Description"), Kind::Switch(true)), "mode", 0, 0b1110),
+            card("show_tray_icon", ("Icon next to the clock", "Icono junto al reloj"), ("Blue while the computer is kept awake, gray while it is not. Click it to change it", "Azul mientras el equipo se mantiene activo y gris cuando no. Haz clic en él para cambiarlo"), Kind::Switch(true)),
         ],
     },
     Page {

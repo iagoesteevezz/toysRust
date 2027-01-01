@@ -56,7 +56,7 @@ impl Canvas {
     pub fn glyph(glyph: &str, scale: f32, dark: bool) -> Result<Self> {
         let px = |v: f32| (v * scale).round() as i32;
         let mut c = Self::new(px(16.), px(28.))?;
-        c.text(glyph, RECT { left: 0, top: 0, right: c.w, bottom: c.h }, &Font::new("Segoe Fluent Icons", px(14.), 400), 0xFFFFFF, DT_CENTER);
+        c.text(glyph, RECT { left: 0, top: 0, right: c.w, bottom: c.h }, &Font::new(crate::win::icon_font(), px(14.), 400), 0xFFFFFF, DT_CENTER);
         // Drawn in white over black, so how light a pixel is tells how much of it is ink.
         c.pixels_mut().iter_mut().for_each(|p| {
             let alpha = *p >> 8 & 0xFF;

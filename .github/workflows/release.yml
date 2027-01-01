@@ -39,9 +39,14 @@ jobs:
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
+      # What runs the community plugins of PowerToys Run: the same for both processors.
+      - name: Plugins
+        run: dotnet build plugins/Host/ToysRust.Plugins.csproj -c Release -o target/plugins -p:RestoreLockedMode=true
+
       # The program carries the File Explorer DLL inside, so the release is one file per processor.
       - name: Build
         run: |
+          export TOYSRUST_PLUGINS_DIR="$(cygpath -m "$PWD/target/plugins")"
           mkdir -p dist
           for arch in x86_64:x64 aarch64:arm64; do
             target="${arch%:*}-pc-windows-gnullvm"

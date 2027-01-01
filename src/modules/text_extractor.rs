@@ -123,7 +123,7 @@ impl Overlay {
     fn paint_toolbar(&self, dc: HDC, m: &RECT, theme: &Theme) {
         let (scale, frame, buttons) = self.toolbar(m);
         let s = |v: i32| (v as f32 * scale) as i32;
-        let (font, icons) = (Font::new("Segoe UI", s(14), 400), Font::new("Segoe Fluent Icons", s(16), 400));
+        let (font, icons) = (Font::new("Segoe UI", s(14), 400), Font::new(crate::win::icon_font(), s(16), 400));
         let back = |c: &Canvas, r: RECT| {
             // What shows behind the round corners.
             let _ = unsafe { BitBlt(c.dc, 0, 0, c.w, c.h, Some(self.dim.dc), r.left, r.top, SRCCOPY) };
@@ -150,7 +150,7 @@ impl Overlay {
                     Button::Cancel => "\u{E711}",
                     Button::Language => {
                         c.text(self.language_name(), RECT { left: r.left + s(12), ..r }, &font, fore, DT_LEFT);
-                        c.text("\u{E70D}", RECT { left: r.right - s(28), ..r }, &Font::new("Segoe Fluent Icons", s(12), 400), fore, DT_CENTER);
+                        c.text("\u{E70D}", RECT { left: r.right - s(28), ..r }, &Font::new(crate::win::icon_font(), s(12), 400), fore, DT_CENTER);
                         continue;
                     }
                 };

@@ -84,6 +84,18 @@ pub fn clean_old(dir: &Path) {
     FILES.iter().for_each(|f| _ = fs::remove_file(old(&dir.join(f))));
 }
 
+/// Puts the program `new` in the place of this one, which is running and goes when the new one starts.
+pub fn replace_this(new: &Path) -> io::Result<PathBuf> {
+    let exe = std::env::current_exe()?;
+    replace_file(new, &exe)?;
+    Ok(exe)
+}
+
+/// What `replace_this` left behind.
+pub fn clean_replaced() {
+    let _ = std::env::current_exe().map(|exe| fs::remove_file(old(&exe)));
+}
+
 fn set_dword(key: &str, name: &str, value: u32) -> io::Result<()> {
     let (key, name) = (sys::wide(key), sys::wide(name));
     unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, PCWSTR(key.as_ptr()), PCWSTR(name.as_ptr()), REG_DWORD.0, Some(&value as *const u32 as *const c_void), 4) }.ok().map_err(win)
@@ -195,6 +207,7 @@ fn remove_data() {
     let _ = fs::remove_file(dir.join("toysrust.log"));
     let _ = fs::remove_file(dir.join(crate::update::STATE));
     let _ = fs::remove_dir_all(dir.join(crate::update::FOLDER));
+    let _ = fs::remove_dir_all(dir.join(crate::run::community::FOLDER));
     let _ = fs::remove_dir(dir);
 }
 
@@ -209,15 +222,20 @@ fn image_of(pid: u32) -> Option<PathBuf> {
     }
 }
 
+/// The program that owns that window.
+pub fn program_of(w: HWND) -> Option<PathBuf> {
+    let mut pid = 0;
+    unsafe { GetWindowThreadProcessId(w, Some(&mut pid)) };
+    image_of(pid)
+}
+
 /// Asks the resident program of that folder to leave, then ends the windows of ours that stay.
 fn stop(exe: &Path) {
     use windows::Win32::System::Diagnostics::ToolHelp::*;
     let mut after = None;
     while let Ok(w) = unsafe { FindWindowExW(None, after, sys::CLASS_HOST, None) } {
         after = Some(w);
-        let mut pid = 0;
-        unsafe { GetWindowThreadProcessId(w, Some(&mut pid)) };
-        if image_of(pid).is_some_and(|p| same(&p, exe)) {
+        if program_of(w).is_some_and(|p| same(&p, exe)) {
             crate::app::replace(w);
         }
     }

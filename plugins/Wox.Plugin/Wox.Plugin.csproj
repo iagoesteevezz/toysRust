@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Update="Properties/Resources.resx" LogicalName="Wox.Plugin.Properties.Resources.resources" />
+    <ProjectReference Include="../PowerToys.ManagedCommon/PowerToys.ManagedCommon.csproj" />
+    <ProjectReference Include="../PowerToys.Common.UI/PowerToys.Common.UI.csproj" />
+    <ProjectReference Include="../PowerToys.Settings.UI.Lib/PowerToys.Settings.UI.Lib.csproj" />
+    <PackageReference Include="NLog" Version="6.2.2" />
+    <PackageReference Include="System.IO.Abstractions" Version="23.1.1" />
+    <InternalsVisibleTo Include="ToysRust.Plugins" />
+  </ItemGroup>
+</Project>

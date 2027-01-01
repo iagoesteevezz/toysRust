@@ -134,9 +134,19 @@ impl Settings {
 
     /// Starts the downloaded program, which closes this one and installs itself.
     fn install_update(&mut self, ui: &mut Ui, dir: &Path, state: &update::State) {
-        let started = update::unpack(dir, state).map_err(std::io::Error::other).and_then(|exe| self.start_setup(&exe, true));
+        let started = update::unpack(dir, state).map_err(std::io::Error::other).and_then(|exe| match crate::app::portable() {
+            // It stays where it is.
+            Some(_) => self.start_as_ours(&install::replace_this(&exe)?),
+            None => self.start_setup(&exe, true),
+        });
         ui.close |= started.is_ok();
         self.data.error = started.err().map(|e| e.to_string());
+    }
+
+    /// Starts that program in the place of the resident one, with its settings open.
+    pub(super) fn start_as_ours(&self, exe: &Path) -> std::io::Result<()> {
+        let host = (self.host.0 as usize).to_string();
+        std::process::Command::new(exe).args(["--replace", &host, "--page", "Home"]).spawn().map(drop)
     }
 
     /// `quiet` skips the installer's question, for an update.

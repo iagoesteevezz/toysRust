@@ -12,6 +12,7 @@ mod privacy;
 mod quick;
 mod start;
 mod updates;
+pub(super) use backup::pick_file;
 
 use super::{cards::{Art, Card, Col}, catalog::own, *};
 use crate::{lang::{self, LANGS}, prefs, ui::widgets::Kind as Button};

@@ -45,13 +45,19 @@ impl Real {
 
 impl System for Real {
     fn windows(&mut self) -> Vec<Window> {
-        self.desktop.windows()
+        self.desktop.windows(false)
     }
     fn screens(&mut self) -> Vec<Screen> {
         desktop::displays().iter().map(|d| d.screen).collect()
     }
     fn place(&mut self, w: isize, app: &App, to: Placement) -> bool {
         desktop::place(HWND(w as *mut _), app, to)
+    }
+    fn desktop(&mut self) -> u32 {
+        desktop::desktops().0 as u32 + 1
+    }
+    fn go_to(&mut self, to: u32) -> bool {
+        desktop::go_to(to)
     }
     fn start(&mut self, app: &App) -> Launch {
         let approve = |path: &str| {
