@@ -9,14 +9,14 @@ use crate::{
     workspaces::desktop,
 };
 use serde_json::Value;
-use std::{path::{Path, PathBuf}, rc::Rc, sync::mpsc};
+use std::{cell::Cell, path::{Path, PathBuf}, rc::Rc, sync::mpsc};
 use windows::{
     Win32::{
         Foundation::*,
         Graphics::Gdi::*,
         NetworkManagement::IpHelper::*,
         System::{SystemInformation::*, Threading::{CreateEventW, GetSystemTimes}},
-        UI::{HiDpi::GetDpiForWindow, Shell::*, WindowsAndMessaging::*},
+        UI::{Controls::*, HiDpi::GetDpiForWindow, Shell::*, WindowsAndMessaging::*},
     },
     core::*,
 };
@@ -24,6 +24,8 @@ use windows::{
 /// Thickness in device-independent pixels, for a horizontal and a vertical dock.
 const HIGH: f32 = 40.;
 const WIDE: f32 = 120.;
+/// A space for programs, but not for Unicode: extensions keep room for a picture with a title made of them.
+const BLANK: char = '\u{2800}';
 /// Followed by the place, from 1, of what was chosen in the menu of a tile.
 const MENU: &str = "menu:";
 
@@ -149,6 +151,10 @@ struct DockView {
     shown: Vec<ext::Shown>,
     /// The tile whose menu is open.
     menu: Option<(Id, Tile)>,
+    /// The tile explained, where it is and what is said of it.
+    hint: Option<(Rect, String)>,
+    /// The window that says it.
+    tip: Rc<Cell<HWND>>,
 }
 
 impl DockView {
@@ -157,7 +163,7 @@ impl DockView {
         let host = Rc::new(os::Windows::new(system));
         let dir = settings::folder(&root, private);
         let cfg = Config::load(&dir);
-        let mut dock = Self { root, private, cfg, host, start: vec![], center: vec![], end: vec![], readings: Default::default(), next: 0., placed: false, apps: None, extensions: None, shown: vec![], menu: None };
+        let mut dock = Self { root, private, cfg, host, start: vec![], center: vec![], end: vec![], readings: Default::default(), next: 0., placed: false, apps: None, extensions: None, shown: vec![], menu: None, hint: None, tip: Default::default() };
         dock.read();
         dock
     }
@@ -280,17 +286,16 @@ impl DockView {
         let name = match tile {
             Tile::Home => "Command Palette".to_string(),
             Tile::Command(_, title, ..) => title.clone(),
-            Tile::Extension { item, .. } => format!("{}\n{}", item.title, item.sub).trim().to_string(),
+            Tile::Extension { item, .. } => format!("{}\n{}", item.title, item.sub).trim_matches(|c: char| c.is_whitespace() || c == BLANK).to_string(),
             _ => lines.join(", "),
         };
         let st = ui.node(id, r, Role::Button, &name, true, 0);
         if st.hover {
             ui.fill(r, 4., ui.th.hover);
         }
-        match tile {
-            // There is no room in the bar for all it says: only the title, if it is not in view.
-            Tile::Extension { item, titles, .. } => ui.tip(id, if *titles { "" } else { &item.title }),
-            _ => ui.tip(id, &name),
+        if ui.rested(id) && self.menu.is_none() && !name.is_empty() {
+            let (x, y) = ui.flip((r.cx(), r.y));
+            self.hint = Some((rect(x - r.w / 2., y, r.w, r.h), name));
         }
         let mut x = r.x + 10.;
         let glyph = match tile {
@@ -331,8 +336,9 @@ impl DockView {
             && !item.more.is_empty()
         {
             self.menu = Some((id, tile.clone()));
-            let (more, dark) = (item.more.clone(), ui.th.dark);
+            let (more, dark, tip) = (item.more.clone(), ui.th.dark, self.tip.clone());
             ui.after.push(Box::new(move || {
+                let _ = unsafe { DestroyWindow(tip.take()) };
                 let chosen = show_menu(&more, dark);
                 window::send(sys::host(), &format!("{MENU}{chosen}"));
             }));
@@ -362,6 +368,48 @@ fn show_menu(more: &[ext::More], dark: bool) -> usize {
         let _ = unsafe { AppendMenuW(menu, MF_STRING | state, n + 1, &HSTRING::from(command.name.replace('&', "&&"))) };
     }
     sys::show_menu(menu, sys::cursor(), sys::host(), dark)
+}
+
+/// Where a tip of this size goes: on the inner side of the tile of a bar at `side`, without leaving the screen.
+fn beside(tile: RECT, (w, h): (i32, i32), screen: RECT, side: i64) -> (i32, i32) {
+    let (x, y) = ((tile.left + tile.right - w) / 2, (tile.top + tile.bottom - h) / 2);
+    let (x, y) = match side {
+        0 => (tile.right, y),
+        1 => (x, tile.bottom),
+        2 => (tile.left - w, y),
+        _ => (x, tile.top - h),
+    };
+    (x.min(screen.right - w).max(screen.left), y.min(screen.bottom - h).max(screen.top))
+}
+
+/// Windows' own tooltip, because the bar has no room for one of ours.
+fn show_tip(owner: HWND, r: Rect, text: &str, side: i64, dark: bool) -> Result<HWND> {
+    let mut text = sys::wide(text);
+    unsafe {
+        let style = WS_POPUP | WINDOW_STYLE(TTS_NOPREFIX | TTS_ALWAYSTIP);
+        let tip = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TRANSPARENT, TOOLTIPS_CLASSW, None, style, 0, 0, 0, 0, Some(owner), None, Some(sys::instance()), None)?;
+        let _ = SetWindowTheme(tip, if dark { w!("DarkMode_Explorer") } else { w!("Explorer") }, None);
+        let flags = TTF_TRACK | TTF_ABSOLUTE | TTF_TRANSPARENT | if crate::lang::rtl() { TTF_RTLREADING } else { Default::default() };
+        let tool = TTTOOLINFOW { cbSize: std::mem::offset_of!(TTTOOLINFOW, lpReserved) as u32, uFlags: flags, hwnd: owner, lpszText: PWSTR(text.as_mut_ptr()), ..Default::default() };
+        let ask = |msg, wp, lp| SendMessageW(tip, msg, Some(WPARAM(wp)), Some(LPARAM(lp))).0;
+        let about = &tool as *const _ as isize;
+        let scale = GetDpiForWindow(owner).max(96) as f32 / 96.;
+        // Lines are broken only if there is a width to keep.
+        ask(TTM_SETMAXTIPWIDTH, 0, (360. * scale) as isize);
+        ask(TTM_ADDTOOLW, 0, about);
+        let (mut at, mut size) = Default::default();
+        let _ = ClientToScreen(owner, &mut at);
+        let place = |x: i32, y: i32| ask(TTM_TRACKPOSITION, 0, (y << 16 | x & 0xFFFF) as isize);
+        // It has a size only once shown.
+        place(at.x, at.y);
+        ask(TTM_TRACKACTIVATE, 1, about);
+        GetWindowRect(tip, &mut size)?;
+        let px = |v: f32| (v * scale) as i32;
+        let tile = RECT { left: at.x + px(r.x - 8.), top: at.y + px(r.y - 8.), right: at.x + px(r.right() + 8.), bottom: at.y + px(r.bottom() + 8.) };
+        let (x, y) = beside(tile, (size.right - size.left, size.bottom - size.top), sys::Monitor::at(at).area, side);
+        place(x, y);
+        Ok(tip)
+    }
 }
 
 fn confirmed(question: &str) -> bool {
@@ -421,6 +469,7 @@ impl View for DockView {
         let parts = [self.start.clone(), self.center.clone(), self.end.clone()];
         let lengths: Vec<Vec<f32>> = parts.iter().map(|p| p.iter().map(|t| self.length(ui, t)).collect()).collect();
         let along = if vertical { h } else { w };
+        let was = self.hint.take();
         for (part, tiles) in parts.iter().enumerate() {
             let total: f32 = lengths[part].iter().map(|l| l + 4.).sum();
             let mut at = match part {
@@ -434,6 +483,15 @@ impl View for DockView {
                 self.tile(ui, id_of(1, (part, n)), tile, r);
                 at += l + 4.;
             }
+        }
+        if self.hint != was {
+            let (hint, tip, side, dark) = (self.hint.clone(), self.tip.clone(), self.cfg.dock.side, ui.th.dark);
+            ui.after.push(Box::new(move || {
+                let _ = unsafe { DestroyWindow(tip.take()) };
+                if let Some((r, text)) = hint {
+                    tip.set(show_tip(sys::host(), r, &text, side, dark).unwrap_or_default());
+                }
+            }));
         }
     }
 
@@ -583,6 +641,45 @@ mod tests {
         view.leave_extensions();
         assert!(matches!(asked.try_recv(), Ok(ext::Request::Bands(pins)) if pins.is_empty()));
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn what_a_tile_says_is_shown_beside_the_bar() {
+        let root = std::env::temp_dir().join(format!("toysrust-dock-tip-{}", std::process::id()));
+        let pin = serde_json::json!({"ProviderId": "a!b", "CommandId": "a.band", "ShowSubtitles": false});
+        crate::settings::Store::write(&settings::path(&settings::folder(&root, true)), &serde_json::json!({"DockSettings": {"StartBands": [pin], "EndBands": []}})).unwrap();
+        let mut view = DockView::new(root.clone(), true);
+        let mut ui = Ui::new(Theme::plain(true, crate::settings::Argb::rgb(0x4CC2FF))).unwrap();
+        (ui.size, ui.motion) = ((640., HIGH), false);
+        let show = |view: &mut DockView, ui: &mut Ui, sub: &str, later: f64| {
+            view.shown = band(&[("one", "\u{2800}\u{2800}", sub)]);
+            view.read();
+            ui.now += later;
+            ui.after.clear();
+            ui.pass(view);
+            (view.hint.clone().map(|h| h.1), ui.after.len())
+        };
+        show(&mut view, &mut ui, "", 0.);
+        let tile = ui.nodes[0].rect;
+        ui.mouse_move(&mut view, (tile.cx(), tile.cy()));
+        assert_eq!(show(&mut view, &mut ui, "5h: 90%\nWeekly: 40%", 100.), (None, 0));
+        // All its lines, without the title that only keeps room; once, until they change.
+        assert_eq!(show(&mut view, &mut ui, "5h: 90%\nWeekly: 40%", 500.), (Some("5h: 90%\nWeekly: 40%".into()), 1));
+        assert_eq!(show(&mut view, &mut ui, "5h: 90%\nWeekly: 40%", 500.), (Some("5h: 90%\nWeekly: 40%".into()), 0));
+        assert_eq!(show(&mut view, &mut ui, "5h: 89%", 500.), (Some("5h: 89%".into()), 1));
+        // It does not cover the menu, nor stays when the pointer leaves.
+        view.menu = Some((0, Tile::Home));
+        assert_eq!(show(&mut view, &mut ui, "5h: 89%", 0.), (None, 1));
+        view.menu = None;
+        assert_eq!(show(&mut view, &mut ui, "5h: 89%", 0.).1, 1);
+        ui.mouse_leave();
+        assert_eq!(show(&mut view, &mut ui, "5h: 89%", 0.), (None, 1));
+        let _ = std::fs::remove_dir_all(root);
+
+        let screen = RECT { left: 0, top: 0, right: 1000, bottom: 800 };
+        let at = |left, top, side| beside(RECT { left, top, right: left + 40, bottom: top + 40 }, (200, 60), screen, side);
+        assert_eq!([at(0, 400, 0), at(480, 0, 1), at(960, 400, 2), at(480, 760, 3)], [(40, 390), (400, 40), (760, 390), (400, 700)]);
+        assert_eq!([at(0, 0, 1), at(960, 0, 1), at(0, 0, 0)], [(0, 40), (800, 40), (40, 0)]);
     }
 
     /// `cargo test capture_dock -- --ignored`, with an extension to pin in `TOYSRUST_DOCK_PIN`, as `provider/command`.

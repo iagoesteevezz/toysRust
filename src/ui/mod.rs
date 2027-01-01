@@ -946,18 +946,26 @@ impl Ui {
         rect(x, y, w, h)
     }
 
+    /// Whether the pointer has been on `id` long enough to explain it.
+    pub fn rested(&mut self, id: Id) -> bool {
+        const DELAY: f64 = 500.;
+        if self.hot != id || self.active != 0 {
+            return false;
+        }
+        let rested = self.now - self.hot_since >= DELAY;
+        if !rested {
+            self.wake_at(self.hot_since + DELAY);
+        }
+        rested
+    }
     /// Shows an explanation when the pointer rests on `id`.
     pub fn tip(&mut self, id: Id, text: &str) {
         self.tip_by(id, text, None);
     }
     /// The same under `by`, for what the pointer would leave covered.
     pub fn tip_by(&mut self, id: Id, text: &str, by: Option<Rect>) {
-        const DELAY: f64 = 500.;
-        if self.hot != id || self.active != 0 || text.is_empty() {
+        if text.is_empty() || !self.rested(id) {
             return;
-        }
-        if self.now - self.hot_since < DELAY {
-            return self.wake_at(self.hot_since + DELAY);
         }
         let l = self.text.layout(text, CAPTION.wrap(Wrap::Words), 300.);
         let (mx, my) = self.mouse;
