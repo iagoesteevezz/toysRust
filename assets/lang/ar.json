@@ -1,4 +1,8 @@
 {
+  "Keep the clipboard history after a restart" : "الاحتفاظ بسجل الحافظة بعد إعادة التشغيل",
+  "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "ينسى Windows السجل عند إعادة تشغيل الكمبيوتر. يحتفظ ToysRust بالنصوص التي تنسخها، آخر 200 منها خلال 30 يومًا، ويعرضها مع نصوص Windows. لا يحتفظ أبدًا بما تعلّمه البرامج على أنه خاص، مثل كلمات المرور.",
+  "Advanced Paste's clipboard history" : "سجل الحافظة في Advanced Paste",
+  "The texts you have copied, kept after a restart. Encrypted: only your Windows user can read them." : "النصوص التي نسختها، محفوظة بعد إعادة التشغيل. مشفّرة: لا يقرؤها إلا مستخدم Windows الخاص بك.",
   " · only the first ones are listed" : " · تُعرض العناصر الأولى فقط",
   "%Re %Gr %Bl red, green, blue; %Hu hue; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na name. A letter after them changes the style: %ReX is FF." : "%Re %Gr %Bl للأحمر والأخضر والأزرق؛ %Hu لتدرج اللون؛ %Sl %Ll لـ HSL؛ %Sb %Br لـ HSB؛ %Cy %Ma %Ye %Bk لـ CMYK؛ %Na للاسم. يغيّر الحرف الذي يتبعها النمط: %ReX يعطي FF.",
   "(Cropped)" : "(مقصوصة)",
@@ -1534,7 +1538,7 @@
   "Taskbar and Start" : "شريط المهام وقائمة ابدأ",
   "Text and size" : "النص والحجم",
   "The black background of the dark theme makes the windows solid." : "الخلفية السوداء للمظهر الداكن تجعل النوافذ معتمة.",
-  "The clipboard history that Command Palette shows is Windows' own: it is cleared in Windows." : "سجل الحافظة الذي يعرضه Command Palette هو سجل Windows نفسه: ويُمسح من Windows.",
+  "Windows' own clipboard history, which Command Palette and Advanced Paste also show, is cleared in Windows." : "سجل الحافظة الخاص بـ Windows، الذي يعرضه أيضًا Command Palette وAdvanced Paste، يُمسح من Windows.",
   "The editor stays above other windows, even when you switch to another app" : "يبقى المحرر فوق النوافذ الأخرى، حتى عند التبديل إلى تطبيق آخر",
   "The form opens with your version and Windows build written." : "يُفتح النموذج وفيه إصدارك وإصدار بنية Windows مكتوبان.",
   "The history of Color Picker." : "سجل Color Picker.",

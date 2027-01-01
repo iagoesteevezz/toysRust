@@ -1,4 +1,8 @@
 {
+  "Keep the clipboard history after a restart" : "Mantieni la cronologia degli appunti dopo il riavvio",
+  "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "Windows la dimentica quando il computer si riavvia. ToysRust conserva i testi che copi, gli ultimi 200 di 30 giorni, e li mostra insieme a quelli di Windows. Ciò che i programmi segnano come privato, come le password, non viene mai conservato.",
+  "Advanced Paste's clipboard history" : "Cronologia degli appunti di Advanced Paste",
+  "The texts you have copied, kept after a restart. Encrypted: only your Windows user can read them." : "I testi che hai copiato, conservati dopo il riavvio. Crittografati: solo il tuo utente di Windows può leggerli.",
   " · only the first ones are listed" : " · sono elencati solo i primi",
   "%Re %Gr %Bl red, green, blue; %Hu hue; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na name. A letter after them changes the style: %ReX is FF." : "%Re %Gr %Bl rosso, verde, blu; %Hu tonalità; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na nome. Una lettera dopo cambia lo stile: %ReX è FF.",
   "(Cropped)" : "(Ritagliata)",
@@ -1544,7 +1548,7 @@
   "Shortcuts in every program" : "Scorciatoie in tutti i programmi",
   "Start with Windows" : "Avvia con Windows",
   "Sums and their results." : "Operazioni e risultati.",
-  "The clipboard history that Command Palette shows is Windows' own: it is cleared in Windows." : "La cronologia degli appunti mostrata da Command Palette è quella di Windows: si cancella in Windows.",
+  "Windows' own clipboard history, which Command Palette and Advanced Paste also show, is cleared in Windows." : "La cronologia degli appunti di Windows, che mostrano anche Command Palette e Advanced Paste, si cancella in Windows.",
   "The history of Color Picker." : "La cronologia di Color Picker.",
   "The last zone of each program" : "L’ultima zona di ogni programma",
   "The log is empty." : "Il registro è vuoto.",

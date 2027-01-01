@@ -1,4 +1,8 @@
 {
+  "Keep the clipboard history after a restart" : "Conserver l’historique du presse-papiers après un redémarrage",
+  "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "Windows l’oublie au redémarrage de l’ordinateur. ToysRust garde les textes que vous copiez, les 200 derniers sur 30 jours, et les affiche avec ceux de Windows. Ce que les programmes marquent comme privé, comme les mots de passe, n’est jamais gardé.",
+  "Advanced Paste's clipboard history" : "Historique du presse-papiers d’Advanced Paste",
+  "The texts you have copied, kept after a restart. Encrypted: only your Windows user can read them." : "Les textes que vous avez copiés, gardés après un redémarrage. Chiffrés : seul votre utilisateur Windows peut les lire.",
   " · only the first ones are listed" : " · seuls les premiers sont affichés",
   "%Re %Gr %Bl red, green, blue; %Hu hue; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na name. A letter after them changes the style: %ReX is FF." : "%Re %Gr %Bl rouge, vert, bleu ; %Hu teinte ; %Sl %Ll TSL ; %Sb %Br TSB ; %Cy %Ma %Ye %Bk CMJN ; %Na nom. Une lettre après eux change le style : %ReX donne FF.",
   "(Cropped)" : "(Rognée)",
@@ -1544,7 +1548,7 @@
   "Shortcuts in every program" : "Raccourcis dans tous les programmes",
   "Start with Windows" : "Démarrer avec Windows",
   "Sums and their results." : "Les opérations et leurs résultats.",
-  "The clipboard history that Command Palette shows is Windows' own: it is cleared in Windows." : "L’historique du presse-papiers affiché par Command Palette est celui de Windows : il se vide dans Windows.",
+  "Windows' own clipboard history, which Command Palette and Advanced Paste also show, is cleared in Windows." : "L’historique du presse-papiers de Windows, que Command Palette et Advanced Paste affichent aussi, se vide dans Windows.",
   "The history of Color Picker." : "L’historique de Color Picker.",
   "The last zone of each program" : "La dernière zone de chaque programme",
   "The log is empty." : "Le journal est vide.",

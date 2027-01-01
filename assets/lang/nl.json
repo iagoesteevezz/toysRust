@@ -1,4 +1,8 @@
 {
+  "Keep the clipboard history after a restart": "Klembordgeschiedenis bewaren na opnieuw opstarten",
+  "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept.": "Windows vergeet deze wanneer de computer opnieuw opstart. ToysRust bewaart de teksten die u kopieert, de laatste 200 van 30 dagen, en toont ze samen met die van Windows. Wat programma's als privé markeren, zoals wachtwoorden, wordt nooit bewaard.",
+  "Advanced Paste's clipboard history": "Klembordgeschiedenis van Advanced Paste",
+  "The texts you have copied, kept after a restart. Encrypted: only your Windows user can read them.": "De teksten die u hebt gekopieerd, bewaard na opnieuw opstarten. Versleuteld: alleen uw Windows-gebruiker kan ze lezen.",
   " · only the first ones are listed": " · alleen de eerste worden weergegeven",
   "%Re %Gr %Bl red, green, blue; %Hu hue; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na name. A letter after them changes the style: %ReX is FF.": "%Re %Gr %Bl rood, groen, blauw; %Hu tint; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na naam. Een letter erachter wijzigt de stijl: %ReX is FF.",
   "(Cropped)": "(Bijgesneden)",
@@ -1544,7 +1548,7 @@
   "Shortcuts in every program": "Sneltoetsen in elk programma",
   "Start with Windows": "Starten met Windows",
   "Sums and their results.": "Berekeningen en hun resultaten.",
-  "The clipboard history that Command Palette shows is Windows' own: it is cleared in Windows.": "De klembordgeschiedenis die Opdrachtenpalet toont, is die van Windows zelf: u wist deze in Windows.",
+  "Windows' own clipboard history, which Command Palette and Advanced Paste also show, is cleared in Windows.": "De eigen klembordgeschiedenis van Windows, die ook Opdrachtenpalet en Advanced Paste tonen, wist u in Windows.",
   "The history of Color Picker.": "De geschiedenis van Color Picker.",
   "The last zone of each program": "De laatste zone van elk programma",
   "The log is empty.": "Het logboek is leeg.",

@@ -2,6 +2,7 @@
 pub(crate) mod ai;
 pub(crate) mod clip;
 mod convert;
+pub(crate) mod keep;
 mod markup;
 mod window;
 
@@ -11,7 +12,7 @@ use clip::{Clip, Out};
 use serde_json::{Value, json};
 use std::{path::PathBuf, thread::JoinHandle, time::{Duration, Instant}};
 use windows::{
-    Win32::{Foundation::*, System::DataExchange::GetClipboardSequenceNumber, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}},
+    Win32::{Foundation::*, System::DataExchange::{AddClipboardFormatListener, GetClipboardSequenceNumber, RemoveClipboardFormatListener}, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}},
     core::*,
 };
 
@@ -119,6 +120,8 @@ struct Options {
     result_preview: bool,
     close_on_blur: bool,
     quality: i32,
+    /// Our own clipboard history, which a restart does not empty.
+    keep: bool,
     /// "Paste with AI", if it is on and may be used.
     ai: Option<ai::Settings>,
     /// Only with it.
@@ -152,6 +155,7 @@ fn options(p: &Props) -> Options {
         result_preview: p.bool("ShowCustomPreview", true),
         close_on_blur: p.bool("CloseAfterLosingFocus", false),
         quality: p.int("paste-as-jpg-quality", 90, 1..=100),
+        keep: p.bool(keep::KEY, false),
         ai,
     }
 }
@@ -305,17 +309,50 @@ pub struct AdvancedPaste {
     o: Options,
     /// Waiting and the clipboard would hold up the keyboard hook on the main thread.
     job: Option<JoinHandle<()>>,
+    /// Copied texts not yet written in our history, with their time.
+    copies: Vec<(String, i64)>,
 }
+
+/// Our history is written this long after the last copy.
+const T_KEEP: usize = 0;
 
 impl AdvancedPaste {
     pub fn new(cx: Cx) -> Self {
-        Self { cx, o: Options::default(), job: None }
+        Self { cx, o: Options::default(), job: None, copies: vec![] }
+    }
+    fn listen(&self, on: bool) {
+        let host = sys::host();
+        log_err("follow the clipboard", unsafe { if on { AddClipboardFormatListener(host) } else { RemoveClipboardFormatListener(host) } });
+    }
+    fn keep_copies(&mut self) {
+        sys::kill_timer(self.cx.timer(T_KEEP));
+        if self.copies.is_empty() {
+            return;
+        }
+        let (copies, now) = (std::mem::take(&mut self.copies), keep::now());
+        keep::change(&keep::path(&self.cx.store.root), |all| copies.into_iter().for_each(|(text, time)| keep::add(all, text, time, now)));
+    }
+}
+
+impl Drop for AdvancedPaste {
+    fn drop(&mut self) {
+        if self.o.keep {
+            self.listen(false);
+            self.keep_copies();
+        }
     }
 }
 
 impl Module for AdvancedPaste {
     fn configure(&mut self, p: &Props) {
+        let was = self.o.keep;
         self.o = options(p);
+        if was != self.o.keep {
+            self.listen(self.o.keep);
+            // Turned off, what was not written yet is not wanted either.
+            self.copies.clear();
+            sys::kill_timer(self.cx.timer(T_KEEP));
+        }
     }
     /// 0 opens the window; then each action, in the order of `ACTIONS`, and each saved prompt.
     fn hotkeys(&self) -> Vec<(u8, Hotkey, bool)> {
@@ -324,6 +361,16 @@ impl Module for AdvancedPaste {
         [(0, self.o.open, false)].into_iter().chain(actions).chain(prompts).collect()
     }
     fn event(&mut self, ev: &Event) {
+        match *ev {
+            Event::ClipboardChange if self.o.keep => {
+                if let Some(text) = keep::copied(sys::host()) {
+                    self.copies.push((text, keep::now()));
+                    sys::set_timer(self.cx.timer(T_KEEP), 3000);
+                }
+            }
+            Event::Timer(id) if id == self.cx.timer(T_KEEP) => self.keep_copies(),
+            _ => {}
+        }
         let Event::Hotkey { id, .. } = *ev else { return };
         if id == 0 {
             crate::settings_ui::open_window(crate::settings_ui::Window::Paste, &self.cx.store.root, self.cx.private, sys::host());

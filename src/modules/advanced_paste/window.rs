@@ -1,7 +1,7 @@
 //! The window: what the clipboard holds and the actions, numbered for Ctrl+1 to Ctrl+9.
 use super::{*, clip::Pixels};
 use crate::{cmdpal::{os, pages::Clip as Copied}, settings::Store, ui::{Id, Notice, Ui, View, gfx::*, id_of, theme::{Mode, Theme}, widgets::{BoxOpts, Kind, ROW, Typed}, window}};
-use std::{cell::{Cell, RefCell}, collections::HashMap, path::Path, rc::Rc, sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::{Receiver, channel}}};
+use std::{cell::{Cell, RefCell}, collections::HashMap, path::{Path, PathBuf}, rc::Rc, sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::{Receiver, channel}}};
 use windows::Win32::{System::Threading::{CreateEventW, SetEvent}, UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook}};
 
 const WIDTH: f32 = 360.;
@@ -80,11 +80,13 @@ struct Paste {
     focus_box: bool,
     /// Pictures of the history, by id. None if it cannot be read.
     pictures: HashMap<String, Option<Image>>,
+    /// The settings folder, where our own history is.
+    root: PathBuf,
 }
 
 impl Paste {
-    fn new(o: Options, clip: Clip, done: isize, choice: Picked) -> Self {
-        let mut p = Self { o, clip: Clip::default(), image: None, stage: Stage::Choose, done, choice, instruction: String::new(), asked_from: (0, 0), direct: false, typing: false, focus_box: false, pictures: HashMap::new() };
+    fn new(o: Options, clip: Clip, done: isize, choice: Picked, root: PathBuf) -> Self {
+        let mut p = Self { o, clip: Clip::default(), image: None, stage: Stage::Choose, done, choice, instruction: String::new(), asked_from: (0, 0), direct: false, typing: false, focus_box: false, pictures: HashMap::new(), root };
         p.hold(clip);
         p
     }
@@ -134,7 +136,7 @@ impl Paste {
     /// Puts an entry of the history back on the clipboard.
     fn bring_back(&mut self, ui: &mut Ui, id: &str) {
         let before = unsafe { GetClipboardSequenceNumber() };
-        if !os::use_clip(id) {
+        if !os::use_clip(&self.root, id) {
             // It has left the history meanwhile.
             return self.drop_copied(ui, id);
         }
@@ -204,7 +206,7 @@ impl Paste {
         if let Some(id) = used {
             self.bring_back(ui, &id);
         } else if let Some(id) = deleted {
-            os::delete_clip(&id);
+            os::delete_clip(&self.root, &id);
             self.drop_copied(ui, &id);
         } else if back || ui.shortcut(VK_ESCAPE, false) {
             self.choose(ui);
@@ -285,8 +287,7 @@ impl Paste {
             let (id, name) = (id_of(5, "clock"), tr("Clipboard history", "Historial del portapapeles"));
             ui.label = (name.to_string(), String::new());
             if ui.button(id, rect(r.right() - ROW - 6., r.cy() - ROW / 2., ROW, ROW), "", Some('\u{E81C}'), Kind::Subtle, true) {
-                let all = os::history().map_err(|e| log_err("read the clipboard history", Err::<(), _>(e)));
-                self.stage = Stage::History(all.unwrap_or_default());
+                self.stage = Stage::History(os::history(&self.root));
                 ui.wake_at(ui.now);
             }
             ui.tip(id, name);
@@ -484,7 +485,7 @@ pub fn show(root: &Path, icon: HICON, class: PCWSTR, prompt: Option<i64>) -> Res
         RECT { left: p.x, top: p.y, right: p.x, bottom: p.y }
     });
     let options = window::Options { class, title: "Advanced Paste".into(), size, min: size, icon, flyout: at, hidden: false, signal: Some(done), on_signal: |_| {} };
-    let mut view = Paste::new(o, clip::read(HWND::default()).unwrap_or_default(), done.0 as isize, choice.clone());
+    let mut view = Paste::new(o, clip::read(HWND::default()).unwrap_or_default(), done.0 as isize, choice.clone(), root.to_path_buf());
     let opened = match prompt.and_then(|id| Some((id, view.o.prompts.iter().find(|p| p.id == id)?.keys.key))) {
         Some((id, key)) => {
             view.run_prompt(id, true);
@@ -533,9 +534,9 @@ mod tests {
             options(&Props(&json!({"properties": {"additional-actions": {"image-to-text": on, "paste-as-file": {"isShown": true, "paste-as-txt-file": on, "paste-as-png-file": on, "paste-as-jpg-file": on, "paste-as-html-file": on}}}})))
         };
         let text = Clip { text: Some("name,age\nAda,37\nGrace,45".into()), ..Default::default() };
-        shot("paste", size(&all()), false, move || Box::new(Paste::new(all(), text, 0, Default::default())));
+        shot("paste", size(&all()), false, move || Box::new(Paste::new(all(), text, 0, Default::default(), PathBuf::new())));
         shot("paste-result", size(&all()), false, move || {
-            let mut p = Paste::new(all(), Clip { image: Some(clip::bmp_file(&dib())), ..Default::default() }, 0, Default::default());
+            let mut p = Paste::new(all(), Clip { image: Some(clip::bmp_file(&dib())), ..Default::default() }, 0, Default::default(), PathBuf::new());
             p.stage = Stage::Result(Ok("A line of text read from an image,\nand another one.".into()));
             Box::new(p)
         });
@@ -550,7 +551,7 @@ mod tests {
     #[test]
     fn the_history_is_shown_and_loses_what_is_gone_or_deleted() {
         let mut ui = Ui::new(Theme::load(Mode::Light)).unwrap();
-        let mut p = Paste::new(options(&Props(&json!({}))), Clip { text: Some("x".into()), ..Default::default() }, 0, Default::default());
+        let mut p = Paste::new(options(&Props(&json!({}))), Clip { text: Some("x".into()), ..Default::default() }, 0, Default::default(), PathBuf::new());
         (ui.size, ui.active_window) = (size(&p.o), true);
         ui.pass(&mut p);
         assert!(ui.nodes.iter().any(|n| n.id == id_of(5, "clock")));
@@ -572,7 +573,7 @@ mod tests {
     fn with_ai(stage: impl FnOnce() -> Stage + Send + 'static) -> Box<dyn View> {
         let on = json!({"properties": {"ai_enabled": {"value": true}, "ai_model": {"value": "llama3.2"}, "custom-actions": {"value": [{"id": 0, "name": "To English", "prompt": "Translate to English"}, {"id": 1, "name": "Kind reply", "prompt": "Write a kind reply"}]}}});
         let text = Clip { text: Some("Hola, ¿quedamos el jueves a las cinco?".into()), ..Default::default() };
-        let mut p = Paste::new(options(&Props(&on)), text, 0, Default::default());
+        let mut p = Paste::new(options(&Props(&on)), text, 0, Default::default(), PathBuf::new());
         p.instruction = "Translate to English".into();
         p.stage = stage();
         Box::new(p)
@@ -584,7 +585,7 @@ mod tests {
         let on = options(&Props(&json!({"properties": {"ai_enabled": {"value": true}}})));
         assert_eq!(on.ai.as_ref().map(|s| s.provider.as_str()), Some("ollama"));
         let choice = Picked::default();
-        let mut p = Paste::new(on, Clip { text: Some("x".into()), ..Default::default() }, 0, choice.clone());
+        let mut p = Paste::new(on, Clip { text: Some("x".into()), ..Default::default() }, 0, choice.clone(), PathBuf::new());
         let (send, receive) = channel();
         p.stage = Stage::Thinking(receive, Default::default());
         send.send(Ok("answer".to_string())).unwrap();
@@ -600,7 +601,7 @@ mod tests {
         let mut ui = Ui::new(Theme::load(Mode::Light)).unwrap();
         let mut run = |text: &str, moved: bool| {
             let choice = Picked::default();
-            let mut p = Paste::new(options(&Props(&on)), Clip { text: Some(text.into()), ..Default::default() }, 0, choice.clone());
+            let mut p = Paste::new(options(&Props(&on)), Clip { text: Some(text.into()), ..Default::default() }, 0, choice.clone(), PathBuf::new());
             (ui.size, ui.active_window, ui.close) = (size(&p.o), true, false);
             ui.pass(&mut p);
             let Some(id) = ui.nodes.iter().find(|n| n.name.starts_with("To English")).map(|n| n.id) else { return (p, choice) };
@@ -626,7 +627,7 @@ mod tests {
     fn the_ai_is_asked_with_the_keyboard_and_cancelled_with_esc() {
         // A closed port: no real service may be reached.
         let on = json!({"properties": {"ai_enabled": {"value": true}, "ai_provider": {"value": "other"}, "ai_address": {"value": "http://127.0.0.1:1/v1"}, "ai_model": {"value": "m"}}});
-        let mut p = Paste::new(options(&Props(&on)), Clip { text: Some("x".into()), ..Default::default() }, 0, Default::default());
+        let mut p = Paste::new(options(&Props(&on)), Clip { text: Some("x".into()), ..Default::default() }, 0, Default::default(), PathBuf::new());
         let mut ui = Ui::new(Theme::load(Mode::Light)).unwrap();
         (ui.size, ui.active_window) = (size(&p.o), true);
         ui.pass(&mut p);
@@ -656,7 +657,7 @@ mod tests {
             crate::lang::set(crate::lang::of_tag(language));
             shot(&format!("ai-choose{suffix}"), size(), false, || with_ai(|| Stage::Choose));
             shot(&format!("ai-history{suffix}"), size(), false, || {
-                let mut p = Paste::new(options(&Props(&json!({}))), Clip { text: Some("x".into()), ..Default::default() }, 0, Default::default());
+                let mut p = Paste::new(options(&Props(&json!({}))), Clip { text: Some("x".into()), ..Default::default() }, 0, Default::default(), PathBuf::new());
                 p.stage = Stage::History(copied());
                 p.pictures.insert("none 2".into(), Some(Image { size: (128, 72), pixels: Rc::new(vec![0xFF3A7BD5; 128 * 72]) }));
                 Box::new(p)

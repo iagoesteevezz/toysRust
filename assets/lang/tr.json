@@ -1,4 +1,8 @@
 {
+  "Keep the clipboard history after a restart": "Pano geçmişini yeniden başlatmadan sonra koru",
+  "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept.": "Windows, bilgisayar yeniden başladığında geçmişi unutur. ToysRust kopyaladığınız metinleri, 30 gün içindeki son 200 tanesini saklar ve Windows'unkilerle birlikte gösterir. Parolalar gibi programların özel olarak işaretlediği şeyler asla saklanmaz.",
+  "Advanced Paste's clipboard history": "Advanced Paste'in pano geçmişi",
+  "The texts you have copied, kept after a restart. Encrypted: only your Windows user can read them.": "Kopyaladığınız metinler, yeniden başlatmadan sonra saklanır. Şifrelidir: yalnızca Windows kullanıcınız okuyabilir.",
   " · only the first ones are listed": " · yalnızca ilkleri listelenir",
   "%Re %Gr %Bl red, green, blue; %Hu hue; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na name. A letter after them changes the style: %ReX is FF.": "%Re %Gr %Bl kırmızı, yeşil, mavi; %Hu ton; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na ad. Sonrasındaki harf stili değiştirir: %ReX = FF.",
   "(Cropped)": "(Kırpılmış)",
@@ -1544,7 +1548,7 @@
   "Shortcuts in every program": "Her programda kısayollar",
   "Start with Windows": "Windows ile başlat",
   "Sums and their results.": "Toplamalar ve sonuçları.",
-  "The clipboard history that Command Palette shows is Windows' own: it is cleared in Windows.": "Komut Paleti'nin gösterdiği pano geçmişi Windows'undur: Windows'ta temizlenir.",
+  "Windows' own clipboard history, which Command Palette and Advanced Paste also show, is cleared in Windows.": "Komut Paleti ve Advanced Paste'in de gösterdiği Windows'un kendi pano geçmişi Windows'ta temizlenir.",
   "The history of Color Picker.": "Renk Seçici geçmişi.",
   "The last zone of each program": "Her programın son bölgesi",
   "The log is empty.": "Günlük boş.",

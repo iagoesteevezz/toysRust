@@ -956,7 +956,7 @@ pub(super) fn outside(does: &Do, root: &Path, private: bool) {
         }
         Do::Clip(id, pasted) => {
             // Not what was there before, if the entry is gone.
-            if super::os::use_clip(id) && *pasted {
+            if super::os::use_clip(root, id) && *pasted {
                 paste();
             }
         }

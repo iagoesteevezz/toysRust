@@ -1,4 +1,8 @@
 {
+  "Keep the clipboard history after a restart" : "Сохранять журнал буфера обмена после перезагрузки",
+  "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "Windows забывает его при перезагрузке компьютера. ToysRust сохраняет скопированные тексты, последние 200 за 30 дней, и показывает их вместе с текстами Windows. То, что программы помечают как личное, например пароли, никогда не сохраняется.",
+  "Advanced Paste's clipboard history" : "Журнал буфера обмена Advanced Paste",
+  "The texts you have copied, kept after a restart. Encrypted: only your Windows user can read them." : "Скопированные вами тексты, сохранённые после перезагрузки. Зашифрованы: прочитать их может только ваш пользователь Windows.",
   " · only the first ones are listed" : " · показаны только первые",
   "%Re %Gr %Bl red, green, blue; %Hu hue; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na name. A letter after them changes the style: %ReX is FF." : "%Re %Gr %Bl красный, зеленый, синий; %Hu оттенок; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na название. Буква после них меняет вид: %ReX — это FF.",
   "(Cropped)" : "(Обрезано)",
@@ -1544,7 +1548,7 @@
   "Shortcuts in every program" : "Сочетания клавиш во всех программах",
   "Start with Windows" : "Запускать вместе с Windows",
   "Sums and their results." : "Вычисления и их результаты.",
-  "The clipboard history that Command Palette shows is Windows' own: it is cleared in Windows." : "Журнал буфера обмена в палитре команд принадлежит Windows: он очищается в Windows.",
+  "Windows' own clipboard history, which Command Palette and Advanced Paste also show, is cleared in Windows." : "Собственный журнал буфера обмена Windows, который также показывают палитра команд и Advanced Paste, очищается в Windows.",
   "The history of Color Picker." : "История Цветоподборщика.",
   "The last zone of each program" : "Последняя зона каждой программы",
   "The log is empty." : "Журнал пуст.",

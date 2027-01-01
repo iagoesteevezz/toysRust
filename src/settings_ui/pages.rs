@@ -91,6 +91,8 @@ pub enum Kind {
     OcrLanguage,
     /// The microphones of Windows, saved as ZoomIt names them.
     Microphone,
+    /// The texts Advanced Paste keeps, with a button that erases them.
+    KeptClipboard,
 }
 
 /// A condition on a whole number (switches count as 0 or 1): (property, default, bit per value).
@@ -156,6 +158,11 @@ const fn res(key: &'static str) -> Text {
     (key, "")
 }
 const NONE: Text = ("", "");
+/// The texts Advanced Paste keeps, here and in Privacy.
+pub const KEPT_CLIPBOARD: (Text, Text) = (
+    ("Advanced Paste's clipboard history", "Historial del portapapeles de Advanced Paste"),
+    ("The texts you have copied, kept after a restart. Encrypted: only your Windows user can read them.", "Los textos que has copiado, guardados tras reiniciar. Cifrados: solo tu usuario de Windows puede leerlos."),
+);
 // Not written in the fields, where two words side by side would be taken for a text and its translation.
 const MP4: &str = "MP4";
 const GIF: &str = "GIF";
@@ -711,6 +718,9 @@ pub const PAGES: &[Page] = &[
             sub(field("EnableClipboardPreview", res("AdvancedPaste_EnableClipboardPreview.Content"), Kind::Check(true))),
             sub(field("CloseAfterLosingFocus", res("AdvancedPaste_CloseAfterLosingFocus.Content"), Kind::Check(false))),
             sub(card("ShowCustomPreview", res("AdvancedPaste_ShowCustomPreviewSettingsCard.Header"), res("AdvancedPaste_ShowCustomPreviewSettingsCard.Description"), Kind::Check(true))),
+            group(("Clipboard history", "Historial del portapapeles")),
+            card(crate::modules::advanced_paste::keep::KEY, ("Keep the clipboard history after a restart", "Conservar el historial del portapapeles tras reiniciar"), ("Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept.", "Windows lo olvida al reiniciar el equipo. ToysRust guarda los textos que copias, los últimos 200 de 30 días, y los muestra con los de Windows. Nunca guarda lo que los programas marcan como privado, como las contraseñas."), Kind::Switch(false)),
+            card("kept-clipboard", KEPT_CLIPBOARD.0, KEPT_CLIPBOARD.1, Kind::KeptClipboard),
             group(res("AdvancedPaste_Direct_Access_Hotkeys_GroupSettings.Header")),
             field("paste-as-plain-hotkey", res("PasteAsPlainText_Shortcut.Header"), Kind::Keys(win(true, false, true, b'V'))),
             field("paste-as-markdown-hotkey", res("PasteAsMarkdown_Shortcut.Header"), Kind::Keys(NO_KEYS)),

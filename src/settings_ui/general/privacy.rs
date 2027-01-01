@@ -1,6 +1,6 @@
 //! What ToysRust stores and when it uses the network.
 use super::*;
-use crate::{cmdpal, install, run, settings_ui::general::diagnostics::log_file};
+use crate::{cmdpal, install, modules::advanced_paste::keep, run, settings_ui::{general::diagnostics::log_file, pages::KEPT_CLIPBOARD}};
 use std::path::Path;
 
 #[derive(Default)]
@@ -21,10 +21,11 @@ enum History {
     Accents,
     Zones,
     Pages,
+    Clipboard,
     Log,
 }
 
-const KEPT: [History; 9] = [History::Run, History::Sums, History::Recents, History::Colors, History::Renames, History::Accents, History::Zones, History::Pages, History::Log];
+const KEPT: [History; 10] = [History::Run, History::Sums, History::Recents, History::Colors, History::Renames, History::Accents, History::Zones, History::Pages, History::Clipboard, History::Log];
 
 impl History {
     fn title(self) -> &'static str {
@@ -37,6 +38,7 @@ impl History {
             Self::Accents => tr("Quick Accent's most used characters", "Caracteres más usados de Quick Accent"),
             Self::Zones => tr("The last zone of each program", "La última zona de cada programa"),
             Self::Pages => tr("Recent pages of this window", "Páginas recientes de esta ventana"),
+            Self::Clipboard => tr(KEPT_CLIPBOARD.0.0, KEPT_CLIPBOARD.0.1),
             Self::Log => tr("Error log", "Registro de errores"),
         }
     }
@@ -51,6 +53,7 @@ impl History {
             Self::Accents => tr("How often you choose each one, to sort them.", "Cuántas veces eliges cada uno, para ordenarlos."),
             Self::Zones => tr("Where FancyZones puts each program back. Layouts are not touched.", "Dónde vuelve a colocar FancyZones cada programa. Los diseños no se tocan."),
             Self::Pages => tr("Offered in the search box.", "Se ofrecen en el cuadro de búsqueda."),
+            Self::Clipboard => tr(KEPT_CLIPBOARD.1.0, KEPT_CLIPBOARD.1.1),
             Self::Log => tr("Only what went wrong, with the date.", "Solo lo que ha fallado, con la fecha."),
         }
     }
@@ -92,6 +95,7 @@ impl Settings {
             History::Accents => entries(&self.accent_file(), |v| length(&v["CharacterUsageCounters"])),
             History::Zones => entries(&root.join("FancyZones").join("app-zone-history.json"), |v| length(&v["app-zone-history"])),
             History::Pages => self.data.own["recent_pages"].as_array().map_or(0, Vec::len) as u64,
+            History::Clipboard => keep::load(&keep::path(root), keep::now()).len() as u64,
             History::Log => std::fs::metadata(log_file(&self.data)).map_or(0, |m| m.len()),
         }
     }
@@ -120,6 +124,7 @@ impl Settings {
                     o.shift_remove("recent_pages");
                 }
             }),
+            History::Clipboard => keep::forget(&keep::path(&root)),
             History::Log => empty_log(&log_file(&self.data)),
         };
         self.data.done(r);
@@ -198,7 +203,7 @@ impl Settings {
             }
         }
         ui.label = Default::default();
-        let windows = tr("The clipboard history that Command Palette shows is Windows' own: it is cleared in Windows.", "El historial del portapapeles que muestra Command Palette es el de Windows: se borra en Windows.");
+        let windows = tr("Windows' own clipboard history, which Command Palette and Advanced Paste also show, is cleared in Windows.", "El historial del portapapeles propio de Windows, que también muestran Command Palette y Advanced Paste, se borra en Windows.");
         c.y += ui.info(c.x, c.y + 2., c.w, Tone::Info, windows) + 4.;
         let r = cards::panel(ui, c, 36.);
         cards::web_link(ui, r.x + 16., r.cy(), tr("Windows clipboard settings", "Ajustes del portapapeles de Windows"), "ms-settings:clipboard");
@@ -321,6 +326,7 @@ mod tests {
         Store::write(&root.join("QuickAccent").join("UsageInfo.json"), &json!({"CharacterUsageCounters": {"á": 1}})).unwrap();
         Store::write(&root.join("FancyZones").join("app-zone-history.json"), &json!({"app-zone-history": [{}]})).unwrap();
         Store::write(&prefs::path(&root), &json!({"recent_pages": ["Home"], "compact": true})).unwrap();
+        keep::save(&keep::path(&root), &[keep::Entry { text: "copied".into(), time: keep::now() }]).unwrap();
         std::fs::create_dir_all(root.with_extension("log.d")).unwrap();
         std::fs::write(root.with_extension("log.d").join("toysrust.log"), "something\n").unwrap();
 
@@ -328,10 +334,10 @@ mod tests {
         view.page = Page::General(Part::Privacy);
         start(&mut view, (1000., 4000.));
         let before = view.host_page.privacy.counts.unwrap();
-        assert_eq!(before[..8], [2, 1, 1, 1, 1, 1, 1, 1]);
-        assert!(before[8] > 0);
+        assert_eq!(before[..9], [2, 1, 1, 1, 1, 1, 1, 1, 1]);
+        assert!(before[9] > 0);
         KEPT.into_iter().for_each(|h| view.clear(h));
-        assert_eq!(KEPT.map(|h| view.count(h)), [0; 9]);
+        assert_eq!(KEPT.map(|h| view.count(h)), [0; 10]);
         assert_eq!(Store::read(&run::os::shell_path(&root)).unwrap()["other"], json!(1));
         assert_eq!(Store::read(&cmdpal::settings::state_path(&palette)).unwrap()["kept"], json!(1));
         assert_eq!(view.data.own["compact"], json!(true));
