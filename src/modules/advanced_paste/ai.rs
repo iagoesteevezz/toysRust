@@ -144,7 +144,9 @@ fn answer(status: u16, body: &str) -> Checked<String> {
     if choice["finish_reason"] == "length" {
         return Err(tr("The answer was cut off because it was too long. Try with less text.", "La respuesta se cortó por ser demasiado larga. Prueba con menos texto.").into());
     }
-    match choice["message"]["content"].as_str().map(str::trim) {
+    // Some local models write what they think before the answer.
+    let said = choice["message"]["content"].as_str().map(str::trim);
+    match said.map(|t| t.strip_prefix("<think>").and_then(|t| t.split_once("</think>")).map_or(t, |t| t.1.trim())) {
         Some(text) if !text.is_empty() => Ok(text.into()),
         _ => Err(tr("The service gave no answer.", "El servicio no dio ninguna respuesta.").into()),
     }
@@ -347,6 +349,7 @@ mod tests {
         assert!(sent.contains("Summarize") && sent.contains("a \"text\""));
         let ok = r#"{"choices":[{"message":{"content":" Hi\n"},"finish_reason":"stop"}]}"#;
         assert_eq!(answer(200, ok), Ok("Hi".into()));
+        assert_eq!(answer(200, &ok.replace(" Hi", "<think>Hmm</think> Hi")), Ok("Hi".into()));
         assert!(answer(200, &ok.replace("stop", "length")).is_err() && answer(200, "<html>").is_err() && answer(200, r#"{"choices":[]}"#).is_err());
         assert_eq!(answer(401, ""), answer(400, "API key not valid"));
         assert_ne!(answer(400, "too long"), answer(401, ""));
