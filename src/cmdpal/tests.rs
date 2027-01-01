@@ -243,6 +243,17 @@ fn the_keyboard_walks_pages_and_commands() {
 }
 
 #[test]
+fn the_settings_window_can_be_closed() {
+    let root = folder("settings-window");
+    let mut view = super::settings_window::SettingsView::new(root.clone(), true);
+    let mut ui = Ui::new(Theme::plain(true, crate::settings::Argb::rgb(0x4CC2FF))).unwrap();
+    (ui.size, ui.motion) = ((680., 640.), false);
+    ui.pass(&mut view);
+    assert!(ui.nodes.iter().any(|n| n.id == crate::ui::window::CAP_CLOSE));
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
 fn a_bookmark_can_be_a_program_with_spaces_and_arguments() {
     let dir = folder("bookmarks");
     for (saved, file, args) in [
