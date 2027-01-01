@@ -23,6 +23,7 @@ The "What's new" window shows this file. Newest first, each release headed `## v
 - **Command Palette** opens with its shortcut although another program, such as a dictation tool, takes the `Alt` key first. Thanks to aman-2882.
 - **Command Palette** pastes only once your window has the focus again.
 - **Light Switch** says that its lists show Power Display profiles, when there are none yet.
+- **Active Window** no longer darkens a window when one of its dialogs opens.
 
 ## 0.7.0 - 2026-12-31
 
