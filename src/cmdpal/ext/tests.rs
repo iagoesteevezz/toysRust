@@ -239,7 +239,9 @@ impl ICommandItem_Impl for Meter_Impl {
         Ok(Greet.into())
     }
     fn MoreCommands(&self) -> windows_core::Result<Array<IContextItem>> {
-        none()
+        let mut out = Array::<IContextItem>::with_len(1);
+        out[0] = Some(Choice.into());
+        Ok(out)
     }
     fn Icon(&self) -> windows_core::Result<IIconInfo> {
         Ok(Glyph.into())
@@ -262,6 +264,37 @@ impl IListItem_Impl for Meter_Impl {
         none()
     }
     fn TextToSuggest(&self) -> Text {
+        none()
+    }
+}
+
+/// What the menu of a meter has.
+#[implement(ICommandContextItem, ICommandItem, IContextItem, INotifyPropChanged, ICommand)]
+struct Choice;
+command_parts!(Choice_Impl, "Edit", "fake.edit");
+impl IContextItem_Impl for Choice_Impl {}
+impl ICommandItem_Impl for Choice_Impl {
+    fn Command(&self) -> windows_core::Result<ICommand> {
+        Ok(Choice.into())
+    }
+    fn MoreCommands(&self) -> windows_core::Result<Array<IContextItem>> {
+        none()
+    }
+    fn Icon(&self) -> windows_core::Result<IIconInfo> {
+        none()
+    }
+    fn Title(&self) -> Text {
+        said("")
+    }
+    fn Subtitle(&self) -> Text {
+        said("")
+    }
+}
+impl ICommandContextItem_Impl for Choice_Impl {
+    fn IsCritical(&self) -> windows_core::Result<bool> {
+        Ok(false)
+    }
+    fn RequestedShortcut(&self) -> windows_core::Result<KeyChord> {
         none()
     }
 }
@@ -335,6 +368,7 @@ fn a_band_shows_its_items_and_follows_their_changes() {
     assert_eq!(shown(&inbox), [vec![band(&["Claude", "Codex"])], rest.to_vec()].concat());
     let meter = objects.bands[0].items[1].1.clone();
     assert_eq!((meter.icon.as_str(), meter.font.as_str(), meter.page), ("\u{E000}\u{300}", "Meters", false));
+    assert!(matches!(&meter.more[..], [More { id, name, page: false, .. }] if id == "fake.edit" && name == "Edit"));
     let kept = objects.table.len();
 
     // An item says that it changed: only it is read again, and what it was is forgotten.
@@ -343,7 +377,7 @@ fn a_band_shows_its_items_and_follows_their_changes() {
     heard.Invoke(None, None).unwrap();
     requests.try_iter().for_each(|r| objects.serve(r).unwrap());
     assert_eq!(shown(&inbox)[0], band(&["Claude", "Codex 2"]));
-    assert!(!objects.table.contains_key(&meter.handle) && objects.table.len() == kept);
+    assert!(!objects.table.contains_key(&meter.handle) && !objects.table.contains_key(&meter.more[0].handle) && objects.table.len() == kept);
 
     // The list says that it has other items.
     TITLES.set(vec!["Claude", "Codex", "New"]);
@@ -366,7 +400,7 @@ fn the_palette_finds_what_a_band_opens() {
     TITLES.set(vec!["Claude"]);
     let provider = objects.provider(&Docked.into(), "pkg!ext".into(), "").unwrap();
     assert_eq!((provider.bands.len(), provider.bands[0].id.as_str(), provider.bands[0].title.as_str(), provider.bands[0].page), (1, "fake.hud", "Meters", true));
-    for id in ["fake.hud", "fake.greet", "fake.hidden"] {
+    for id in ["fake.hud", "fake.greet", "fake.hidden", "fake.edit"] {
         objects.serve(Request::Find(id.into())).unwrap();
         assert!(matches!(inbox.try_recv(), Ok(Reply::Found(_))), "{id}");
     }

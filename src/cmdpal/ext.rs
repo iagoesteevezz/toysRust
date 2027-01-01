@@ -40,8 +40,16 @@ pub struct Entry {
     pub name: String,
     /// It opens a page.
     pub page: bool,
-    /// (name, handle) of the commands of its menu.
-    pub more: Vec<(String, u32)>,
+    /// The commands of its menu.
+    pub more: Vec<More>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct More {
+    pub handle: u32,
+    pub id: String,
+    pub name: String,
+    pub page: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -300,8 +308,8 @@ impl Objects {
             let Ok(item) = context.cast::<ICommandItem>() else { continue };
             let Ok(command) = item.Command() else { continue };
             let name = Some(text(item.Title())).filter(|t| !t.is_empty()).unwrap_or_else(|| text(command.Name()));
-            let handle = self.keep(command);
-            more.push((name, handle));
+            let (id, page) = (text(command.Id()), command.cast::<IPage>().is_ok());
+            more.push(More { handle: self.keep(command), id, name, page });
         }
         let name = text(command.Name());
         let title = Some(text(item.Title())).filter(|t| !t.is_empty()).unwrap_or_else(|| name.clone());
@@ -321,12 +329,16 @@ impl Objects {
     }
 
     fn find(&self, id: &str) -> Option<ICommand> {
-        let inside = |p: &ICommandProvider| bands(p).iter().filter_map(|b| items(&b.Command().ok()?.cast().ok()?).ok()).flatten().find(|i| named(i, id));
-        self.providers.iter().find_map(|p| pinned(p, id).map(|f| f.0).or_else(|| inside(p)))?.Command().ok()
+        let inside = |p: &ICommandProvider| bands(p).iter().filter_map(|b| items(&b.Command().ok()?.cast().ok()?).ok()).flatten().collect::<Vec<_>>();
+        let menus = |p: &ICommandProvider| {
+            let rows = p.TopLevelCommands().iter().flat_map(|a| a.iter().flatten().cloned()).chain(inside(p)).collect::<Vec<_>>();
+            rows.iter().filter_map(|i| i.MoreCommands().ok()).flat_map(|a| a.iter().flatten().filter_map(|c| c.cast().ok()).collect::<Vec<ICommandItem>>()).find(|c| named(c, id))
+        };
+        self.providers.iter().find_map(|p| pinned(p, id).map(|f| f.0).or_else(|| inside(p).into_iter().find(|i| named(i, id))).or_else(|| menus(p)))?.Command().ok()
     }
 
     fn forget(&mut self, entry: &Entry) {
-        for handle in entry.more.iter().map(|m| m.1).chain([entry.handle]) {
+        for handle in entry.more.iter().map(|m| m.handle).chain([entry.handle]) {
             self.table.remove(&handle);
         }
     }

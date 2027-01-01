@@ -24,6 +24,8 @@ use windows::{
 /// Thickness in device-independent pixels, for a horizontal and a vertical dock.
 const HIGH: f32 = 40.;
 const WIDE: f32 = 120.;
+/// Followed by the place, from 1, of what was chosen in the menu of a tile.
+const MENU: &str = "menu:";
 
 fn class(private: bool) -> PCWSTR {
     if private { w!("ToysRust.CmdPalDock-private") } else { w!("ToysRust.CmdPalDock") }
@@ -145,8 +147,8 @@ struct DockView {
     /// The thread of the extensions, when something of theirs is pinned.
     extensions: Option<(mpsc::Sender<ext::Request>, mpsc::Receiver<ext::Reply>)>,
     shown: Vec<ext::Shown>,
-    /// The command of an extension last run.
-    asked: String,
+    /// The tile whose menu is open.
+    menu: Option<(Id, Tile)>,
 }
 
 impl DockView {
@@ -155,7 +157,7 @@ impl DockView {
         let host = Rc::new(os::Windows::new(system));
         let dir = settings::folder(&root, private);
         let cfg = Config::load(&dir);
-        let mut dock = Self { root, private, cfg, host, start: vec![], center: vec![], end: vec![], readings: Default::default(), next: 0., placed: false, apps: None, extensions: None, shown: vec![], asked: String::new() };
+        let mut dock = Self { root, private, cfg, host, start: vec![], center: vec![], end: vec![], readings: Default::default(), next: 0., placed: false, apps: None, extensions: None, shown: vec![], menu: None };
         dock.read();
         dock
     }
@@ -187,17 +189,46 @@ impl DockView {
     }
 
     /// What the extensions' thread sends back.
-    fn replies(&mut self) {
-        let Some((_, replies)) = &self.extensions else { return };
+    fn replies(&mut self, ui: &mut Ui) {
+        let Some((requests, replies)) = &self.extensions else { return };
+        let mut questions = vec![];
         for reply in replies.try_iter() {
             match reply {
                 ext::Reply::Bands(shown) => self.shown = shown,
-                // The question is asked by the palette, which runs it again.
-                ext::Reply::Done(ext::Outcome::Confirm { .. }) => window::command(&self.root, self.private, &self.asked),
+                ext::Reply::Done(ext::Outcome::Confirm { question, handle }) => questions.push((question, handle, requests.clone())),
                 _ => {}
             }
         }
+        for (question, handle, requests) in questions {
+            ui.after.push(Box::new(move || {
+                if confirmed(&question) {
+                    let _ = requests.send(ext::Request::Run(handle));
+                }
+            }));
+        }
         self.read();
+    }
+
+    fn run(&self, handle: u32) {
+        if let Some((requests, _)) = &self.extensions {
+            let _ = requests.send(ext::Request::Run(handle));
+        }
+    }
+
+    /// Does what was chosen in the menu, `n` from 1.
+    fn chosen(&mut self, ui: &mut Ui, n: usize) {
+        let Some((at, Tile::Extension { item: old, id: old_id, .. })) = self.menu.take() else { return };
+        // Signals wait while a menu is open. An item read again meanwhile has other handles.
+        self.replies(ui);
+        let parts = [&self.start, &self.center, &self.end];
+        let tile = parts.iter().enumerate().find_map(|(part, tiles)| tiles.iter().enumerate().find(|(n, _)| id_of(1, (part, *n)) == at)).map(|t| t.1);
+        let Some(Tile::Extension { item, id, .. }) = tile else { return };
+        let (Some(was), Some(now)) = (old.more.get(n.wrapping_sub(1)), item.more.get(n.wrapping_sub(1))) else { return };
+        // Another item may have taken its place.
+        if *id != old_id || (&was.id, &was.name) != (&now.id, &now.name) {
+            return;
+        }
+        if now.page { window::command(&self.root, self.private, &now.id) } else { self.run(now.handle) }
     }
 
     fn read(&mut self) {
@@ -293,6 +324,17 @@ impl DockView {
         if ui.clicked(id) {
             self.act(tile);
         }
+        if let Tile::Extension { item, .. } = tile
+            && ui.right_clicked(id)
+            && !item.more.is_empty()
+        {
+            self.menu = Some((id, tile.clone()));
+            let (more, dark) = (item.more.clone(), ui.th.dark);
+            ui.after.push(Box::new(move || {
+                let chosen = show_menu(&more, dark);
+                window::send(sys::host(), &format!("{MENU}{chosen}"));
+            }));
+        }
     }
 
     fn act(&mut self, tile: &Tile) {
@@ -303,15 +345,26 @@ impl DockView {
             Tile::Command(_, _, _, does @ (Do::Act(run::Action::Open { .. }) | Do::Signal(_) | Do::Own(_))) => window::outside(does, &self.root, self.private),
             Tile::Command(id, ..) => window::command(&self.root, self.private, id),
             Tile::Extension { item, id, .. } if item.page => window::command(&self.root, self.private, id),
-            Tile::Extension { item, id, .. } => {
-                self.asked = id.clone();
-                if let Some((requests, _)) = &self.extensions {
-                    let _ = requests.send(ext::Request::Run(item.handle));
-                }
-            }
+            Tile::Extension { item, .. } => self.run(item.handle),
             Tile::Performance | Tile::Network => log_err("open Task Manager", std::process::Command::new("taskmgr").spawn().map(drop)),
         }
     }
+}
+
+/// The commands of an item's menu, and the place from 1 of the one chosen, or 0. The bar has no room for a menu of ours.
+fn show_menu(more: &[ext::More], dark: bool) -> usize {
+    let Ok(menu) = (unsafe { CreatePopupMenu() }) else { return 0 };
+    for (n, command) in more.iter().enumerate() {
+        // The palette opens pages by their id.
+        let state = if command.page && command.id.is_empty() { MF_GRAYED } else { MF_ENABLED };
+        let _ = unsafe { AppendMenuW(menu, MF_STRING | state, n + 1, &HSTRING::from(command.name.replace('&', "&&"))) };
+    }
+    sys::show_menu(menu, sys::cursor(), sys::host(), dark)
+}
+
+fn confirmed(question: &str) -> bool {
+    let style = sys::reading() | MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND;
+    unsafe { MessageBoxW(None, &HSTRING::from(question), w!("Command Palette"), style) == IDYES }
 }
 
 /// Makes the window a bar of the screen's edge and asks Windows to keep others off it.
@@ -394,8 +447,9 @@ impl View for DockView {
                     *self.host.base.apps.borrow_mut() = Rc::new(apps);
                     self.read();
                 }
-                self.replies();
+                self.replies(ui);
             }
+            Notice::Message(m) if m.starts_with(MENU) => self.chosen(ui, m[MENU.len()..].parse().unwrap_or(0)),
             // A film or a game in full screen is not covered.
             Notice::FullScreen(on) => {
                 let place = if on { HWND_BOTTOM } else if self.cfg.dock.always_on_top { HWND_TOPMOST } else { HWND_TOP };
@@ -498,6 +552,31 @@ mod tests {
         let second = ui.nodes[1].id;
         ui.click(&mut view, second);
         assert!(matches!(asked.try_recv(), Ok(ext::Request::Run(1))));
+        ui.after.clear();
+        // The menu runs what the item has when it is chosen: it may have been read again while the menu was open.
+        let menu = |handle: u32, name: &str| {
+            let mut shown = band(&[("one", "Claude", ""), ("two", "Codex", "")]);
+            let page = ext::More { handle: handle + 1, id: "edit".into(), name: "Edit".into(), page: true };
+            shown[0].items[1].more = vec![ext::More { handle, name: name.into(), ..Default::default() }, page];
+            ext::Reply::Bands(shown)
+        };
+        for (now, chosen, runs) in [("Refresh", 1, true), ("Refresh", 0, false), ("Delete", 1, false)] {
+            replies.send(menu(10, "Refresh")).unwrap();
+            view.notice(&mut ui, Notice::Signal);
+            ui.pass(&mut view);
+            let (first, second) = (ui.nodes[0].rect, ui.nodes[1].rect);
+            ui.right_click(&mut view, (first.x + 1., first.cy()));
+            assert!(ui.after.is_empty() && view.menu.is_none());
+            ui.right_click(&mut view, (second.x + 1., second.cy()));
+            assert_eq!(std::mem::take(&mut ui.after).len(), 1);
+            replies.send(menu(20, now)).unwrap();
+            view.notice(&mut ui, Notice::Message(format!("{MENU}{chosen}")));
+            assert_eq!(matches!(asked.try_recv(), Ok(ext::Request::Run(20))), runs, "{now} {chosen}");
+        }
+        // A question is asked once nobody holds the window.
+        replies.send(ext::Reply::Done(ext::Outcome::Confirm { question: "Sure?".into(), handle: 3 })).unwrap();
+        view.notice(&mut ui, Notice::Signal);
+        assert_eq!(ui.after.len(), 1);
         // Closing lets go of the extensions.
         view.leave_extensions();
         assert!(matches!(asked.try_recv(), Ok(ext::Request::Bands(pins)) if pins.is_empty()));
@@ -522,7 +601,7 @@ mod tests {
             view.start_extensions(HANDLE::default());
             // The pictures have no signal to wait for.
             std::thread::sleep(std::time::Duration::from_secs(5));
-            view.replies();
+            view.replies(&mut Ui::new(Theme::load(Mode::System)).unwrap());
             Box::new(view)
         });
         let _ = std::fs::remove_dir_all(root);

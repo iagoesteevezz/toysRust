@@ -251,7 +251,7 @@ A launcher for applications, commands, calculations, bookmarks, windows and exte
 - Shortcut: `Win+Alt+Space`.
 - Options: the shortcut, theme and material, position, providers with their options and aliases, dock.
 - Drag it by any empty part of its top or bottom, and resize it by its edges. It remembers its size, and also its place if "Show on" is "Last position".
-- The dock also shows the bands of extensions, up to date. Pin them from the "More" menu of any command of the extension.
+- The dock also shows the bands of extensions, up to date. Pin them from the "More" menu of any command of the extension. A right click on one shows its own commands.
 - `Alt+1` to `Alt+9` open one of the results in view; their numbers are shown while `Alt` is held.
 - **Files** searches by name in Windows' index, and walks folders when a path is typed.
 - **Calculator** keeps the last hundred results, to copy or edit them again.

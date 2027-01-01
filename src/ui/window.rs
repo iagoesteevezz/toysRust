@@ -443,6 +443,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             input(hwnd, |ui, v| ui.mouse_up(v, ui.flip(client(point(lp)))));
             let _ = unsafe { ReleaseCapture() };
         }
+        WM_RBUTTONUP => input(hwnd, |ui, v| ui.right_click(v, ui.flip(client(point(lp))))),
         WM_CAPTURECHANGED => {
             with(|w| w.ui.mouse_cancel());
         }

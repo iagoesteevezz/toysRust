@@ -183,7 +183,7 @@ fn extension_item(e: &ext::Entry, provider: &'static str, from: &str) -> Item {
     let name = if e.name.is_empty() { tr("Open", "Abrir") } else { &e.name };
     let mut item = Item::new(provider, e.title.clone(), sub, extension_art(e), cmd(name, '\u{E8A7}', ENTER, Do::Extension(e.handle)));
     item.id = e.id.clone();
-    item.more = e.more.iter().map(|(name, handle)| cmd(name.clone(), '\u{E768}', (0, false, false), Do::Extension(*handle))).collect();
+    item.more = e.more.iter().map(|m| cmd(m.name.clone(), '\u{E768}', (0, false, false), Do::Extension(m.handle))).collect();
     item
 }
 
@@ -1173,7 +1173,7 @@ impl Palette {
     }
 }
 
-fn send(w: HWND, text: &str) {
+pub(super) fn send(w: HWND, text: &str) {
     use windows::Win32::System::DataExchange::COPYDATASTRUCT;
     let data = COPYDATASTRUCT { dwData: 0, cbData: text.len() as u32, lpData: text.as_ptr() as *mut _ };
     let _ = unsafe { SendMessageTimeoutW(w, WM_COPYDATA, WPARAM(0), LPARAM(&data as *const _ as isize), SMTO_ABORTIFHUNG, 500, None) };
