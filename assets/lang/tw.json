@@ -280,7 +280,6 @@
   "Invalid regular expression.": "無效的規則運算式。",
   "Invalid security key": "無效的安全性金鑰",
   "It answers, but this model is not in its list:": "服務有回應,但此模型不在其清單中:",
-  "It answers. Now write the name of a model.": "服務有回應。現在請輸入模型名稱。",
   "It collides with a mapping that uses another side of the same modifier.": "與使用同一輔助按鍵另一側的對應衝突。",
   "It could not be written to the registry": "無法寫入登錄",
   "It works.": "運作正常。",
@@ -1644,5 +1643,8 @@
   "These are profiles of Power Display" : "這些是 Power Display 的設定檔",
   "There are none yet: create one there first" : "目前還沒有：請先在那裡建立一個",
   "Power Display is off: it must be on, with a profile created there" : "Power Display 已關閉：必須開啟，並在那裡建立設定檔",
-  "Open Power Display" : "開啟 Power Display"
+  "Open Power Display" : "開啟 Power Display",
+  "It answers. Now choose a model." : "有回應。現在請選擇一個模型。",
+  "Choose from the list" : "從清單中選擇",
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "該服務提供的模型。翻譯或摘要用小而快的就夠了。"
 }

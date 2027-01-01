@@ -280,7 +280,6 @@
   "Invalid regular expression." : "تعبير نمطي غير صالح.",
   "Invalid security key" : "مفتاح أمان غير صالح",
   "It answers, but this model is not in its list:" : "الخدمة تستجيب، لكن هذا النموذج ليس في قائمتها:",
-  "It answers. Now write the name of a model." : "الخدمة تستجيب. اكتب الآن اسم نموذج.",
   "It collides with a mapping that uses another side of the same modifier." : "يتعارض مع تعيين يستخدم جانبًا آخر من نفس مفتاح التعديل.",
   "It could not be written to the registry" : "تعذرت الكتابة إلى السجل",
   "It works." : "إنه يعمل.",
@@ -1644,5 +1643,8 @@
   "These are profiles of Power Display" : "هذه ملفات تعريف Power Display",
   "There are none yet: create one there first" : "لا يوجد أي منها بعد: أنشئ واحداً هناك أولاً",
   "Power Display is off: it must be on, with a profile created there" : "Power Display متوقف: يجب تشغيله وإنشاء ملف تعريف هناك",
-  "Open Power Display" : "فتح Power Display"
+  "Open Power Display" : "فتح Power Display",
+  "It answers. Now choose a model." : "يستجيب. اختر الآن نموذجًا.",
+  "Choose from the list" : "اختيار من القائمة",
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "النماذج المتوفرة لدى الخدمة. للترجمة أو التلخيص يكفي نموذج صغير وسريع."
 }

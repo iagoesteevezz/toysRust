@@ -240,6 +240,10 @@ impl Settings {
                 self.location(ui, c, i, page, enabled);
                 return None;
             }
+            Kind::Model => {
+                self.ai_model(ui, c, i, f, enabled);
+                return None;
+            }
             Kind::Timeline => {
                 self.timeline(ui, c, i);
                 return None;
@@ -565,7 +569,7 @@ impl Settings {
     }
 
     /// Saved when the box is left, so half-typed text never takes effect.
-    fn typed(&mut self, typed: Typed, i: usize, f: &'static Field) {
+    pub(super) fn typed(&mut self, typed: Typed, i: usize, f: &'static Field) {
         match typed {
             Typed::No => {}
             Typed::Changed(s) => self.pending = Some((i, f, s)),

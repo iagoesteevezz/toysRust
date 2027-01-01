@@ -280,7 +280,6 @@
   "Invalid regular expression.": "Nieprawidłowe wyrażenie regularne.",
   "Invalid security key": "Nieprawidłowy klucz zabezpieczeń",
   "It answers, but this model is not in its list:": "Usługa odpowiada, ale tego modelu nie ma na jej liście:",
-  "It answers. Now write the name of a model.": "Usługa odpowiada. Teraz wpisz nazwę modelu.",
   "It collides with a mapping that uses another side of the same modifier.": "Koliduje z mapowaniem używającym innej strony tego samego modyfikatora.",
   "It could not be written to the registry": "Nie można było zapisać do rejestru",
   "It works.": "Działa.",
@@ -1644,5 +1643,8 @@
   "These are profiles of Power Display" : "To są profile Power Display",
   "There are none yet: create one there first" : "Nie ma jeszcze żadnego: najpierw utwórz go tam",
   "Power Display is off: it must be on, with a profile created there" : "Power Display jest wyłączony: musi być włączony, z utworzonym tam profilem",
-  "Open Power Display" : "Otwórz Power Display"
+  "Open Power Display" : "Otwórz Power Display",
+  "It answers. Now choose a model." : "Odpowiada. Teraz wybierz model.",
+  "Choose from the list" : "Wybierz z listy",
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "Te, które ma usługa. Do tłumaczenia lub streszczania wystarczy mały i szybki."
 }

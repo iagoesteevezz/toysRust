@@ -280,7 +280,6 @@
   "Invalid regular expression." : "正则表达式无效。",
   "Invalid security key" : "安全密钥无效",
   "It answers, but this model is not in its list:" : "服务有响应,但该模型不在其列表中:",
-  "It answers. Now write the name of a model." : "服务有响应。现在请填写模型名称。",
   "It collides with a mapping that uses another side of the same modifier." : "与使用同一修饰键另一侧的映射冲突。",
   "It could not be written to the registry" : "无法写入注册表",
   "It works." : "运行正常。",
@@ -1644,5 +1643,8 @@
   "These are profiles of Power Display" : "这些是 Power Display 的配置文件",
   "There are none yet: create one there first" : "还没有配置文件：请先在那里创建一个",
   "Power Display is off: it must be on, with a profile created there" : "Power Display 已关闭：需要将其开启，并在那里创建配置文件",
-  "Open Power Display" : "打开 Power Display"
+  "Open Power Display" : "打开 Power Display",
+  "It answers. Now choose a model." : "有响应。现在请选择一个模型。",
+  "Choose from the list" : "从列表中选择",
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "该服务提供的模型。翻译或总结用小而快的就够了。"
 }

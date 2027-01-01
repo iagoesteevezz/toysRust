@@ -280,7 +280,6 @@
   "Invalid regular expression.": "Geçersiz normal ifade.",
   "Invalid security key": "Geçersiz güvenlik anahtarı",
   "It answers, but this model is not in its list:": "Hizmet yanıt veriyor, ancak bu model listesinde yok:",
-  "It answers. Now write the name of a model.": "Hizmet yanıt veriyor. Şimdi bir model adı yazın.",
   "It collides with a mapping that uses another side of the same modifier.": "Aynı değiştiricinin diğer tarafını kullanan bir eşlemeyle çakışıyor.",
   "It could not be written to the registry": "Kayıt defterine yazılamadı",
   "It works.": "Çalışıyor.",
@@ -1644,5 +1643,8 @@
   "These are profiles of Power Display" : "Bunlar Power Display profilleridir",
   "There are none yet: create one there first" : "Henüz hiç yok: önce orada bir tane oluşturun",
   "Power Display is off: it must be on, with a profile created there" : "Power Display kapalı: açık olmalı ve orada bir profil oluşturulmalı",
-  "Open Power Display" : "Power Display’i aç"
+  "Open Power Display" : "Power Display’i aç",
+  "It answers. Now choose a model." : "Yanıt veriyor. Şimdi bir model seçin.",
+  "Choose from the list" : "Listeden seç",
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "Hizmette bulunanlar. Çeviri veya özet için küçük ve hızlı bir model yeterlidir."
 }
