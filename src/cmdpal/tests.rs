@@ -390,6 +390,40 @@ fn capture_cmdpal() {
     }
 }
 
+#[test]
+fn an_extension_installed_later_is_looked_for() {
+    let (requests, asked) = std::sync::mpsc::channel();
+    let mut extensions = super::window::Extensions::default();
+    extensions.requests = Some(requests);
+    extensions.load(&[]);
+    extensions.load(&[]);
+    extensions.load(&["one".into()]);
+    let asked: Vec<_> = asked.try_iter().map(|r| matches!(r, super::ext::Request::Load(_))).collect();
+    assert_eq!(asked, [true, false, true], "all again only if what is installed has changed, or which are off");
+}
+
+/// The page of an extension that draws with letters.
+#[test]
+#[ignore = "needs a desktop: opens a window off screen"]
+fn capture_extension_page() {
+    use super::ext::{Page as Drawn, Reply};
+    let root = folder("extension-page");
+    for name in ["cmdpal-drawing", "cmdpal-drawing-light"] {
+        let root = root.clone();
+        crate::settings_ui::tests::capture::shot(name, (WIDTH, HEIGHT), true, move || {
+            let mut view = open(&root, "");
+            let bars: String = (0..12).map(|n| format!("{}\n", (0..60).map(|x| if (x * 7) % 12 >= n { "█" } else { " " }).collect::<String>())).collect();
+            let (send, replies) = std::sync::mpsc::channel();
+            send.send(Reply::Page(Drawn { handle: 1, title: "Visualizer".into(), text: vec![("What is playing now.\n".into(), false), (bars, true)], ..Default::default() })).unwrap();
+            view.extensions.replies = Some(replies);
+            view.notice(&mut screen(), crate::ui::Notice::Signal);
+            view.go(Page::Extension(1));
+            view.quit_on_close();
+            Box::new(view)
+        });
+    }
+}
+
 /// `cargo test --release film_ -- --ignored`: a film for the README.
 #[test]
 #[ignore = "needs a desktop: opens a window off screen"]

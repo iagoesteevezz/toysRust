@@ -795,6 +795,12 @@ impl Ui {
         self.put(&l, x, y, c);
         l.h
     }
+    /// As it comes, each line whole however wide.
+    pub fn lines(&mut self, s: &str, st: Style, x: f32, y: f32, c: Argb) -> f32 {
+        let l = self.text.layout(s, st.wrap(Wrap::No), 1e5);
+        self.put(&l, x, y, c);
+        l.h
+    }
     pub fn paragraph_height(&mut self, s: &str, st: Style, w: f32) -> f32 {
         if s.is_empty() { 0. } else { self.text.layout(s, st.wrap(Wrap::Words), w).h }
     }
