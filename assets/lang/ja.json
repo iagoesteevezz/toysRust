@@ -1646,5 +1646,6 @@
   "Open Power Display" : "Power Display を開く",
   "It answers. Now choose a model." : "応答があります。次にモデルを選んでください。",
   "Choose from the list" : "一覧から選ぶ",
-  "Those the service has. For translating or summarizing, a small and fast one is enough." : "サービスにあるモデルです。翻訳や要約なら、小さくて速いもので十分です。"
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "サービスにあるモデルです。翻訳や要約なら、小さくて速いもので十分です。",
+  "Turn Awake on or off" : "Awake のオンとオフを切り替える"
 }

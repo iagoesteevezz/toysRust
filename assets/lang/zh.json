@@ -1646,5 +1646,6 @@
   "Open Power Display" : "打开 Power Display",
   "It answers. Now choose a model." : "有响应。现在请选择一个模型。",
   "Choose from the list" : "从列表中选择",
-  "Those the service has. For translating or summarizing, a small and fast one is enough." : "该服务提供的模型。翻译或总结用小而快的就够了。"
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "该服务提供的模型。翻译或总结用小而快的就够了。",
+  "Turn Awake on or off" : "打开或关闭 Awake"
 }

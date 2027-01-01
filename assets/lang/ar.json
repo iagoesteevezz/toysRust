@@ -1646,5 +1646,6 @@
   "Open Power Display" : "فتح Power Display",
   "It answers. Now choose a model." : "يستجيب. اختر الآن نموذجًا.",
   "Choose from the list" : "اختيار من القائمة",
-  "Those the service has. For translating or summarizing, a small and fast one is enough." : "النماذج المتوفرة لدى الخدمة. للترجمة أو التلخيص يكفي نموذج صغير وسريع."
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "النماذج المتوفرة لدى الخدمة. للترجمة أو التلخيص يكفي نموذج صغير وسريع.",
+  "Turn Awake on or off" : "تشغيل Awake أو إيقافه"
 }
