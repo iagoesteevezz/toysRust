@@ -41,6 +41,8 @@ pub const DEFAULT_ALIASES: &[[&str; 2]] = &[
 #[derive(Clone, Debug, Default)]
 pub struct Config {
     pub hotkey: Option<Hotkey>,
+    /// PowerToys' "Use low-level keyboard hook": off means the activation shortcut is an OS hotkey.
+    pub use_low_level_hook: bool,
     pub command_hotkeys: Vec<(Hotkey, String)>,
     pub show_app_details: bool,
     pub backspace_goes_back: bool,
@@ -202,6 +204,7 @@ impl Config {
         let list = |k: &str| doc[k].as_array().cloned().unwrap_or_default();
         Self {
             hotkey: if doc["Hotkey"].is_object() { hotkey(&doc["Hotkey"]) } else { Some(DEFAULT_HOTKEY) },
+            use_low_level_hook: flag("UseLowLevelGlobalHotkey", false),
             command_hotkeys: list("CommandHotkeys").iter().filter_map(|h| Some((hotkey(&h["Hotkey"])?, text(&h["CommandId"])))).collect(),
             show_app_details: flag("ShowAppDetails", false),
             backspace_goes_back: flag("BackspaceGoesBack", false),

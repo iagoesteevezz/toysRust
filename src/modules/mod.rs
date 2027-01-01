@@ -8,7 +8,7 @@ mod always_on_top;
 mod awake;
 pub mod awake_cli;
 mod button_lock;
-mod cmdpal;
+pub(crate) mod cmdpal;
 mod color_picker;
 mod color_picker_editor;
 mod crop_and_lock;

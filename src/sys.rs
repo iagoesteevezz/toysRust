@@ -26,6 +26,8 @@ pub const INJECTED_TAG: usize = 0x110;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Event {
     Hotkey { module: usize, id: u8 },
+    /// A register OS hotkey (RegisterHotKey) of the host window: its id.
+    OsHotkey(i32),
     Key { vk: u32, down: bool },
     Mouse { msg: u32, pt: POINT, time: u32, wheel: i16 },
     /// `buttons` has RI_MOUSE_* flags; zero for plain movement.
@@ -371,6 +373,22 @@ pub fn filter_keys(module: usize, filter: Option<KeyFilter>) {
     });
 }
 
+/// An OS hotkey on the host window, as PowerToys' "Use low-level keyboard hook" off: it is matched
+/// by Windows itself, so it still fires when another program swallows the modifier key first (a
+/// bare-Alt dictation tool, for instance). Returns whether Windows accepted it.
+pub fn register_os_hotkey(id: i32, h: Hotkey) -> bool {
+    // MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, MOD_NOREPEAT.
+    let mut mods = 0x4000u32;
+    if h.alt { mods |= 0x1; }
+    if h.ctrl { mods |= 0x2; }
+    if h.shift { mods |= 0x4; }
+    if h.win { mods |= 0x8; }
+    unsafe { RegisterHotKey(Some(host()), id, HOT_KEY_MODIFIERS(mods), h.key as u32) }.is_ok()
+}
+pub fn unregister_os_hotkey(id: i32) {
+    let _ = unsafe { UnregisterHotKey(Some(host()), id) };
+}
+
 pub fn install_keyboard_hook() -> Result<()> {
     KEYBOARD.set(Some(unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_proc), Some(instance()), 0) }?));
     Ok(())
@@ -585,6 +603,7 @@ fn an_environment_block_is_read() {
 unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
         WM_TIMER => push(Event::Timer(wp.0)),
+        WM_HOTKEY => push(Event::OsHotkey(wp.0 as i32)),
         WM_INPUT => {
             on_raw_input(lp);
             // DefWindowProc must still run to release the input buffer.

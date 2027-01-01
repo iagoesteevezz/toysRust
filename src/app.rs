@@ -381,6 +381,12 @@ impl App {
                 sys::kill_timer(T_RELOAD);
                 self.reload();
             }
+            Event::OsHotkey(_) => {
+                // Registered by the Command Palette module: PowerToys' OS-hotkey path.
+                let i = crate::modules::index_of(crate::cmdpal::KEY);
+                let hot = Event::Hotkey { module: i, id: crate::modules::cmdpal::SHORTCUT };
+                self.modules[i].iter_mut().for_each(|m| m.event(&hot));
+            }
             Event::Hotkey { module, .. } if module == ALL.len() => self.panel(),
             // Addressed to one module.
             Event::Hotkey { module, .. } => self.modules[module].iter_mut().for_each(|m| m.event(&ev)),
