@@ -5,6 +5,10 @@ The "What's new" window shows this file. Newest first, each release headed `## v
 
 ## 0.8.2 - unreleased
 
+### New
+
+- **Advanced Paste** can keep the clipboard history after a restart: the texts you copy, encrypted, next to Windows' own. Off until you turn it on.
+
 ### Fixes
 
 - **Command Palette's dock** shows the whole text of an extension beside the bar when the pointer rests on it. Thanks to Fernando Pereira.

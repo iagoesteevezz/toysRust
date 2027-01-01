@@ -309,49 +309,38 @@ pub struct AdvancedPaste {
     o: Options,
     /// Waiting and the clipboard would hold up the keyboard hook on the main thread.
     job: Option<JoinHandle<()>>,
-    /// Copied texts not yet written in our history, with their time.
-    copies: Vec<(String, i64)>,
+    /// Our clipboard history, while it is on.
+    keeper: Option<keep::Keeper>,
 }
-
-/// Our history is written this long after the last copy.
-const T_KEEP: usize = 0;
 
 impl AdvancedPaste {
     pub fn new(cx: Cx) -> Self {
-        Self { cx, o: Options::default(), job: None, copies: vec![] }
+        Self { cx, o: Options::default(), job: None, keeper: None }
     }
     fn listen(&self, on: bool) {
         let host = sys::host();
         log_err("follow the clipboard", unsafe { if on { AddClipboardFormatListener(host) } else { RemoveClipboardFormatListener(host) } });
     }
-    fn keep_copies(&mut self) {
-        sys::kill_timer(self.cx.timer(T_KEEP));
-        if self.copies.is_empty() {
-            return;
-        }
-        let (copies, now) = (std::mem::take(&mut self.copies), keep::now());
-        keep::change(&keep::path(&self.cx.store.root), |all| copies.into_iter().for_each(|(text, time)| keep::add(all, text, time, now)));
-    }
 }
 
 impl Drop for AdvancedPaste {
     fn drop(&mut self) {
-        if self.o.keep {
+        if self.keeper.is_some() {
             self.listen(false);
-            self.keep_copies();
         }
     }
 }
 
 impl Module for AdvancedPaste {
     fn configure(&mut self, p: &Props) {
-        let was = self.o.keep;
         self.o = options(p);
-        if was != self.o.keep {
+        if self.o.keep != self.keeper.is_some() {
             self.listen(self.o.keep);
-            // Turned off, what was not written yet is not wanted either.
-            self.copies.clear();
-            sys::kill_timer(self.cx.timer(T_KEEP));
+            match self.keeper.take() {
+                // Turned off, what was not written yet is not wanted either.
+                Some(k) => k.discard(),
+                None => self.keeper = Some(keep::Keeper::start(keep::path(&self.cx.store.root), keep::copied)),
+            }
         }
     }
     /// 0 opens the window; then each action, in the order of `ACTIONS`, and each saved prompt.
@@ -361,18 +350,15 @@ impl Module for AdvancedPaste {
         [(0, self.o.open, false)].into_iter().chain(actions).chain(prompts).collect()
     }
     fn event(&mut self, ev: &Event) {
-        match *ev {
-            Event::ClipboardChange if self.o.keep => {
-                if let Some(text) = keep::copied(sys::host()) {
-                    self.copies.push((text, keep::now()));
-                    sys::set_timer(self.cx.timer(T_KEEP), 3000);
-                }
-            }
-            Event::Timer(id) if id == self.cx.timer(T_KEEP) => self.keep_copies(),
-            _ => {}
+        if let (Event::ClipboardChange, Some(k)) = (ev, &self.keeper) {
+            k.copied();
         }
         let Event::Hotkey { id, .. } = *ev else { return };
         if id == 0 {
+            // So that its history has the last copy, and erasing that one there is final.
+            if let Some(k) = &self.keeper {
+                k.write();
+            }
             crate::settings_ui::open_window(crate::settings_ui::Window::Paste, &self.cx.store.root, self.cx.private, sys::host());
         } else if id >= FIRST_PROMPT {
             let Some(p) = self.o.prompts.get((id - FIRST_PROMPT) as usize) else { return };
