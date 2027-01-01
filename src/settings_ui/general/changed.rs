@@ -406,6 +406,17 @@ mod tests {
     }
 
     #[test]
+    fn light_switch_following_the_monitors_is_listed_and_found() {
+        let root = temp("changed-monitors");
+        Store::write(&root.join("LightSwitch").join("settings.json"), &json!({"properties": {"scheduleMode": {"value": "ExternalMonitor"}, "monitor_theme": {"value": "Dark"}}})).unwrap();
+        let found: Vec<String> = all(&Data::new(root.clone(), true)).iter().map(|c| c.title.clone()).collect();
+        let title = tr("Theme with an external monitor", "Tema con un monitor externo");
+        assert!(found.len() == 2 && found.contains(&title.to_string()), "{found:?}");
+        assert!(crate::settings_ui::search::find(title).1.iter().any(|h| h.target.is_some_and(|t| t.1 == "monitor_theme")));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn untouched_files_have_nothing_changed() {
         let root = temp("changed-none");
         assert!(all(&Data::new(root.clone(), true)).is_empty(), "no file, nothing changed");

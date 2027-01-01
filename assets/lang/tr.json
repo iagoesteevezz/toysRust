@@ -1592,5 +1592,12 @@
   "Community plugins" : "Topluluk eklentileri",
   "Plugins" : "Eklentiler",
   "PowerToys Run plugins" : "PowerToys Run eklentileri",
-  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Başkalarının yaptıkları ağı kendi başlarına kullanabilir. Bu bilgisayarda yoksa, eklediğiniz ilk eklenti .NET'i Microsoft'tan indirir."
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Başkalarının yaptıkları ağı kendi başlarına kullanabilir. Bu bilgisayarda yoksa, eklediğiniz ilk eklenti .NET'i Microsoft'tan indirir.",
+  "With an external monitor" : "Harici monitörle",
+  "Theme with an external monitor" : "Harici monitörle tema",
+  "With only the built-in screen, the other one. A desktop computer always counts as connected" : "Yalnızca yerleşik ekranla diğeri olur. Masaüstü bilgisayar her zaman bağlı sayılır",
+  "These are profiles of Power Display" : "Bunlar Power Display profilleridir",
+  "There are none yet: create one there first" : "Henüz hiç yok: önce orada bir tane oluşturun",
+  "Power Display is off: it must be on, with a profile created there" : "Power Display kapalı: açık olmalı ve orada bir profil oluşturulmalı",
+  "Open Power Display" : "Power Display’i aç"
 }

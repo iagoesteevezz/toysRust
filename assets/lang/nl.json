@@ -1592,5 +1592,12 @@
   "Community plugins" : "Community-plug-ins",
   "Plugins" : "Plug-ins",
   "PowerToys Run plugins" : "Plug-ins voor PowerToys Run",
-  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Die van anderen kunnen zelf het netwerk gebruiken. De eerste die u toevoegt, downloadt .NET van Microsoft als deze pc dat niet heeft."
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Die van anderen kunnen zelf het netwerk gebruiken. De eerste die u toevoegt, downloadt .NET van Microsoft als deze pc dat niet heeft.",
+  "With an external monitor" : "Met een externe monitor",
+  "Theme with an external monitor" : "Thema met een externe monitor",
+  "With only the built-in screen, the other one. A desktop computer always counts as connected" : "Met alleen het ingebouwde scherm het andere. Een desktopcomputer telt altijd als aangesloten",
+  "These are profiles of Power Display" : "Dit zijn profielen van Power Display",
+  "There are none yet: create one there first" : "Er zijn er nog geen: maak daar eerst een aan",
+  "Power Display is off: it must be on, with a profile created there" : "Power Display staat uit: het moet aan staan, met een daar gemaakt profiel",
+  "Open Power Display" : "Power Display openen"
 }

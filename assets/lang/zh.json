@@ -1592,5 +1592,12 @@
   "Community plugins" : "社区插件",
   "Plugins" : "插件",
   "PowerToys Run plugins" : "PowerToys Run 插件",
-  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "他人制作的插件可能会自行使用网络。如果这台电脑没有 .NET，添加第一个插件时会从 Microsoft 下载。"
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "他人制作的插件可能会自行使用网络。如果这台电脑没有 .NET，添加第一个插件时会从 Microsoft 下载。",
+  "With an external monitor" : "连接外部显示器时",
+  "Theme with an external monitor" : "连接外部显示器时的主题",
+  "With only the built-in screen, the other one. A desktop computer always counts as connected" : "仅使用内置屏幕时则相反。台式电脑始终视为已连接",
+  "These are profiles of Power Display" : "这些是 Power Display 的配置文件",
+  "There are none yet: create one there first" : "还没有配置文件：请先在那里创建一个",
+  "Power Display is off: it must be on, with a profile created there" : "Power Display 已关闭：需要将其开启，并在那里创建配置文件",
+  "Open Power Display" : "打开 Power Display"
 }

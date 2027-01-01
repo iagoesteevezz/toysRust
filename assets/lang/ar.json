@@ -1592,5 +1592,12 @@
   "Community plugins" : "المكونات الإضافية للمجتمع",
   "Plugins" : "المكونات الإضافية",
   "PowerToys Run plugins" : "المكونات الإضافية لـ PowerToys Run",
-  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "قد تستخدم المكونات التي يصنعها الآخرون الشبكة من تلقاء نفسها. ينزّل أول مكوّن تضيفه ‎.NET من Microsoft إذا لم يكن موجودًا على هذا الكمبيوتر."
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "قد تستخدم المكونات التي يصنعها الآخرون الشبكة من تلقاء نفسها. ينزّل أول مكوّن تضيفه ‎.NET من Microsoft إذا لم يكن موجودًا على هذا الكمبيوتر.",
+  "With an external monitor" : "مع شاشة خارجية",
+  "Theme with an external monitor" : "السمة مع شاشة خارجية",
+  "With only the built-in screen, the other one. A desktop computer always counts as connected" : "مع الشاشة المدمجة فقط تُستخدم السمة الأخرى. يُعدّ الحاسوب المكتبي متصلاً دائماً",
+  "These are profiles of Power Display" : "هذه ملفات تعريف Power Display",
+  "There are none yet: create one there first" : "لا يوجد أي منها بعد: أنشئ واحداً هناك أولاً",
+  "Power Display is off: it must be on, with a profile created there" : "Power Display متوقف: يجب تشغيله وإنشاء ملف تعريف هناك",
+  "Open Power Display" : "فتح Power Display"
 }
