@@ -45,7 +45,7 @@ Puts a border around the window you are using and, if you like, darkens everythi
 
 - Shortcut: `Win+Ctrl+Shift+F` turns it on and off until ToysRust starts again.
 - Options: the border, its thickness and color, how dark the rest of the screen gets, and excluded apps.
-- A maximized window has no border, and one that fills the screen darkens nothing.
+- A maximized window has no border, and one that fills the screen darkens nothing. A dialog does not darken the window it belongs to.
 
 ## Awake
 
