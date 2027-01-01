@@ -212,7 +212,7 @@ impl Settings {
             }
             Repair::Elevate => ui.close |= self.restart(true),
             Repair::Menus(menus) => {
-                let r = std::env::current_exe().and_then(|exe| menus.into_iter().try_for_each(|m| shell_menu::install(m, &shell_menu::keys(m, &self.data.store.root, &exe))));
+                let r = crate::store::lasting_exe().and_then(|exe| menus.into_iter().try_for_each(|m| shell_menu::install(m, &shell_menu::keys(m, &self.data.store.root, &exe))));
                 self.data.done(r);
             }
         }

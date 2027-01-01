@@ -789,6 +789,8 @@ pub fn run() {
             open = page.is_some();
         }
         if !is_private {
+            // The package of the Store is started with Windows without the flag.
+            open &= !crate::store::started_by_windows();
             if !restarted && replaced.is_none() && elevates(&root, open) {
                 return;
             }

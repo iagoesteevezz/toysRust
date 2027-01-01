@@ -24,7 +24,7 @@ impl Module for FileMenu {
         if self.cx.private {
             return;
         }
-        let Ok(exe) = std::env::current_exe() else { return };
+        let Ok(exe) = crate::store::lasting_exe() else { return };
         if self.menu == Menu::NewPlus {
             log_err("templates folder", newplus::ensure_templates(&newplus::Settings::load(&self.cx.store.root).templates));
         }

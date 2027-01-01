@@ -50,6 +50,8 @@ pub mod gpo;
 #[cfg(windows)]
 pub mod install;
 #[cfg(windows)]
+pub mod store;
+#[cfg(windows)]
 pub mod update;
 pub mod lang;
 #[cfg(windows)]

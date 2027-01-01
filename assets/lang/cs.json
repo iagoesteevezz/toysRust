@@ -1648,5 +1648,7 @@
   "Those the service has. For translating or summarizing, a small and fast one is enough." : "Ty, které služba nabízí. Pro překlad nebo shrnutí stačí malý a rychlý.",
   "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "To, o co často žádáte, s vlastním názvem a klávesovou zkratkou. Najdete je i v okně Rozšířeného vkládání.",
   "Turn Awake on or off" : "Zapnout nebo vypnout Awake",
-  "There is nothing in the clipboard history. Win + V turns it on." : "Historie schránky je prázdná. Zapnete ji klávesami Win + V."
+  "There is nothing in the clipboard history. Win + V turns it on." : "Historie schránky je prázdná. Zapnete ji klávesami Win + V.",
+  "The Microsoft Store keeps it up to date." : "O aktualizace se stará Microsoft Store.",
+  "It is turned off in Windows. Turn it on in Windows startup apps." : "Ve Windows je to vypnuté. Zapněte to v aplikacích po spuštění systému Windows."
 }

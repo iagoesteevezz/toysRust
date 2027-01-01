@@ -1648,5 +1648,7 @@
   "Those the service has. For translating or summarizing, a small and fast one is enough." : "该服务提供的模型。翻译或总结用小而快的就够了。",
   "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "您常用的要求，可设置名称和专用快捷键。也会显示在 Advanced Paste 的窗口中。",
   "Turn Awake on or off" : "打开或关闭 Awake",
-  "There is nothing in the clipboard history. Win + V turns it on." : "剪贴板历史记录为空。按 Win + V 可将其打开。"
+  "There is nothing in the clipboard history. Win + V turns it on." : "剪贴板历史记录为空。按 Win + V 可将其打开。",
+  "The Microsoft Store keeps it up to date." : "Microsoft Store 会使其保持最新。",
+  "It is turned off in Windows. Turn it on in Windows startup apps." : "它在 Windows 中已关闭。请在 Windows 启动应用中将其打开。"
 }
