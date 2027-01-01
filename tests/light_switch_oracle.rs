@@ -5,6 +5,7 @@ use toysrust::schedule::*;
 struct Fake {
     themes: [Option<bool>; 2],
     night: Option<bool>,
+    external: Option<bool>,
     broken: bool,
     announced: Vec<bool>,
     busy: bool,
@@ -20,6 +21,9 @@ impl World for Fake {
     }
     fn night_light(&self) -> Option<bool> {
         self.night
+    }
+    fn external_monitor(&self) -> Option<bool> {
+        self.external
     }
     fn busy(&self) -> bool {
         self.busy
@@ -45,6 +49,7 @@ fn config(c: &Value) -> Config {
         sunset_offset: int(6),
         system: c[7].as_bool().unwrap(),
         apps: c[8].as_bool().unwrap(),
+        monitor_dark: false,
     }
 }
 
@@ -63,13 +68,13 @@ fn matches_powertoys() {
         let (mut s, mut settings) = (Schedule::default(), Config::default());
         for (n, step) in v.as_array().unwrap().iter().enumerate() {
             let now = step[1].as_i64().unwrap();
-            let mut w = Fake { themes: [step[2].as_bool(), step[3].as_bool()], night: step[4].as_bool(), broken: step[5] == true, announced: vec![], busy: false };
+            let mut w = Fake { themes: [step[2].as_bool(), step[3].as_bool()], night: step[4].as_bool(), external: None, broken: step[5] == true, announced: vec![], busy: false };
             if step[6].is_array() {
                 settings = config(&step[6]);
             }
             match step[0].as_str().unwrap() {
                 "toggle" => s.toggle(now, &mut w),
-                "night" => s.night_light_changed(now, &mut w),
+                "night" => s.signal_changed(now, &mut w),
                 _ => s.update(settings, now, &mut w),
             }
             let mut got = vec![json!(w.themes[SYSTEM]), json!(w.themes[APPS]), json!(s.manual), json!(s.light), json!(s.dark)];
@@ -84,7 +89,7 @@ fn matches_powertoys() {
 
 #[test]
 fn wakes_only_when_something_changes() {
-    let (mut w, noon) = (Fake { themes: [Some(true); 2], night: Some(false), broken: false, announced: vec![], busy: false }, 1440 * 100 + 720);
+    let (mut w, noon) = (Fake { themes: [Some(true); 2], night: Some(false), external: None, broken: false, announced: vec![], busy: false }, 1440 * 100 + 720);
     let mut next = |mode, at| {
         let mut s = Schedule::default();
         s.update(Config { mode, place: Some((40., -3.)), light: 480, dark: 1200, system: true, apps: true, ..Default::default() }, at, &mut w);
@@ -117,7 +122,7 @@ fn reads_settings_and_registry() {
 
 #[test]
 fn waits_until_nothing_is_disturbed() {
-    let (mut w, day) = (Fake { themes: [Some(true); 2], night: None, broken: false, announced: vec![], busy: true }, 1440 * 100);
+    let (mut w, day) = (Fake { themes: [Some(true); 2], night: None, external: None, broken: false, announced: vec![], busy: true }, 1440 * 100);
     let config = Config { mode: Mode::FixedHours, light: 480, dark: 1200, system: true, apps: true, ..Default::default() };
     let mut s = Schedule::default();
     s.update(config, day + 1190, &mut w);
@@ -139,4 +144,68 @@ fn waits_until_nothing_is_disturbed() {
     assert!(s.waiting);
     s.toggle(day + 1440 + 1201, &mut w);
     assert!(!s.waiting && !s.manual && w.themes == [Some(false); 2]);
+}
+
+#[test]
+fn follows_the_external_monitor() {
+    let mut w = Fake { themes: [Some(false); 2], night: None, external: Some(true), broken: false, announced: vec![], busy: false };
+    let mut config = Config { mode: Mode::ExternalMonitor, system: true, apps: true, ..Default::default() };
+    let mut s = Schedule::default();
+    s.update(config, 100, &mut w);
+    assert!(w.themes == [Some(true); 2] && w.announced == [true]);
+    assert_eq!(s.next(100), None);
+    // Disconnected, and connected again.
+    w.external = Some(false);
+    s.signal_changed(101, &mut w);
+    assert_eq!(w.themes, [Some(false); 2]);
+    w.external = Some(true);
+    s.signal_changed(102, &mut w);
+    assert_eq!(w.themes, [Some(true); 2]);
+    // A theme chosen by hand, here in Windows' settings, stays until the monitors are others.
+    w.themes = [Some(false); 2];
+    s.update(config, 103, &mut w);
+    s.signal_changed(104, &mut w);
+    assert!(s.manual && w.themes == [Some(false); 2]);
+    w.external = Some(false);
+    s.signal_changed(105, &mut w);
+    assert!(!s.manual && w.themes == [Some(false); 2]);
+    // The same with the shortcut.
+    s.toggle(106, &mut w);
+    s.update(config, 107, &mut w);
+    assert!(s.manual && w.themes == [Some(true); 2]);
+    // While the displays cannot be read, nothing changes and nothing is forgotten.
+    w.external = None;
+    s.signal_changed(108, &mut w);
+    s.update(config, 109, &mut w);
+    assert!(s.manual && w.themes == [Some(true); 2]);
+    w.external = Some(true);
+    s.signal_changed(110, &mut w);
+    assert!(!s.manual && w.themes == [Some(true); 2]);
+    // It waits while busy.
+    (w.external, w.busy) = (Some(false), true);
+    s.signal_changed(111, &mut w);
+    assert!(s.waiting && w.themes == [Some(true); 2]);
+    w.busy = false;
+    s.update(config, 112, &mut w);
+    assert!(!s.waiting && w.themes == [Some(false); 2]);
+    // The other way round.
+    config.monitor_dark = true;
+    s.update(config, 113, &mut w);
+    assert_eq!(w.themes, [Some(true); 2]);
+    w.external = Some(true);
+    s.signal_changed(114, &mut w);
+    assert_eq!(w.themes, [Some(false); 2]);
+}
+
+#[test]
+fn starts_without_readable_displays() {
+    let mut w = Fake { themes: [Some(false); 2], night: None, external: None, broken: false, announced: vec![], busy: false };
+    let config = Config { mode: Mode::ExternalMonitor, system: true, apps: true, ..Default::default() };
+    let mut s = Schedule::default();
+    s.update(config, 100, &mut w);
+    s.toggle(101, &mut w);
+    assert!(s.manual && w.themes == [Some(true); 2]);
+    w.external = Some(false);
+    s.signal_changed(102, &mut w);
+    assert!(s.manual, "nothing was connected or disconnected that we know of");
 }

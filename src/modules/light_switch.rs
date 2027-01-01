@@ -1,5 +1,5 @@
 use super::*;
-use crate::{app::log_err, schedule::{self, Config, Mode, Schedule, World}, sys::{self, Event}, win::{self, THEME_KEY}};
+use crate::{app::log_err, power_display::hw, schedule::{self, Config, Mode, Schedule, World}, sys::{self, Event}, win::{self, THEME_KEY}};
 use serde_json::json;
 use std::sync::atomic::{AtomicU32, Ordering};
 use windows::{
@@ -95,6 +95,8 @@ struct Windows {
     wait_full_screen: bool,
     wait_apps: Vec<String>,
     keep_accent: bool,
+    /// The monitors are changing: what they are now does not count yet.
+    settling: bool,
 }
 
 fn write(name: PCWSTR, on: bool) -> Result<()> {
@@ -170,6 +172,9 @@ impl World for Windows {
         unsafe { RegGetValueW(HKEY_CURRENT_USER, NIGHT_LIGHT, w!("Data"), RRF_RT_REG_BINARY, None, Some(data.as_mut_ptr() as *mut _), Some(&mut size)) }.ok().ok()?;
         schedule::night_light_on(&data[..size as usize])
     }
+    fn external_monitor(&self) -> Option<bool> {
+        if self.settling { None } else { hw::external() }
+    }
     fn busy(&self) -> bool {
         self.wait_full_screen && sys::full_screen() || sys::is_excluded(unsafe { GetForegroundWindow() }, &self.wait_apps)
     }
@@ -214,10 +219,16 @@ pub struct LightSwitch {
     night: Option<NightWatch>,
 }
 
+const T_MONITORS: usize = 2;
+
 impl LightSwitch {
     pub fn new(cx: Cx) -> Self {
-        let world = Windows { store: cx.store.clone(), private: cx.private, wait_full_screen: false, wait_apps: vec![], keep_accent: false };
+        let world = Windows { store: cx.store.clone(), private: cx.private, wait_full_screen: false, wait_apps: vec![], keep_accent: false, settling: false };
         Self { cx, hotkey: Hotkey::default(), config: Config::default(), schedule: Schedule::default(), world, night: None }
+    }
+    fn settled(&mut self) {
+        sys::kill_timer(self.cx.timer(T_MONITORS));
+        self.world.settling = false;
     }
     /// Sleeps until the next scheduled change.
     fn arm(&self) {
@@ -240,6 +251,7 @@ impl Module for LightSwitch {
             Some("FixedHours") => Mode::FixedHours,
             Some("SunsetToSunrise") => Mode::SunsetToSunrise,
             Some("FollowNightLight") => Mode::FollowNightLight,
+            Some("ExternalMonitor") => Mode::ExternalMonitor,
             _ => Mode::Off,
         };
         // We write the sun times ourselves: that is not a change of settings.
@@ -253,6 +265,7 @@ impl Module for LightSwitch {
             sunset_offset: p.int("sunset_offset", 0, -1439..=1439),
             system: p.bool("changeSystem", true),
             apps: p.bool("changeApps", true),
+            monitor_dark: p.str("monitor_theme") == Some("Dark"),
         };
         self.world.wait_full_screen = p.bool("wait_full_screen", false);
         self.world.wait_apps = p.excluded_apps();
@@ -261,6 +274,9 @@ impl Module for LightSwitch {
             self.night = None;
         } else if self.night.is_none() {
             self.night = NightWatch::new(&self.cx).map_err(|e| log_err("watch Night Light", Err(e))).ok();
+        }
+        if mode != Mode::ExternalMonitor {
+            self.settled();
         }
         self.schedule.update(self.config, now(), &mut self.world);
         self.arm();
@@ -275,7 +291,16 @@ impl Module for LightSwitch {
                 if let Some(n) = &self.night {
                     log_err("watch Night Light", n.arm());
                 }
-                self.schedule.night_light_changed(now(), &mut self.world);
+                self.schedule.signal_changed(now(), &mut self.world);
+            }
+            // Windows sends several in a row: the theme changes once, when it is quiet.
+            Event::DisplayChange | Event::PowerResume if self.config.mode == Mode::ExternalMonitor => {
+                self.world.settling = true;
+                sys::set_timer(self.cx.timer(T_MONITORS), 1500);
+            }
+            Event::Timer(t) if t == self.cx.timer(T_MONITORS) => {
+                self.settled();
+                self.schedule.signal_changed(now(), &mut self.world);
             }
             Event::ClockChange => {
                 self.schedule.forget_sun();
@@ -291,6 +316,7 @@ impl Module for LightSwitch {
 impl Drop for LightSwitch {
     fn drop(&mut self) {
         sys::kill_timer(self.cx.timer(0));
+        self.settled();
     }
 }
 

@@ -1,7 +1,7 @@
 //! The window: what the clipboard holds and the actions, numbered for Ctrl+1 to Ctrl+9.
 use super::{*, clip::Pixels};
-use crate::{settings::Store, ui::{Id, Notice, Ui, View, gfx::*, id_of, theme::{Mode, Theme}, widgets::{Kind, ROW}, window}};
-use std::{cell::RefCell, path::Path, rc::Rc, sync::mpsc::{Receiver, channel}};
+use crate::{settings::Store, ui::{Id, Notice, Ui, View, gfx::*, id_of, theme::{Mode, Theme}, widgets::{BoxOpts, Kind, ROW, Typed}, window}};
+use std::{cell::RefCell, path::Path, rc::Rc, sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::{Receiver, channel}}};
 use windows::Win32::System::Threading::{CreateEventW, SetEvent};
 
 const WIDTH: f32 = 360.;
@@ -15,6 +15,10 @@ enum Stage {
     /// Reading the text of the image.
     Reading(Receiver<Checked<String>>),
     Result(Checked<String>),
+    /// Writing what the AI has to do.
+    Ask,
+    /// Waiting for it; the flag tells it to give up.
+    Thinking(Receiver<Checked<String>>, Arc<AtomicBool>),
 }
 
 /// The image shrunk into a square, keeping its shape.
@@ -44,11 +48,17 @@ struct Paste {
     done: isize,
     /// What the user picked, to be pasted once the window is gone, and what had the focus.
     choice: Picked,
+    /// What the AI was last asked. Never saved.
+    instruction: String,
+    /// Where the user was when they chose the AI, before this window took the focus.
+    asked_from: Option<(isize, isize)>,
+    /// The box has yet to be given the focus, which it can only take once it is drawn.
+    focus_box: bool,
 }
 
 impl Paste {
     fn new(o: Options, clip: Clip, done: isize, choice: Picked) -> Self {
-        let mut p = Self { o, clip: Clip::default(), image: None, stage: Stage::Choose, done, choice };
+        let mut p = Self { o, clip: Clip::default(), image: None, stage: Stage::Choose, done, choice, instruction: String::new(), asked_from: None, focus_box: false };
         p.hold(clip);
         p
     }
@@ -69,9 +79,61 @@ impl Paste {
                 self.stage = Stage::Reading(receive);
             }
             what => {
-                *self.choice.borrow_mut() = Some((what, focus()));
+                let at = self.asked_from.filter(|_| matches!(what, What::Text(_)));
+                *self.choice.borrow_mut() = Some((what, at.unwrap_or_else(focus)));
                 ui.close = true;
             }
+        }
+    }
+
+    /// The box for the instruction, which needs the keyboard.
+    fn ask(&mut self, ui: &mut Ui) {
+        self.stage = Stage::Ask;
+        self.focus_box = true;
+        ui.after.push(Box::new(window::take_focus));
+        ui.wake_at(ui.now);
+    }
+
+    fn think(&mut self) {
+        let Some(settings) = self.o.ai.clone() else { return };
+        let (send, receive) = channel();
+        let (instruction, text, done) = (self.instruction.trim().to_string(), self.clip.text.clone().unwrap_or_default(), self.done);
+        let cancel = Arc::new(AtomicBool::new(false));
+        let stop = cancel.clone();
+        std::thread::spawn(move || {
+            let _ = send.send(ai::transform(&settings, &instruction, &text, &stop));
+            let _ = unsafe { SetEvent(HANDLE(done as _)) };
+        });
+        self.stage = Stage::Thinking(receive, cancel);
+    }
+
+    fn instruction(&mut self, ui: &mut Ui, top: f32) {
+        let (w, h) = ui.size;
+        let question = tr("What should be done with the copied text?", "¿Qué hay que hacer con el texto copiado?");
+        let y = top + ui.paragraph(question, BODY, 16., top, w - 32., ui.th.ink) + 8.;
+        let id = id_of(5, "instruction");
+        ui.label = (question.to_string(), String::new());
+        let placeholder = tr("Translate to English, summarize…", "Traducir al inglés, resumir…");
+        let typed = ui.text_box(id, rect(8., y, w - 16., ROW), &self.instruction, BoxOpts { placeholder, ..Default::default() });
+        ui.label = Default::default();
+        if std::mem::take(&mut self.focus_box) {
+            ui.set_focus(id, false);
+            ui.wake_at(ui.now);
+        }
+        // Enter leaves the focus in the box; clicking elsewhere does not.
+        let mut go = matches!(typed, Typed::Done(_)) && ui.focus == id;
+        if let Typed::Changed(s) | Typed::Done(s) = typed {
+            self.instruction = s;
+        }
+        let ready = !self.instruction.trim().is_empty();
+        go |= ui.button(id_of(5, "send"), rect(w - 128., h - ROW - 10., 120., ROW), tr("Send", "Enviar"), None, Kind::Accent, ready);
+        let back = ui.button(id_of(5, "back"), rect(w - 256., h - ROW - 10., 120., ROW), tr("Back", "Atrás"), None, Kind::Standard, true);
+        if back || ui.shortcut(VK_ESCAPE, false) {
+            self.stage = Stage::Choose;
+            ui.wake_at(ui.now);
+        } else if go && ready {
+            self.think();
+            ui.wake_at(ui.now);
         }
     }
 
@@ -94,11 +156,23 @@ impl Paste {
         }
     }
 
+    /// After asking the AI: back to the instruction, to change it.
+    fn again(&mut self, ui: &mut Ui, x: f32) -> bool {
+        if self.instruction.is_empty() {
+            return false;
+        }
+        let back = ui.button(id_of(5, "back"), rect(x, ui.size.1 - ROW - 10., 120., ROW), tr("Back", "Atrás"), None, Kind::Standard, true);
+        if back {
+            self.ask(ui);
+        }
+        back
+    }
+
     fn actions(&mut self, ui: &mut Ui, top: f32) {
         let w = ui.size.0;
         let group: Id = id_of(5, "actions");
         let mut number = 0;
-        let mut picked = None;
+        let (mut picked, mut ask) = (None, false);
         ui.scroll_area(id_of(5, "list"), rect(0., top, w, ui.size.1 - top - 4.), |ui, mut y| {
             for &(action, _) in &self.o.actions {
                 let r = rect(8., y, w - 16., ITEM);
@@ -120,8 +194,26 @@ impl Paste {
                     picked = Some(action);
                 }
             }
+            if self.o.ai.is_some() && self.clip.text.as_deref().is_some_and(|t| !t.trim().is_empty()) {
+                number += 1;
+                let r = rect(8., y, w - 16., ITEM);
+                y += ITEM;
+                ask = ui.list_item(id_of(group, "ai"), r, Some('\u{E945}'), tr("Paste with AI…", "Pegar con IA…"), false, group);
+                if number <= 9 {
+                    let keys = format!("Ctrl+{number}");
+                    let kw = ui.measure(&keys, CAPTION);
+                    ui.say(&keys, CAPTION, r.right() - kw - 10., r.cy(), kw + 1., ui.th.ink3);
+                    ask |= ui.shortcut(VIRTUAL_KEY(b'0' as u16 + number), true);
+                }
+            }
             y
         });
+        if ask {
+            let at = focus();
+            // Not ourselves, as when Windows had to give us the focus from the start.
+            self.asked_from = (crate::win::thread_and_process(HWND(at.0 as _)).1 != std::process::id()).then_some(at);
+            self.ask(ui);
+        }
         if let Some(a) = picked {
             self.pick(ui, What::Run(a));
         }
@@ -139,12 +231,23 @@ impl View for Paste {
         }
         match &self.stage {
             Stage::Choose => self.actions(ui, top),
+            Stage::Ask => self.instruction(ui, top),
+            Stage::Thinking(_, cancel) => {
+                let cancel = cancel.clone();
+                ui.say(tr("Thinking…", "Pensando…"), BODY, 16., top + 20., w - 32., ui.th.ink2);
+                let stop = ui.button(id_of(5, "cancel"), rect(w - 128., h - ROW - 10., 120., ROW), tr("Cancel", "Cancelar"), None, Kind::Standard, true);
+                if stop || ui.shortcut(VK_ESCAPE, false) {
+                    cancel.store(true, Ordering::Relaxed);
+                    self.ask(ui);
+                }
+            }
             Stage::Reading(_) => {
                 ui.say(tr("Reading the image…", "Leyendo la imagen…"), BODY, 16., top + 20., w - 32., ui.th.ink2);
             }
             Stage::Result(Err(e)) => {
                 let e = e.clone();
                 ui.info(8., top, w - 16., crate::ui::widgets::Tone::Bad, &e);
+                self.again(ui, w - 128.);
             }
             Stage::Result(Ok(text)) => {
                 let text = text.clone();
@@ -152,7 +255,9 @@ impl View for Paste {
                 ui.card(area);
                 ui.scroll_area(id_of(5, "text"), area.inset(1., 1.), |ui, y| y + ui.paragraph(&text, BODY, area.x + 10., y + 8., area.w - 24., ui.th.ink) + 16.);
                 let paste = ui.button(id_of(5, "paste"), rect(w - 128., h - ROW - 10., 120., ROW), tr("Paste", "Pegar"), None, Kind::Accent, true);
-                if paste || ui.shortcut(VK_RETURN, false) {
+                // Enter on "Back" is for that button.
+                let back = self.again(ui, w - 256.);
+                if paste || !back && ui.focus != id_of(5, "back") && ui.shortcut(VK_RETURN, false) {
                     self.pick(ui, What::Text(text));
                 }
             }
@@ -166,7 +271,7 @@ impl View for Paste {
     fn notice(&mut self, _ui: &mut Ui, n: Notice) {
         match n {
             Notice::Signal => {
-                if let Stage::Reading(r) = &self.stage
+                if let Stage::Reading(r) | Stage::Thinking(r, _) = &self.stage
                     && let Ok(result) = r.try_recv()
                 {
                     self.stage = Stage::Result(result);
@@ -185,7 +290,9 @@ impl View for Paste {
 
 fn size(o: &Options) -> (f32, f32) {
     let preview = if o.preview { PREVIEW } else { 0. };
-    (WIDTH, (HEAD + preview + o.actions.len() as f32 * ITEM + 20.).clamp(260., 640.))
+    // The answer of the AI needs room to be read.
+    let (more, least) = if o.ai.is_some() { (1, 420.) } else { (0, 260.) };
+    (WIDTH, (HEAD + preview + (o.actions.len() + more) as f32 * ITEM + 20.).clamp(least, 640.))
 }
 
 /// The window process: shows it and then pastes what was picked where the user was.
@@ -209,6 +316,8 @@ pub fn show(root: &Path, icon: HICON, class: PCWSTR) -> Result<()> {
     let ours = crate::win::thread_and_process(HWND(at.0 as _)).1 == std::process::id();
     let target = if ours || at.0 == 0 { target } else { at };
     if focus().0 != target.0 {
+        // Input of our own lets us hand the foreground back, also after our window had it.
+        sys::empty_input();
         let _ = unsafe { SetForegroundWindow(HWND(target.0 as _)) };
     }
     let end = Instant::now() + Duration::from_secs(1);
@@ -250,6 +359,71 @@ mod tests {
             p.stage = Stage::Result(Ok("A line of text read from an image,\nand another one.".into()));
             Box::new(p)
         });
+    }
+
+    fn with_ai(stage: impl FnOnce() -> Stage + Send + 'static) -> Box<dyn View> {
+        let on = json!({"properties": {"ai_enabled": {"value": true}, "ai_model": {"value": "llama3.2"}}});
+        let text = Clip { text: Some("Hola, ¿quedamos el jueves a las cinco?".into()), ..Default::default() };
+        let mut p = Paste::new(options(&Props(&on)), text, 0, Default::default());
+        p.instruction = "Translate to English".into();
+        p.stage = stage();
+        Box::new(p)
+    }
+
+    #[test]
+    fn the_ai_is_offered_only_when_on_and_answers_are_previewed() {
+        assert!(options(&Props(&json!({}))).ai.is_none());
+        let on = options(&Props(&json!({"properties": {"ai_enabled": {"value": true}}})));
+        assert_eq!(on.ai.as_ref().map(|s| s.provider.as_str()), Some("ollama"));
+        let choice = Picked::default();
+        let mut p = Paste::new(on, Clip { text: Some("x".into()), ..Default::default() }, 0, choice.clone());
+        let (send, receive) = channel();
+        p.stage = Stage::Thinking(receive, Default::default());
+        send.send(Ok("answer".to_string())).unwrap();
+        p.notice(&mut Ui::new(Theme::load(Mode::Light)).unwrap(), Notice::Signal);
+        assert!(matches!(&p.stage, Stage::Result(Ok(t)) if t == "answer"));
+        assert!(choice.borrow().is_none(), "nothing is pasted before the user says so");
+    }
+
+    #[test]
+    fn the_ai_is_asked_with_the_keyboard_and_cancelled_with_esc() {
+        // A closed port: no real service may be reached.
+        let on = json!({"properties": {"ai_enabled": {"value": true}, "ai_provider": {"value": "other"}, "ai_address": {"value": "http://127.0.0.1:1/v1"}, "ai_model": {"value": "m"}}});
+        let mut p = Paste::new(options(&Props(&on)), Clip { text: Some("x".into()), ..Default::default() }, 0, Default::default());
+        let mut ui = Ui::new(Theme::load(Mode::Light)).unwrap();
+        (ui.size, ui.active_window) = (size(&p.o), true);
+        ui.pass(&mut p);
+        let ai = ui.nodes.iter().find(|n| n.name.starts_with("Paste with AI")).unwrap().id;
+        ui.click(&mut p, ai);
+        ui.pass(&mut p);
+        assert!(matches!(p.stage, Stage::Ask) && ui.focus == id_of(5, "instruction"));
+        ui.key(&mut p, VK_RETURN.0, Default::default());
+        assert!(matches!(p.stage, Stage::Ask), "nothing is sent without an instruction");
+        for c in "Sum up".encode_utf16() {
+            ui.char(&mut p, c);
+        }
+        ui.key(&mut p, VK_RETURN.0, Default::default());
+        assert!(matches!(p.stage, Stage::Thinking(..)) && p.instruction == "Sum up");
+        ui.pass(&mut p);
+        ui.key(&mut p, VK_ESCAPE.0, Default::default());
+        assert!(matches!(p.stage, Stage::Ask) && !ui.close);
+        ui.pass(&mut p);
+        ui.key(&mut p, VK_ESCAPE.0, Default::default());
+        assert!(matches!(p.stage, Stage::Choose) && !ui.close);
+    }
+
+    #[test]
+    #[ignore = "needs a desktop: opens windows off screen"]
+    fn ai_windows() {
+        let size = || size(&options(&Props(&json!({"properties": {"ai_enabled": {"value": true}}}))));
+        for (language, suffix) in [("en-US", ""), ("en-US", "-light"), ("ar-SA", "-ar"), ("ar-SA", "-ar-light")] {
+            crate::lang::set(crate::lang::of_tag(language));
+            shot(&format!("ai-choose{suffix}"), size(), false, || with_ai(|| Stage::Choose));
+            shot(&format!("ai-ask{suffix}"), size(), false, || with_ai(|| Stage::Ask));
+            shot(&format!("ai-thinking{suffix}"), size(), false, || with_ai(|| Stage::Thinking(channel().1, Default::default())));
+            shot(&format!("ai-result{suffix}"), size(), false, || with_ai(|| Stage::Result(Ok("Hi, shall we meet on Thursday at five?".into()))));
+            shot(&format!("ai-error{suffix}"), size(), false, || with_ai(|| Stage::Result(Err(format!("{} localhost", tr("Nothing answers at this address:", "No responde nada en esta dirección:"))))));
+        }
     }
 
     /// A blue 2x1 bitmap.

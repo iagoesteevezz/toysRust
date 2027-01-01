@@ -45,7 +45,7 @@ Puts a border around the window you are using and, if you like, darkens everythi
 
 - Shortcut: `Win+Ctrl+Shift+F` turns it on and off until ToysRust starts again.
 - Options: the border, its thickness and color, how dark the rest of the screen gets, and excluded apps.
-- A maximized window has no border, and one that fills the screen darkens nothing.
+- A maximized window has no border, and one that fills the screen darkens nothing. A dialog does not darken the window it belongs to.
 
 ## Awake
 
@@ -155,10 +155,12 @@ Uses one mouse and keyboard on several of your computers, and shares clipboard a
 
 ## Light Switch
 
-Changes Windows between light and dark by time, by sunrise and sunset, or following Night light.
+Changes Windows between light and dark by time, by sunrise and sunset, following Night light, or by whether an external monitor is connected.
 
 - Shortcut: `Win+Ctrl+Shift+D`.
 - Options: schedule, what changes (taskbar and Start, apps, accent color), waiting while something is in full screen or a chosen app is in front, Power Display profiles.
+- With an external monitor: light (or dark, as chosen) while one is connected, even with the lid closed, and the other theme with only the built-in screen. A theme chosen by hand stays until the next connect or disconnect. A desktop computer always counts as connected; in a remote desktop session nothing changes.
+- Power Display profiles need Power Display on and a profile created there.
 
 ## Text Extractor
 
@@ -204,6 +206,7 @@ Pastes the clipboard as plain text, Markdown, JSON or a file.
 - Shortcuts: `Win+Shift+V` opens the window, `Win+Ctrl+Alt+V` pastes as plain text.
 - The window does not take the focus: menus and dialogs of your program stay open while you choose with the arrows and `Enter`, or `Ctrl+1` to `Ctrl+9`. Any other key goes to your program.
 - Options: shortcuts for each format, closing on losing focus.
+- Paste with AI (off until you turn it on): write what to do with the copied text ("translate to English") and see the answer before pasting it. It works with Ollama or LM Studio on this computer, or with Google Gemini, OpenAI, OpenRouter or any compatible service with your own key, which Windows keeps in its Credential Manager. "Choose from the list" shows the models the service has.
 
 ## Keyboard Manager
 

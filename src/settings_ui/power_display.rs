@@ -551,6 +551,23 @@ impl Settings {
         if !now {
             return;
         }
+        // Without this, empty lists look as if monitors were missing from them.
+        let on = self.data.enabled(display);
+        if !on || names.is_empty() {
+            let desc = if on {
+                tr("There are none yet: create one there first", "Aún no hay ninguno: crea uno allí primero")
+            } else {
+                tr("Power Display is off: it must be on, with a profile created there", "Power Display está desactivado: tiene que estar activado y con un perfil creado allí")
+            };
+            let button = tr("Open Power Display", "Abrir Power Display");
+            let control = ui.button_width(button, None);
+            let at = cards::card(ui, c, &Card { desc, control, ..Card::new(tr("These are profiles of Power Display", "Son perfiles de Power Display")) });
+            if ui.button(ui.id("open-power-display"), at, button, None, Button::Standard, true) {
+                self.go(ui, Page::Module(display));
+                ui.wake_at(ui.now);
+            }
+            ui.label = Default::default();
+        }
         let doc = self.data.docs[i].clone();
         let p = Props(&doc);
         for (enable, id, label) in [
@@ -801,6 +818,22 @@ mod tests {
     }
 
     #[test]
+    fn light_switch_says_what_its_profiles_are() {
+        let root = desk("profiles");
+        let open = format!("{}: {}", tr("These are profiles of Power Display", "Son perfiles de Power Display"), tr("Open Power Display", "Abrir Power Display"));
+        let mut view = page(&root, "LightSwitch");
+        let mut ui = start(&mut view);
+        assert!(ui.nodes.iter().any(|n| n.name == open), "none yet");
+        click(&mut ui, &mut view, &open);
+        assert!(matches!(view.page, Page::Module(i) if ALL[i].key == data::KEY));
+        data::save_profile(&root, &Profile { id: 0, name: "Night".into(), monitors: vec![] }).unwrap();
+        let mut view = page(&root, "LightSwitch");
+        let ui = start(&mut view);
+        assert!(!ui.nodes.iter().any(|n| n.name == open));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
     fn a_crash_locks_the_page_until_it_is_dismissed() {
         let root = desk("crash");
         std::fs::write(data::crash_flag(&root), "x").unwrap();
@@ -846,6 +879,15 @@ mod tests {
         });
         let at = root.clone();
         capture::shot("page-light-switch", (1000., 1500.), false, move || Box::new(page(&at, "LightSwitch")));
+        // Following the monitors, before there is any profile.
+        let bare = desk("capture-bare");
+        Store::write(&bare.join("LightSwitch").join("settings.json"), &json!({"properties": {"scheduleMode": {"value": "ExternalMonitor"}}})).unwrap();
+        let at = bare.clone();
+        capture::shot("page-light-switch-monitors", (1000., 1500.), false, move || Box::new(page(&at, "LightSwitch")));
+        Store::write(&bare.join("settings.json"), &json!({"enabled": {"LightSwitch": true}})).unwrap();
+        let at = bare.clone();
+        capture::shot("page-light-switch-no-display", (1000., 1500.), false, move || Box::new(Down(page(&at, "LightSwitch"))));
+        let _ = std::fs::remove_dir_all(bare);
         struct Dialogs(Settings, bool);
         impl View for Dialogs {
             fn view(&mut self, ui: &mut Ui) {

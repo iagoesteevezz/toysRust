@@ -35,6 +35,18 @@ fn shown(w: HWND) -> bool {
     up && win::dwm::<u32>(w, DWMWA_CLOAKED).unwrap_or(0) == 0
 }
 
+/// The window a dialog was opened from, through as many dialogs as there are, or the window itself.
+/// Some programs give their windows an owner nobody sees: hidden, or without a size.
+fn opener(mut w: HWND) -> HWND {
+    while let Ok(owner) = unsafe { GetWindow(w, GW_OWNER) }
+        && shown(owner)
+        && win::rect(owner).is_some_and(|r| r.right > r.left && r.bottom > r.top)
+    {
+        w = owner;
+    }
+    w
+}
+
 pub struct ActiveWindow {
     cx: Cx,
     hotkey: Hotkey,
@@ -116,11 +128,13 @@ impl ActiveWindow {
                 shade.root.Children()?.InsertAtTop(&dark)?;
                 self.shade = Some(shade);
             }
-            // Right behind the window and its border, so over all the others.
-            let above = self.frame.as_ref().map_or(w, |f| f.hwnd());
+            // Right behind the window and its border, so over all the others. A dialog leaves the window it
+            // belongs to in the light: Windows keeps that one behind it and brings both to the front.
+            let behind = opener(w);
+            let above = self.frame.as_ref().filter(|_| behind == w).map_or(behind, |f| f.hwnd());
             let (shade, r) = (self.shade.as_ref().unwrap().hwnd, sys::overlay_rect());
             let put = |above| unsafe { SetWindowPos(shade, Some(above), r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOACTIVATE | SWP_SHOWWINDOW) };
-            if win::ex_style(w).contains(WS_EX_TOPMOST) {
+            if win::ex_style(behind).contains(WS_EX_TOPMOST) {
                 // Behind it would still be over the taskbar and the rest that stay on top.
                 put(HWND_NOTOPMOST)?;
                 put(HWND_TOP)?;
@@ -207,5 +221,21 @@ mod tests {
         assert_eq!(kind("Progman", WS_POPUP), Front::Desktop);
         assert_eq!(kind("Shell_TrayWnd", WS_POPUP), Front::Passing);
         assert_eq!(kind("#32768", WS_POPUP), Front::Passing);
+    }
+
+    #[test]
+    #[ignore = "needs a desktop: opens windows off screen"]
+    fn a_dialog_leads_to_the_window_it_belongs_to() {
+        let open = |owner: Option<HWND>, size, style| unsafe {
+            CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, windows::core::w!("STATIC"), None, WS_POPUP | style, -30000, -30000, size, size, owner, None, None, None).unwrap()
+        };
+        let window = open(None, 50, WS_VISIBLE);
+        let dialog = open(Some(window), 30, WS_VISIBLE);
+        let question = open(Some(dialog), 20, WS_VISIBLE);
+        assert_eq!((opener(window), opener(dialog), opener(question)), (window, window, window));
+        for nobody_sees in [open(None, 50, Default::default()), open(None, 0, WS_VISIBLE)] {
+            let owned = open(Some(nobody_sees), 30, WS_VISIBLE);
+            assert_eq!(opener(owned), owned);
+        }
     }
 }

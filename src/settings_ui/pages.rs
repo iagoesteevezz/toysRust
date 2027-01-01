@@ -64,6 +64,8 @@ pub enum Kind {
     JumpPreview,
     /// Light Switch's location, chosen in a dialog.
     Location,
+    /// Advanced Paste's key and model of AI, typed or chosen from those the service has.
+    Model,
     /// Light Switch's picture of the day, and the warning that replaces it without a location.
     Timeline,
     LocationWarning,
@@ -199,6 +201,8 @@ const fn with(f: Field, key: &'static str, default: bool) -> Field {
 const fn only_word(f: Field, key: &'static str, default: &'static str, want: &'static str) -> Field {
     Field { word: Some((key, default, want)), ..f }
 }
+// Named, so that it is not taken for a text and its translation.
+const OTHER: &str = "other";
 const NO_KEYS: Hotkey = Hotkey { win: false, ctrl: false, shift: false, alt: false, key: 0 };
 /// One of Advanced Paste's actions: its shortcut and whether it is shown.
 const fn action(key: &'static str, shown: &'static str, title: Text) -> Field {
@@ -615,7 +619,9 @@ pub const PAGES: &[Page] = &[
                 ("FixedHours", res("LightSwitch_ModeManual.Content")),
                 ("SunsetToSunrise", res("LightSwitch_ModeSunsetToSunrise.Content")),
                 ("FollowNightLight", res("LightSwitch_ModeFollowNightLight.Content")),
+                ("ExternalMonitor", ("With an external monitor", "Con un monitor externo")),
             ] })),
+            sub(scheduled(card("monitor_theme", ("Theme with an external monitor", "Tema con un monitor externo"), ("With only the built-in screen, the other one. A desktop computer always counts as connected", "Solo con la pantalla integrada, el contrario. Un equipo de sobremesa cuenta siempre como conectado"), Kind::Words { default: "Light", options: &[("Light", res("Radio_Theme_Light.Content")), ("Dark", res("Radio_Theme_Dark.Content"))] }), "ExternalMonitor")),
             sub(scheduled(field("darkTime", res("LightSwitch_TurnOnDarkMode.Header"), Kind::Clock(1200)), "FixedHours")),
             sub(scheduled(field("lightTime", res("LightSwitch_TurnOffDarkMode.Header"), Kind::Clock(480)), "FixedHours")),
             sub(scheduled(card("location", res("LightSwitch_LocationSettingsCard.Header"), res("LightSwitch_LocationSettingsCard.Description"), Kind::Location), "SunsetToSunrise")),
@@ -711,6 +717,14 @@ pub const PAGES: &[Page] = &[
             sub(paste_file(action("additional-actions/paste-as-file/paste-as-jpg-file/shortcut", "additional-actions/paste-as-file/paste-as-jpg-file/isShown", res("PasteAsJpgFile.Header")))),
             sub(paste_file(card("paste-as-jpg-quality", res("PasteAsJpgQuality.Header"), res("PasteAsJpgQuality.Description"), Kind::Slider { default: 90., min: 1., max: 100., step: 1. }))),
             sub(paste_file(action("additional-actions/paste-as-file/paste-as-html-file/shortcut", "additional-actions/paste-as-file/paste-as-html-file/isShown", res("PasteAsHtmlFile.Header")))),
+            group(("Paste with AI", "Pegar con IA")),
+            card("ai_enabled", ("Paste with AI", "Pegar con IA"), ("Rewrites the copied text as you say, with an AI service or a program on this computer. Nothing is sent until you use it.", "Reescribe el texto copiado como le digas, con un servicio de IA o un programa de este equipo. No se envía nada hasta que lo usas."), Kind::Switch(false)),
+            with(field("ai_provider", ("AI service", "Servicio de IA"), Kind::Words { default: "ollama", options: &[
+                ("ollama", ("Ollama", "Ollama")), ("lmstudio", ("LM Studio", "LM Studio")), ("gemini", ("Google Gemini", "Google Gemini")),
+                ("openai", ("OpenAI", "OpenAI")), ("openrouter", ("OpenRouter", "OpenRouter")), ("other", ("Other", "Otro")),
+            ] }), "ai_enabled", false),
+            with(only_word(field("ai_address", ("Address", "Dirección"), Kind::Text), "ai_provider", "ollama", OTHER), "ai_enabled", false),
+            with(card("ai_model", ("Model", "Modelo"), ("Its name as the service writes it.", "Su nombre tal como lo escribe el servicio."), Kind::Model), "ai_enabled", false),
         ],
     },
     Page {

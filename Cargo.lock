@@ -165,7 +165,7 @@ dependencies = [
 
 [[package]]
 name = "toysrust"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "image-webp",
  "miniz_oxide",
@@ -179,7 +179,7 @@ dependencies = [
 
 [[package]]
 name = "toysrust-explorer"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "miniz_oxide",
  "serde_json",

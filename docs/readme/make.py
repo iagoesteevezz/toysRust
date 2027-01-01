@@ -145,7 +145,7 @@ h1{{position:absolute;left:238px;top:84px;font-size:92px;font-weight:700;letter-
 p{{position:absolute;left:244px;top:206px;font-size:27px;line-height:1.35;color:#cfccc6}}
 .n{{position:absolute;left:70px;top:336px;display:flex;gap:44px;font-size:17px;color:#a9a6a1}}.n b{{display:block;font-size:30px;color:#ffb066}}</style>
 <img class=home src="{home}"><div class=logo>{logo}</div><h1>ToysRust</h1><p>The PowerToys utilities,<br>rewritten in Rust.</p>
-<div class=n><div><b>3.6 MB</b>of memory, idle</div><div><b>1</b>process</div><div><b>6.4 MB</b>in one .exe</div></div>""")
+<div class=n><div><b>3.6 MB</b>of memory, idle</div><div><b>1</b>process</div><div><b>8.9 MB</b>in one .exe</div></div>""")
 
 
 def chart(out, title, sub, rows, unit, foot):
@@ -174,4 +174,4 @@ if __name__ == "__main__":
     chart("compare-memory.webp", "Memory at rest", "Private memory of each program with nothing open", [
         ("ToysRust, all in one", 3.6, True), ("PowerToys Awake", 14.1, False), ("PowerToys Always On Top", 18.4, False), ("PowerToys main program", 92.4, False), ("PowerToys Color Picker", 130.2, False),
     ], "MB", "ToysRust 0.3.1 with 15 utilities on, in one process. PowerToys 0.103 with these three utilities in processes of their own. Ryzen 5 7600X, 32 GB, Windows 11 Pro.")
-    chart("compare-disk.webp", "Size on disk", "The installed program", [("ToysRust 0.3.1", 6, True), ("PowerToys 0.103", 1062, False)], "MB", "ToysRust: 2 files. PowerToys: 2,929 files.")
+    chart("compare-disk.webp", "Size on disk", "The installed program", [("ToysRust 0.8.0", 9, True), ("PowerToys 0.103", 1062, False)], "MB", "ToysRust: 2 files. PowerToys: 2,929 files.")

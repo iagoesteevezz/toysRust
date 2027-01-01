@@ -21,7 +21,7 @@
   <tr>
     <td align="center" width="25%"><h3>3.6 MB</h3>启用 15 个工具时的内存<br><sub>PowerToys:255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>个后台进程<br><sub>PowerToys：测量时为 4 个</sub></td>
-    <td align="center" width="25%"><h3>6 MB</h3>磁盘占用<br><sub>PowerToys:1,062 MB</sub></td>
+    <td align="center" width="25%"><h3>9 MB</h3>磁盘占用<br><sub>PowerToys:1,062 MB</sub></td>
     <td align="center" width="25%"><h3>42</h3>个实用工具<br><sub>支持 16 种语言</sub></td>
   </tr>
 </table>
@@ -81,7 +81,7 @@
 
 ToysRust **启用 15 个工具时占用 3.6 MB 专用内存**。在 PowerToys 中，仅 Color Picker、Always On Top 和 Awake 就占用 162.7 MB（各自一个进程）,主程序另占 92.4 MB。处理器时间没有实质差别：空闲时两者都几乎为零。
 
-<img alt="磁盘占用：ToysRust 6 MB,PowerToys 1,062 MB" src="compare-disk.webp" width="100%">
+<img alt="磁盘占用：ToysRust 9 MB,PowerToys 1,062 MB" src="compare-disk.webp" width="100%">
 
 <details>
 <summary><b>全部测量结果及测量方法</b></summary>
@@ -109,7 +109,7 @@ ToysRust **启用 15 个工具时占用 3.6 MB 专用内存**。在 PowerToys �
 |---|---|---|
 | 空闲内存 | **3.6 MB** | 255 MB |
 | 后台进程 | **1 个** | 多个，取决于启用的工具 |
-| 磁盘占用 | **6 MB** | 1,062 MB |
+| 磁盘占用 | **9 MB** | 1,062 MB |
 | 设置文件 | 相同 | 相同 |
 | 玻璃和亚克力窗口 | **有，可调节** | 无 |
 | 遥测 | **无** | 可选 |
@@ -165,6 +165,7 @@ ToysRust **启用 15 个工具时占用 3.6 MB 专用内存**。在 PowerToys �
 
 - 只为当前用户安装，无需管理员权限，位于 `%LOCALAPPDATA%\Programs\ToysRust`,并在“开始”菜单中创建快捷方式。
 - 已安装的版本每天检查一次新版本，安装前会先询问。
+- 要放在 U 盘上随身携带，请不要安装：在 Settings › Backup and restore 中打开**便携模式**，设置会保存在程序旁边的文件夹里。
 - 在终端中：`toysrust.exe --install`;不询问则用 `toysrust.exe --install --quiet`。
 - 卸载：使用 Windows 的“已安装的应用”或 `toysrust.exe --uninstall`。你的设置会保留。
 - 需要 64 位 Windows 11。未在 Windows 10 上测试。

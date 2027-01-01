@@ -117,6 +117,9 @@ impl Settings {
         if ALL[i].key == crate::cmdpal::KEY {
             self.cmdpal(ui, c, i);
         }
+        if ALL[i].key == "AdvancedPaste" {
+            self.paste_ai(ui, c, i);
+        }
         if ALL[i].key == crate::run::KEY {
             self.run_plugins(ui, c, i);
         }
@@ -235,6 +238,10 @@ impl Settings {
             }
             Kind::Location => {
                 self.location(ui, c, i, page, enabled);
+                return None;
+            }
+            Kind::Model => {
+                self.ai_model(ui, c, i, f, enabled);
                 return None;
             }
             Kind::Timeline => {
@@ -562,7 +569,7 @@ impl Settings {
     }
 
     /// Saved when the box is left, so half-typed text never takes effect.
-    fn typed(&mut self, typed: Typed, i: usize, f: &'static Field) {
+    pub(super) fn typed(&mut self, typed: Typed, i: usize, f: &'static Field) {
         match typed {
             Typed::No => {}
             Typed::Changed(s) => self.pending = Some((i, f, s)),
