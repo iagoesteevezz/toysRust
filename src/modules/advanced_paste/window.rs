@@ -1,7 +1,7 @@
 //! The window: what the clipboard holds and the actions, numbered for Ctrl+1 to Ctrl+9.
 use super::{*, clip::Pixels};
-use crate::{settings::Store, ui::{Id, Notice, Ui, View, gfx::*, id_of, theme::{Mode, Theme}, widgets::{BoxOpts, Kind, ROW, Typed}, window}};
-use std::{cell::{Cell, RefCell}, path::Path, rc::Rc, sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::{Receiver, channel}}};
+use crate::{cmdpal::{os, pages::Clip as Copied}, settings::Store, ui::{Id, Notice, Ui, View, gfx::*, id_of, theme::{Mode, Theme}, widgets::{BoxOpts, Kind, ROW, Typed}, window}};
+use std::{cell::{Cell, RefCell}, collections::HashMap, path::Path, rc::Rc, sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::{Receiver, channel}}};
 use windows::Win32::{System::Threading::{CreateEventW, SetEvent}, UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook}};
 
 const WIDTH: f32 = 360.;
@@ -11,6 +11,8 @@ const ITEM: f32 = 36.;
 /// The box for the AI, over the actions.
 const BOX: f32 = ROW + 8.;
 const THUMB: u32 = 128;
+/// An entry of the history.
+const COPIED: f32 = 52.;
 
 enum Stage {
     Choose,
@@ -19,6 +21,8 @@ enum Stage {
     Result(Checked<String>),
     /// Waiting for it; the flag tells it to give up.
     Thinking(Receiver<Checked<String>>, Arc<AtomicBool>),
+    /// What was copied before, newest first.
+    History(Vec<Copied>),
 }
 
 /// The image shrunk into a square, keeping its shape.
@@ -74,11 +78,13 @@ struct Paste {
     typing: bool,
     /// The box has yet to be given the focus, which it can only take once it is drawn.
     focus_box: bool,
+    /// Pictures of the history, by id. None if it cannot be read.
+    pictures: HashMap<String, Option<Image>>,
 }
 
 impl Paste {
     fn new(o: Options, clip: Clip, done: isize, choice: Picked) -> Self {
-        let mut p = Self { o, clip: Clip::default(), image: None, stage: Stage::Choose, done, choice, instruction: String::new(), asked_from: (0, 0), direct: false, typing: false, focus_box: false };
+        let mut p = Self { o, clip: Clip::default(), image: None, stage: Stage::Choose, done, choice, instruction: String::new(), asked_from: (0, 0), direct: false, typing: false, focus_box: false, pictures: HashMap::new() };
         p.hold(clip);
         p
     }
@@ -114,6 +120,95 @@ impl Paste {
             ui.after.push(Box::new(window::take_focus));
         }
         ui.wake_at(ui.now);
+    }
+
+    /// Back to the list, with the keyboard in its box if there is one.
+    fn choose(&mut self, ui: &mut Ui) {
+        self.stage = Stage::Choose;
+        if self.can_ask() {
+            self.ask(ui);
+        }
+        ui.wake_at(ui.now);
+    }
+
+    /// Puts an entry of the history back on the clipboard.
+    fn bring_back(&mut self, ui: &mut Ui, id: &str) {
+        let before = unsafe { GetClipboardSequenceNumber() };
+        if !os::use_clip(id) {
+            // It has left the history meanwhile.
+            return self.drop_copied(ui, id);
+        }
+        // Another process puts it there. It may be what there was already.
+        let end = Instant::now() + Duration::from_millis(300);
+        while unsafe { GetClipboardSequenceNumber() } == before && Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        if let Some(c) = clip::read(sys::host()) {
+            self.hold(c);
+        }
+        self.choose(ui);
+    }
+
+    fn drop_copied(&mut self, ui: &mut Ui, id: &str) {
+        if let Stage::History(all) = &mut self.stage {
+            all.retain(|c| c.id != id);
+        }
+        ui.wake_at(ui.now);
+    }
+
+    fn history(&mut self, ui: &mut Ui, top: f32) {
+        let Stage::History(all) = &self.stage else { return };
+        let (w, h, group) = (ui.size.0, ui.size.1, id_of(5, "history"));
+        let (mut used, mut deleted) = (None, None);
+        let (pictures, now) = (&mut self.pictures, crate::workspaces::editor::now());
+        if all.is_empty() {
+            ui.paragraph(tr("There is nothing in the clipboard history. Win + V turns it on.", "No hay nada en el historial del portapapeles. Se activa con Win + V."), BODY, 16., top + 8., w - 32., ui.th.ink2);
+        }
+        let view = rect(0., top, w, h - top - ROW - 16.);
+        ui.scroll_area(id_of(5, "copied"), view, |ui, mut y| {
+            for c in all {
+                let r = rect(8., y, w - 16., COPIED);
+                y += COPIED;
+                let (id, x) = (id_of(group, &c.id), r.x + 10.);
+                let when = crate::workspaces::editor::when(Some(c.time / 1000), now);
+                let line: String = c.text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(200).collect();
+                let name = if c.text.is_empty() { tr("Image", "Imagen").to_string() } else { line };
+                ui.label = (name.clone(), when.clone());
+                if ui.list_item(id, rect(r.x, r.y, r.w - ROW - 4., r.h), None, "", false, group) {
+                    used = Some(c.id.clone());
+                }
+                let mut left = 0.;
+                // Each one is asked to Windows the first time it is seen.
+                if c.text.is_empty() && r.bottom() > view.y && r.y < view.bottom() {
+                    left = 58.;
+                    if let Some(image) = pictures.entry(c.id.clone()).or_insert_with(|| os::picture(&c.id, THUMB).map_err(|e| log_err("read a copied picture", Err::<(), _>(e))).ok()) {
+                        let (iw, ih) = (image.size.0 as f32, image.size.1 as f32);
+                        let scale = (48. / iw).min((COPIED - 10.) / ih).min(1.);
+                        ui.image(rect(x + (48. - iw * scale) / 2., r.cy() - ih * scale / 2., iw * scale, ih * scale), image);
+                    }
+                }
+                let room = r.w - ROW - 24. - left;
+                ui.say(&name, BODY, x + left, r.cy() - 9., room, ui.th.ink);
+                ui.say(&when, CAPTION, x + left, r.cy() + 11., room, ui.th.ink2);
+                let bin = id_of(id, "delete");
+                ui.label = (tr("Delete", "Eliminar").to_string(), name);
+                if ui.button(bin, rect(r.right() - ROW, r.cy() - ROW / 2., ROW, ROW), "", Some('\u{E74D}'), Kind::Subtle, true) {
+                    deleted = Some(c.id.clone());
+                }
+                ui.tip(bin, tr("Delete", "Eliminar"));
+                ui.label = Default::default();
+            }
+            y
+        });
+        let back = ui.button(id_of(5, "back"), rect(w - 128., h - ROW - 10., 120., ROW), tr("Back", "Atrás"), None, Kind::Standard, true);
+        if let Some(id) = used {
+            self.bring_back(ui, &id);
+        } else if let Some(id) = deleted {
+            os::delete_clip(&id);
+            self.drop_copied(ui, &id);
+        } else if back || ui.shortcut(VK_ESCAPE, false) {
+            self.choose(ui);
+        }
     }
 
     fn think(&mut self) {
@@ -181,9 +276,22 @@ impl Paste {
         }
     }
 
-    fn clipboard(&self, ui: &mut Ui, r: Rect) {
+    fn clipboard(&mut self, ui: &mut Ui, r: Rect) {
         ui.card(r);
-        let (x, w) = (r.x + 12., r.w - 24.);
+        let mut w = r.w - 24.;
+        let x = r.x + 12.;
+        if matches!(self.stage, Stage::Choose) {
+            w -= ROW;
+            let (id, name) = (id_of(5, "clock"), tr("Clipboard history", "Historial del portapapeles"));
+            ui.label = (name.to_string(), String::new());
+            if ui.button(id, rect(r.right() - ROW - 6., r.cy() - ROW / 2., ROW, ROW), "", Some('\u{E81C}'), Kind::Subtle, true) {
+                let all = os::history().map_err(|e| log_err("read the clipboard history", Err::<(), _>(e)));
+                self.stage = Stage::History(all.unwrap_or_default());
+                ui.wake_at(ui.now);
+            }
+            ui.tip(id, name);
+            ui.label = Default::default();
+        }
         if let Some((image, (iw, ih))) = &self.image {
             ui.image(rect(x, r.y + 4., r.h - 8., r.h - 8.), image);
             ui.say(&format!("{} {iw} × {ih}", tr("Image", "Imagen")), BODY, x + r.h + 4., r.cy(), w - r.h - 4., ui.th.ink);
@@ -281,6 +389,7 @@ impl View for Paste {
         }
         match &self.stage {
             Stage::Choose => self.actions(ui, top),
+            Stage::History(_) => self.history(ui, top),
             Stage::Thinking(_, cancel) => {
                 let cancel = cancel.clone();
                 ui.say(tr("Thinking…", "Pensando…"), BODY, 16., top + 20., w - 32., ui.th.ink2);
@@ -432,6 +541,34 @@ mod tests {
         });
     }
 
+    fn copied() -> Vec<Copied> {
+        let hour = (crate::workspaces::editor::now() - 3700) * 1000;
+        [("Hola, ¿quedamos el jueves a las cinco?", hour + 3_600_000), ("https://toysrust.iagoestevez.com", hour), ("", hour)].into_iter().enumerate().map(|(n, (text, time))| Copied { id: format!("none {n}"), text: text.into(), time }).collect()
+    }
+
+    /// The entries do not exist, so nothing of the user's history is touched.
+    #[test]
+    fn the_history_is_shown_and_loses_what_is_gone_or_deleted() {
+        let mut ui = Ui::new(Theme::load(Mode::Light)).unwrap();
+        let mut p = Paste::new(options(&Props(&json!({}))), Clip { text: Some("x".into()), ..Default::default() }, 0, Default::default());
+        (ui.size, ui.active_window) = (size(&p.o), true);
+        ui.pass(&mut p);
+        assert!(ui.nodes.iter().any(|n| n.id == id_of(5, "clock")));
+        p.stage = Stage::History(copied());
+        p.pictures.insert("none 2".into(), None);
+        let item = |n: usize| id_of(id_of(5, "history"), format!("none {n}"));
+        let left = |p: &Paste| if let Stage::History(all) = &p.stage { all.len() } else { 0 };
+        ui.pass(&mut p);
+        ui.click(&mut p, item(0));
+        assert_eq!((left(&p), p.clip.text.as_deref()), (2, Some("x")), "one that is gone leaves the list, not the clipboard");
+        ui.pass(&mut p);
+        ui.click(&mut p, id_of(item(1), "delete"));
+        assert_eq!(left(&p), 1);
+        ui.pass(&mut p);
+        ui.key(&mut p, VK_ESCAPE.0, Default::default());
+        assert!(matches!(p.stage, Stage::Choose) && !ui.close, "Esc goes back");
+    }
+
     fn with_ai(stage: impl FnOnce() -> Stage + Send + 'static) -> Box<dyn View> {
         let on = json!({"properties": {"ai_enabled": {"value": true}, "ai_model": {"value": "llama3.2"}, "custom-actions": {"value": [{"id": 0, "name": "To English", "prompt": "Translate to English"}, {"id": 1, "name": "Kind reply", "prompt": "Write a kind reply"}]}}});
         let text = Clip { text: Some("Hola, ¿quedamos el jueves a las cinco?".into()), ..Default::default() };
@@ -518,6 +655,12 @@ mod tests {
         for (language, suffix) in [("en-US", ""), ("en-US", "-light"), ("ar-SA", "-ar"), ("ar-SA", "-ar-light")] {
             crate::lang::set(crate::lang::of_tag(language));
             shot(&format!("ai-choose{suffix}"), size(), false, || with_ai(|| Stage::Choose));
+            shot(&format!("ai-history{suffix}"), size(), false, || {
+                let mut p = Paste::new(options(&Props(&json!({}))), Clip { text: Some("x".into()), ..Default::default() }, 0, Default::default());
+                p.stage = Stage::History(copied());
+                p.pictures.insert("none 2".into(), Some(Image { size: (128, 72), pixels: Rc::new(vec![0xFF3A7BD5; 128 * 72]) }));
+                Box::new(p)
+            });
             shot(&format!("ai-thinking{suffix}"), size(), false, || with_ai(|| Stage::Thinking(channel().1, Default::default())));
             shot(&format!("ai-result{suffix}"), size(), false, || with_ai(|| Stage::Result(Ok("Hi, shall we meet on Thursday at five?".into()))));
             shot(&format!("ai-error{suffix}"), size(), false, || with_ai(|| Stage::Result(Err(format!("{} localhost", tr("Nothing answers at this address:", "No responde nada en esta dirección:"))))));

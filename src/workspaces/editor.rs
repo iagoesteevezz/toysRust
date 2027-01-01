@@ -61,13 +61,14 @@ fn new_guid() -> String {
     format!("{{{g:?}}}").to_uppercase()
 }
 
-fn now() -> i64 {
+pub(crate) fn now() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
 }
 
-pub(super) fn last_launched(at: Option<i64>, now: i64) -> String {
+/// How long ago that second was, in words.
+pub(crate) fn when(at: Option<i64>, now: i64) -> String {
     let n = |text: &str, n: i64| text.replace("{}", &n.to_string());
-    let when = match arrange::ago(at, now) {
+    match arrange::ago(at, now) {
         Ago::Never => tr("never", "nunca").into(),
         Ago::Recently => tr("recently", "hace un momento").into(),
         Ago::Minute => tr("a minute ago", "hace un minuto").into(),
@@ -80,8 +81,11 @@ pub(super) fn last_launched(at: Option<i64>, now: i64) -> String {
         Ago::Months(x) => n(tr("{} months ago", "hace {} meses"), x),
         Ago::Year => tr("one year ago", "hace un año").into(),
         Ago::Years(x) => n(tr("{} years ago", "hace {} años"), x),
-    };
-    format!("{}: {when}", tr("Last launched", "Último inicio"))
+    }
+}
+
+pub(super) fn last_launched(at: Option<i64>, now: i64) -> String {
+    format!("{}: {}", tr("Last launched", "Último inicio"), when(at, now))
 }
 
 fn app_count(n: usize) -> String {

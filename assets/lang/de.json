@@ -1646,5 +1646,6 @@
   "It answers. Now choose a model." : "Er antwortet. Wählen Sie jetzt ein Modell.",
   "Choose from the list" : "Aus der Liste wählen",
   "Those the service has. For translating or summarizing, a small and fast one is enough." : "Die des Dienstes. Zum Übersetzen oder Zusammenfassen genügt ein kleines, schnelles.",
-  "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "Was Sie oft verlangen, mit eigenem Namen und eigener Tastenkombination. Auch im Fenster von Advanced Paste zu finden."
+  "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "Was Sie oft verlangen, mit eigenem Namen und eigener Tastenkombination. Auch im Fenster von Advanced Paste zu finden.",
+  "There is nothing in the clipboard history. Win + V turns it on." : "Der Zwischenablageverlauf ist leer. Win + V schaltet ihn ein."
 }
