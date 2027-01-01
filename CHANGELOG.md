@@ -8,6 +8,7 @@ The "What's new" window shows this file. Newest first, each release headed `## v
 ### New
 
 - **Advanced Paste** can keep the clipboard history after a restart: the texts you copy, encrypted, next to Windows' own. Off until you turn it on.
+- **Peek** shows what fills a folder or a disk: everything in it, the largest first. Press `Space` on a folder, or with nothing selected to see the one you are in; click a folder to go in, `Backspace` to go back.
 
 ### Fixes
 

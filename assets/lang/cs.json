@@ -1,4 +1,5 @@
 {
+  "What Windows does not let you open is not counted." : "Co vám systém Windows nedovolí otevřít, se nezapočítává.",
   "Keep the clipboard history after a restart" : "Zachovat historii schránky po restartu",
   "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "Windows ji při restartu počítače zapomene. ToysRust uchovává texty, které zkopírujete, posledních 200 za 30 dní, a zobrazuje je spolu s těmi z Windows. Co programy označí jako soukromé, například hesla, se nikdy neuchovává.",
   "Advanced Paste's clipboard history" : "Historie schránky Rozšířeného vkládání",

@@ -1,4 +1,5 @@
 {
+  "What Windows does not let you open is not counted." : "Windows 不允许你打开的内容不计入。",
   "Keep the clipboard history after a restart" : "重启后保留剪贴板历史记录",
   "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "Windows 在计算机重启时会忘记它。ToysRust 会保留你复制的文本（30 天内最近的 200 条），并与 Windows 的一起显示。程序标记为私密的内容（例如密码）永远不会保留。",
   "Advanced Paste's clipboard history" : "Advanced Paste 的剪贴板历史记录",

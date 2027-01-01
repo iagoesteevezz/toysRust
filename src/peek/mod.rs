@@ -103,7 +103,11 @@ struct Source {
 impl Source {
     fn of(window: HWND) -> Option<Source> {
         let folder = shell::Folder::of(window)?;
-        let (items, start) = folder.selection()?;
+        let Some((items, start)) = folder.selection() else {
+            // Nothing selected: the folder itself, to see what fills it.
+            let item = folder.itself().filter(|_| !shell::is_desktop(window))?;
+            return Some(Source { folder: None, items: Items::List(vec![item]), start: 0 });
+        };
         Some(Source { folder: Some(folder), items: Items::Shell(items), start })
     }
 }
@@ -133,6 +137,10 @@ struct Peek {
     /// Position among the items counted from the first one shown.
     at: usize,
     gone: Vec<bool>,
+    /// Where one has gone to from that item, by choosing in the list of a folder.
+    inside: Vec<PathBuf>,
+    /// The list of a folder has the focus.
+    on_part: bool,
     forwards: bool,
     current: Option<Current>,
     details: load::Details,
@@ -178,7 +186,7 @@ impl Peek {
         let settings = Settings::load(&root);
         let gone = vec![false; source.items.len()];
         Peek {
-            root, private, settings, source, at: 0, gone, forwards: true, current: None, details: Default::default(), folder_size: None,
+            root, private, settings, source, at: 0, gone, inside: vec![], on_part: false, forwards: true, current: None, details: Default::default(), folder_size: None,
             shown: Shown::Loading, look: Default::default(), latest: Default::default(), mail, inbox, media: Default::default(), wanted: Default::default(),
             navigated: 0., pinned: false, leaving: None, error: String::new(), dont_ask: false, started: false, frames: true, sized: false, from: HWND::default(), again: None,
         }
@@ -201,7 +209,11 @@ impl Peek {
         self.error.clear();
         self.drop_media(ui);
         let index = (self.source.start + self.at) % self.gone.len().max(1);
-        self.current = self.source.items.get(index).map(|item| {
+        let item = match self.inside.last() {
+            Some(path) => shell::item(path).ok(),
+            None => self.source.items.get(index),
+        };
+        self.current = item.map(|item| {
             let (path, name) = (shell::path_of(&item), shell::file_name(&item));
             let app = path.as_ref().filter(|p| p.is_file()).and_then(|_| shell::default_app(&kind::extension(&name)));
             Current { item, path, name, app }
@@ -229,6 +241,11 @@ impl Peek {
             match found {
                 load::Found::Details(d) => self.details = d,
                 load::Found::FolderSize(bytes, files, folders, done) => self.folder_size = Some((bytes, files, folders, done)),
+                load::Found::Parts(found, some) => {
+                    if let Shown::Folder { parts, closed, .. } = &mut self.shown {
+                        (*parts, *closed) = (found, some);
+                    }
+                }
                 load::Found::Page(i, pixels) => {
                     if let Shown::Pdf { pages, .. } = &mut self.shown
                         && let Some(page) = pages.get_mut(&i)
@@ -241,6 +258,7 @@ impl Peek {
                     let name = self.current.as_ref().map_or(String::new(), |c| c.name.clone());
                     self.shown = match c {
                         load::Content::Card { icon, note, used } => Shown::Card { icon: icon.map(Picture::new), note, used },
+                        load::Content::Folder { icon, note } => Shown::Folder { icon: icon.map(Picture::new), note, parts: vec![], closed: false },
                         load::Content::Web { url, folder } => Shown::Web { url, folder },
                         load::Content::Image { frames, size } => Shown::Image { frames: frames.into_iter().map(|(p, d)| (Picture::new(p), d)).collect(), size, at: 0, next: 0. },
                         load::Content::Svg { data, size } => Shown::Svg { data: Rc::new(data), size },
@@ -273,6 +291,7 @@ impl Peek {
             Shown::Pdf { sizes, .. } => sizes.first().map_or(SMALLEST, |s| kind::fit((s.0 * 1.5 + 32., room.1), room)),
             Shown::Video => (room.0 * 0.75, room.1 * 0.75),
             Shown::Code(_) | Shown::Markdown(_) | Shown::Handler(_) | Shown::Web { .. } => (room.0.min(1000.), room.1),
+            Shown::Folder { .. } => (600.0f32.min(room.0), 640.0f32.min(room.1)),
             _ => SMALLEST,
         };
         let w = (size.0.max(SMALLEST.0) * scale) as i32;
@@ -342,11 +361,21 @@ impl Peek {
             return;
         }
         self.at = to;
+        self.inside.clear();
         self.open_current(ui);
         // Explorer follows, so that closing Peek leaves the last file seen selected.
         if let (Some(folder), Some(current)) = (&self.source.folder, &self.current) {
             folder.select(&current.item);
         }
+    }
+
+    /// Out of what was chosen in the list of a folder. False if there is nowhere to go back to.
+    fn back(&mut self, ui: &mut Ui) -> bool {
+        let out = self.inside.pop().is_some();
+        if out {
+            self.open_current(ui);
+        }
+        out
     }
 
     fn launch(&self) {
@@ -363,6 +392,7 @@ impl Peek {
         let old = self.media.try_borrow_mut().map(|mut m| (m.host.take(), m.audio.take()));
         drop(old);
         match shell::delete(&path, sys::host()) {
+            Ok(()) if self.back(ui) => {}
             Ok(()) => {
                 self.gone[self.at] = true;
                 self.navigated = 0.;
@@ -415,6 +445,10 @@ impl Peek {
             return;
         }
         let vk = VIRTUAL_KEY(vk);
+        // The list of a folder moves and chooses by itself.
+        if self.on_part && mods == Mods::default() && [VK_UP, VK_DOWN, VK_HOME, VK_END, VK_RETURN].contains(&vk) {
+            return;
+        }
         let row = |me: &Peek| me.source.folder.as_ref().map_or(1, shell::Folder::columns) as isize;
         match vk {
             VK_LEFT if !mods.ctrl && !mods.shift => self.go(ui, -1),
@@ -430,6 +464,7 @@ impl Peek {
             VK_ESCAPE if mods == Mods::default() => ui.close = true,
             VK_W if mods.ctrl && !mods.alt => ui.close = true,
             VK_RETURN if mods == Mods::default() => self.launch(),
+            VK_BACK if mods == Mods::default() && self.back(ui) => {}
             VK_DELETE if mods == Mods::default() => self.ask_delete(ui),
             VK_SPACE if mods == Mods::default() => match &self.media.try_borrow() {
                 Ok(m) if m.audio.is_some() || m.host.as_ref().is_some_and(|h| h.video.is_some()) => m.audio.as_ref().or_else(|| m.host.as_ref()?.video.as_ref()).into_iter().for_each(Player::toggle),
@@ -470,6 +505,16 @@ impl Peek {
             ui.tip(open, "Enter");
         }
         let mut x = 16.;
+        if !self.inside.is_empty() {
+            let (id, name) = (id_of(8, "back"), tr("Back", "Atrás"));
+            ui.label = (name.into(), String::new());
+            if ui.button(id, rect(8., cy - 16., 32., 32.), "", Some('\u{E72B}'), Button::Subtle, true) {
+                self.back(ui);
+            }
+            ui.label = Default::default();
+            ui.tip(id, name);
+            x = 48.;
+        }
         let left = self.gone.iter().filter(|g| !**g).count();
         if left > 1 {
             let position = self.gone[..self.at].iter().filter(|g| !**g).count() + 1;
@@ -578,6 +623,7 @@ impl Peek {
             Some(source) if !same(&source) => {
                 self.gone = vec![false; source.items.len()];
                 (self.source, self.at, self.from) = (source, 0, window);
+                self.inside.clear();
                 self.open_current(ui);
                 let hwnd = sys::host();
                 ui.after.push(Box::new(move || unsafe {
@@ -645,13 +691,19 @@ impl View for Peek {
         let media = self.media.clone();
         let media = media.try_borrow().ok();
         let player = media.as_ref().and_then(|m| m.audio.as_ref().or_else(|| m.host.as_ref()?.video.as_ref()));
-        let mut env = content::Env { area, id: id_of(6, id), look: &mut self.look, wrap: self.settings.wrap, font: self.settings.font, job, player, follow: None };
+        let mut env = content::Env { area, id: id_of(6, id), look: &mut self.look, wrap: self.settings.wrap, font: self.settings.font, job, player, follow: None, into: None, on_part: false };
         ui.clipped(area, |ui| ui.straight(area, |ui| content::show(ui, &mut self.shown, &mut env, handle, &card)));
+        let (into, on_part) = (env.into, env.on_part);
         if let Some(link) = env.follow.filter(|l| ["http://", "https://", "mailto:"].iter().any(|s| l.starts_with(s))) {
             shell::open(Path::new(&link), false);
         }
         drop(media);
-        if self.settings.tooltip && !matches!(self.shown, Shown::Card { .. } | Shown::Loading) {
+        self.on_part = on_part;
+        if let Some(path) = into.and_then(|name| Some(self.current.as_ref()?.path.as_ref()?.join(name))) {
+            self.inside.push(path);
+            self.open_current(ui);
+        }
+        if self.settings.tooltip && !matches!(self.shown, Shown::Card { .. } | Shown::Folder { .. } | Shown::Loading) {
             ui.tip(handle, &card.join("\n"));
         }
         self.title_bar(ui);
@@ -704,9 +756,14 @@ pub fn run(args: Vec<std::ffi::OsString>, root: PathBuf, private: bool, icon: HI
 
 #[cfg(test)]
 pub(crate) fn sample(root: PathBuf, files: &[PathBuf]) -> Box<dyn View> {
+    Box::new(sample_peek(root, files))
+}
+
+#[cfg(test)]
+fn sample_peek(root: PathBuf, files: &[PathBuf]) -> Peek {
     let items = files.iter().filter_map(|f| shell::item(f).ok()).collect();
     let (mail, inbox, _) = mailbox();
     let mut view = Peek::new(Source { folder: None, items: Items::List(items), start: 0 }, root, true, mail, inbox);
     view.frames = false;
-    Box::new(view)
+    view
 }

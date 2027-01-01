@@ -1,4 +1,5 @@
 {
+  "What Windows does not let you open is not counted." : "ما لا يسمح لك Windows بفتحه لا يُحتسب.",
   "Keep the clipboard history after a restart" : "الاحتفاظ بسجل الحافظة بعد إعادة التشغيل",
   "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "ينسى Windows السجل عند إعادة تشغيل الكمبيوتر. يحتفظ ToysRust بالنصوص التي تنسخها، آخر 200 منها خلال 30 يومًا، ويعرضها مع نصوص Windows. لا يحتفظ أبدًا بما تعلّمه البرامج على أنه خاص، مثل كلمات المرور.",
   "Advanced Paste's clipboard history" : "سجل الحافظة في Advanced Paste",

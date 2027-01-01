@@ -321,6 +321,7 @@ The [plugins the community makes](https://github.com/microsoft/PowerToys/blob/ma
 Previews the file selected in Explorer.
 
 - Shortcut: `Space`.
+- On a folder or a disk it lists what is inside with its size, the largest first. With nothing selected it shows the folder you are in. Click a folder to go in, or a file to see it; `Backspace` goes back.
 - Options: the shortcut, closing on losing focus, source code preview.
 - HTML, Markdown, PDF and SVG are shown with the WebView2 runtime.
 

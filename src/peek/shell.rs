@@ -78,6 +78,12 @@ impl Folder {
         })
     }
 
+    /// The folder it shows, if it is one on disk.
+    pub fn itself(&self) -> Option<IShellItem> {
+        let folder: IShellItem = unsafe { self.view.GetFolder() }.ok()?;
+        path_of(&folder).is_some_and(|p| p.is_dir()).then_some(folder)
+    }
+
     /// Selects it in the window, without taking the focus from ours.
     pub fn select(&self, item: &IShellItem) {
         unsafe {
