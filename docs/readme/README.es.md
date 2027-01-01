@@ -187,6 +187,14 @@ Las 42 utilidades están, con más de 400 pruebas automáticas, algunas contra r
 
 Al equipo y la comunidad de [PowerToys](https://github.com/microsoft/PowerToys), de cuyo trabajo esto es un porte, y a [rustyfiles](https://github.com/gelenmedya/rustyfiles), que inspiró nuestros ajustes y este README.
 
+## Escribir sobre ToysRust
+
+Los artículos, vídeos y publicaciones son bienvenidos, sin pedir permiso. Puedes usar el nombre, el logo y las imágenes de esta página. Por favor:
+
+- nombra a **Iago Estévez** como desarrollador,
+- enlaza la [web oficial](https://toysrust.iagoestevez.com/) o [este repositorio](https://github.com/iagoesteevezz/toysRust),
+- envía a la gente a las [descargas oficiales](https://github.com/iagoesteevezz/toysRust/releases/latest), no a copias en otros sitios.
+
 ## Licencia
 
 [MIT](../../LICENSE). Hay partes portadas de PowerToys, © Microsoft Corporation, también MIT: ver [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md). ToysRust es un proyecto independiente, sin relación con Microsoft.

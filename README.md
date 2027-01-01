@@ -283,6 +283,14 @@ Every release is built from this repository by [GitHub Actions](.github/workflow
 
 To the [PowerToys](https://github.com/microsoft/PowerToys) team and community, whose work this is a port of, and to [rustyfiles](https://github.com/gelenmedya/rustyfiles), whose settings and README inspired ours.
 
+## Writing about ToysRust
+
+Articles, videos and posts are welcome, no need to ask. You can use the name, the logo and the pictures of this page. Please:
+
+- credit **Iago Estévez** as the developer,
+- link to the [official website](https://toysrust.iagoestevez.com/) or to [this repository](https://github.com/iagoesteevezz/toysRust),
+- send people to the [official downloads](https://github.com/iagoesteevezz/toysRust/releases/latest), not to copies on other sites.
+
 ## License
 
 [MIT](LICENSE). Parts are ported from PowerToys, © Microsoft Corporation, also MIT: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). ToysRust is an independent project, not affiliated with Microsoft.
