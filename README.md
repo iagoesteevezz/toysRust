@@ -286,6 +286,7 @@ Every release is built from this repository by [GitHub Actions](.github/workflow
   <a href="https://github.com/JasimAlrawie"><img src="docs/readme/contributors/JasimAlrawie.svg" width="110" alt="Jasim Alrawie"></a>
   <a href="https://github.com/crazyro6"><img src="docs/readme/contributors/crazyro6.svg" width="110" alt="crazyro6"></a>
   <a href="https://github.com/aman-2882"><img src="docs/readme/contributors/aman-2882.svg" width="110" alt="aman-2882"></a>
+  <a href="https://github.com/imissapixel"><img src="docs/readme/contributors/imissapixel.svg" width="110" alt="Fernando Pereira"></a>
 </p>
 
 ## Thanks
