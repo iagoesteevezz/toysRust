@@ -218,7 +218,7 @@ impl TextEngine {
             first(&["Segoe UI Variable Text", "Segoe UI"]),
             first(&["Segoe UI Variable Display", "Segoe UI"]),
             first(&["Cascadia Mono", "Consolas"]),
-            first(&["Segoe Fluent Icons", "Segoe MDL2 Assets"]),
+            first(&[crate::win::icon_font(), "Segoe MDL2 Assets"]),
         ];
         Ok(Self { dwrite, fonts, cache: HashMap::new(), formats: HashMap::new(), frame: 0 })
     }

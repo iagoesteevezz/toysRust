@@ -7,6 +7,14 @@ pub enum Mode {
     FixedHours,
     SunsetToSunrise,
     FollowNightLight,
+    ExternalMonitor,
+}
+
+impl Mode {
+    /// Follows something that is on or off, not the clock.
+    fn follows(self) -> bool {
+        matches!(self, Mode::FollowNightLight | Mode::ExternalMonitor)
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
@@ -21,6 +29,8 @@ pub struct Config {
     pub sunset_offset: i32,
     pub system: bool,
     pub apps: bool,
+    /// The theme with an external monitor; without one, the other.
+    pub monitor_dark: bool,
 }
 
 impl Config {
@@ -28,6 +38,10 @@ impl Config {
     pub fn parse_place(latitude: &str, longitude: &str) -> Option<(f64, f64)> {
         let (lat, lon): (f64, f64) = (latitude.trim().parse().ok()?, longitude.trim().parse().ok()?);
         ((lat, lon) != (0., 0.) && (-90. ..=90.).contains(&lat) && (-180. ..=180.).contains(&lon)).then_some((lat, lon))
+    }
+    /// The theme that goes with Night Light, or an external monitor, being there or not.
+    fn light_when(&self, on: bool) -> bool {
+        if self.mode == Mode::ExternalMonitor { on != self.monitor_dark } else { !on }
     }
     fn themes(&self) -> impl Iterator<Item = usize> + use<> {
         [self.system, self.apps].into_iter().enumerate().filter_map(|(i, on)| on.then_some(i))
@@ -44,6 +58,8 @@ pub trait World {
     /// Changes the given themes together, as announcing the change is slow.
     fn set_themes(&mut self, light: Themes);
     fn night_light(&self) -> Option<bool>;
+    /// None if the displays cannot be read now.
+    fn external_monitor(&self) -> Option<bool>;
     /// Something is in front that the schedule must not disturb.
     fn busy(&self) -> bool {
         false
@@ -56,6 +72,11 @@ pub trait World {
 
 const DAY: i64 = 24 * 60;
 
+/// What a mode that does not go by the clock follows.
+fn signal(mode: Mode, w: &impl World) -> Option<bool> {
+    if mode == Mode::ExternalMonitor { w.external_monitor() } else { w.night_light() }
+}
+
 fn is_light(minute: i32, light: i32, dark: i32) -> bool {
     if light < dark { (light..dark).contains(&minute) } else { minute >= light || minute < dark }
 }
@@ -66,7 +87,7 @@ pub struct Schedule {
     config: Option<Config>,
     /// The user chose another theme by hand; it stays until the next scheduled change.
     pub manual: bool,
-    night: Option<bool>,
+    signal: Option<bool>,
     /// Day of the current sun times.
     day: Option<i64>,
     pub light: i32,
@@ -89,18 +110,19 @@ impl Schedule {
         if self.config == Some(config) {
             self.notice_changes(now, w);
         } else {
-            self.night = self.night.filter(|_| self.config.is_some_and(|c| c.mode == Mode::FollowNightLight));
+            self.signal = self.signal.filter(|_| self.config.is_some_and(|c| c.mode == config.mode));
             (self.config, self.manual, self.day, self.unannounced) = (Some(config), false, None, None);
         }
-        if config.mode == Mode::FollowNightLight && self.read_night(w).is_none() {
+        if config.mode.follows() && self.read_signal(config.mode, w).is_none() {
             return;
         }
         self.apply(now, w);
     }
-    pub fn night_light_changed(&mut self, now: i64, w: &mut impl World) {
+    /// Night Light or the monitors may have changed.
+    pub fn signal_changed(&mut self, now: i64, w: &mut impl World) {
         // A real transition ends the manual choice, even one we had not noticed yet.
-        let follows = self.config.is_some_and(|c| c.mode == Mode::FollowNightLight);
-        match if follows { self.read_night(w) } else { Some(false) } {
+        let follows = self.config.map(|c| c.mode).filter(|m| m.follows());
+        match follows.map_or(Some(false), |mode| self.read_signal(mode, w)) {
             None => return,
             Some(true) => {}
             Some(false) => self.notice_changes(now, w),
@@ -122,14 +144,16 @@ impl Schedule {
         self.see(themes);
         self.unannounced = None;
         self.update_times(now, w);
-        let night_mode = config.mode == Mode::FollowNightLight;
-        let expired = if night_mode {
-            let before = std::mem::replace(&mut self.night, w.night_light());
-            before != self.night
+        let follows = config.mode.follows();
+        let expired = if follows {
+            let before = self.signal;
+            // Displays that cannot be read now are still what they were.
+            self.signal = signal(config.mode, w).or(before.filter(|_| config.mode == Mode::ExternalMonitor));
+            before != self.signal
         } else {
             config.mode != Mode::Off && self.crossed(now)
         };
-        self.manual = if night_mode && self.night.is_none() {
+        self.manual = if follows && self.signal.is_none() {
             true
         } else if expired {
             let plan = self.plan(now);
@@ -146,7 +170,7 @@ impl Schedule {
         let mode = self.config?.mode;
         let until = |minute: i32| (minute as i64 - now % DAY + DAY - 1) % DAY + 1;
         match mode {
-            Mode::Off | Mode::FollowNightLight => None,
+            Mode::Off | Mode::FollowNightLight | Mode::ExternalMonitor => None,
             Mode::FixedHours => Some(until(self.light).min(until(self.dark))),
             // The sun times change at midnight.
             Mode::SunsetToSunrise => Some(until(self.light).min(until(self.dark)).min(until(0))),
@@ -163,9 +187,9 @@ impl Schedule {
         }
     }
     /// None if it cannot be read; true if it was turned on or off since the last time.
-    fn read_night(&mut self, w: &impl World) -> Option<bool> {
-        let new = w.night_light()?;
-        let crossed = self.night.replace(new).is_some_and(|old| old != new);
+    fn read_signal(&mut self, mode: Mode, w: &impl World) -> Option<bool> {
+        let new = signal(mode, w)?;
+        let crossed = self.signal.replace(new).is_some_and(|old| old != new);
         self.manual &= !crossed;
         Some(crossed)
     }
@@ -199,8 +223,8 @@ impl Schedule {
     }
     /// Whether the theme should be light.
     fn plan(&self, now: i64) -> bool {
-        match (self.config.unwrap_or_default().mode, self.night) {
-            (Mode::FollowNightLight, night) => night != Some(true),
+        match self.config {
+            Some(c) if c.mode.follows() => self.signal.is_none_or(|on| c.light_when(on)),
             _ => is_light((now % DAY) as i32, self.light, self.dark),
         }
     }
@@ -208,20 +232,18 @@ impl Schedule {
     fn notice_changes(&mut self, now: i64, w: &mut impl World) {
         let Some(config) = self.config.filter(|c| c.mode != Mode::Off && !self.manual) else { return };
         self.update_times(now, w);
-        let night = w.night_light();
-        let plan = match config.mode {
-            Mode::FollowNightLight if night.is_none() => return,
-            Mode::FollowNightLight => night == Some(false),
-            _ => self.plan(now),
+        let on = if config.mode.follows() { signal(config.mode, w) } else { None };
+        let plan = match on {
+            None if config.mode.follows() => return,
+            Some(on) => config.light_when(on),
+            None => self.plan(now),
         };
         let themes = w.themes();
         let changed = self.changed(themes);
         self.see(themes);
         if config.themes().any(|i| changed[i] && themes[i] != Some(plan)) {
             (self.manual, self.unannounced) = (true, None);
-            if config.mode == Mode::FollowNightLight {
-                self.night = night;
-            }
+            self.signal = on.or(self.signal);
             self.record(now);
             self.announce(themes, w);
         } else if config.themes().any(|i| changed[i]) {
@@ -236,11 +258,11 @@ impl Schedule {
         let Some(config) = self.config else { return };
         self.waiting = false;
         self.update_times(now, w);
-        if config.mode == Mode::Off || self.manual && (config.mode == Mode::FollowNightLight || !self.crossed(now)) {
+        if config.mode == Mode::Off || self.manual && (config.mode.follows() || !self.crossed(now)) {
             return self.record(now);
         }
         self.manual = false;
-        if config.mode == Mode::FollowNightLight && self.night.is_none() {
+        if config.mode.follows() && self.signal.is_none() {
             return;
         }
         let light = self.plan(now);

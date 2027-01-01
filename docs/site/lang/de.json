@@ -12,7 +12,7 @@
  "tour_p": "Es liest und schreibt dieselben Einstellungsdateien. Zonen, Kürzel und neu belegte Tasten sind sofort da, und bleiben es, wenn Sie zurückwechseln.",
  "mem_h": "Dieser Stein ist 3,6&nbsp;MB.",
  "mem_1": "Das ist der gesamte private Speicher von ToysRust mit 15 aktiven Werkzeugen. Die Mauer ist PowerToys: 255&nbsp;MB, 71 gleiche Steine.",
- "mem_2": "Auf der Festplatte sind es 6&nbsp;MB gegen 1.062. Bei der Prozessorzeit gibt es keinen echten Unterschied: Im Leerlauf liegen beide fast bei null.",
+ "mem_2": "Auf der Festplatte sind es 9&nbsp;MB gegen 1.062. Bei der Prozessorzeit gibt es keinen echten Unterschied: Im Leerlauf liegen beide fast bei null.",
  "mem_note": "Gemessen auf einem PC, an verschiedenen Tagen und nicht mit denselben aktiven Werkzeugen. <a href='https://github.com/iagoesteevezz/toysRust/blob/main/docs/readme/README.de.md#wie-leicht'>Alle Messungen</a>.",
  "tools_h": "Alle 42 Werkzeuge",
  "tools_p": "Fünf davon sind neu und nur in ToysRust: PowerToys hat sie nicht.",

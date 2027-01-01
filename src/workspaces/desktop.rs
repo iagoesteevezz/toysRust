@@ -21,7 +21,7 @@ use windows::{
         UI::{
             HiDpi::*,
             Shell::{PropertiesSystem::*, *},
-            WindowsAndMessaging::*,
+            Input::KeyboardAndMouse::*, WindowsAndMessaging::*,
         },
     },
     core::*,
@@ -411,18 +411,22 @@ impl Desktop {
     }
 
     /// The top-level windows of this virtual desktop that belong to an application.
-    pub fn windows(&self) -> Vec<Window> {
+    pub fn windows(&self, every: bool) -> Vec<Window> {
         let all = win::visible_windows();
+        let ids = if every { desktops().1 } else { vec![] };
         let monitors: Vec<(HMONITOR, u32, u32)> = {
             let handles = sys::Monitor::all();
             displays().iter().zip(handles).map(|(d, m)| (m.handle, d.screen.number, d.screen.dpi)).collect()
         };
         *self.edge.borrow_mut() = None;
         all.iter()
-            .filter(|&&w| {
-                !win::ex_style(w).contains(WS_EX_TOOLWINDOW) && unsafe { GetAncestor(w, GA_ROOT) } == w && win::on_current_desktop(w)
-            })
+            .filter(|&&w| !win::ex_style(w).contains(WS_EX_TOOLWINDOW) && unsafe { GetAncestor(w, GA_ROOT) } == w)
             .filter_map(|&w| {
+                // One shown on all of them is on none of the list, and counts as on the one in use.
+                let desktop = win::desktop_id(w).and_then(|id| ids.iter().position(|d| *d == id)).map_or(0, |i| i as u32 + 1);
+                if desktop == 0 && !win::on_current_desktop(w) {
+                    return None;
+                }
                 let title = sys::window_text(w);
                 let app = self.app_of(w, &title, &all)?;
                 let style = win::style(w);
@@ -440,10 +444,66 @@ impl Desktop {
                     popup: style.contains(WS_POPUP) && !style.contains(WS_CAPTION) && style.0 & (WS_MINIMIZEBOX | WS_MAXIMIZEBOX).0 == 0,
                     elevated: elevated_process(win::thread_and_process(w).1),
                     monitor,
+                    desktop,
                     stamp: stamp(w),
                 })
             })
             .collect()
+    }
+}
+
+/// The place of the virtual desktop in use, from 0, and the ids of all.
+pub fn desktops() -> (usize, Vec<u128>) {
+    let (now, all) = crate::modules::fancy_zones::desktops();
+    let all: Vec<u128> = all.unwrap_or_default().iter().map(|g| g.0).collect();
+    // Windows writes the list once there has been more than one.
+    if all.is_empty() { (0, vec![now.0]) } else { (all.iter().position(|d| *d == now.0).unwrap_or(0), all) }
+}
+
+/// The key that, with Win and Ctrl, goes one step from desktop `now` towards `to`, both from 1; None if there. D makes
+/// one after the last, and shows it.
+pub fn step(now: u32, count: u32, to: u32) -> Option<VIRTUAL_KEY> {
+    match to.cmp(&now) {
+        std::cmp::Ordering::Equal => None,
+        std::cmp::Ordering::Less => Some(VK_LEFT),
+        std::cmp::Ordering::Greater if to > count => Some(VK_D),
+        std::cmp::Ordering::Greater => Some(VK_RIGHT),
+    }
+}
+
+/// Shows the virtual desktop `to`, from 1, with Windows' own shortcuts, and takes our window along.
+pub fn go_to(to: u32) -> bool {
+    let mut moved = false;
+    loop {
+        let (now, all) = desktops();
+        let Some(key) = step(now as u32 + 1, all.len() as u32, to) else {
+            if moved {
+                win::visible_windows().into_iter().filter(|&w| win::thread_and_process(w).1 == std::process::id()).for_each(|w| win::move_to_desktop(w, all.get(now).copied()));
+                // A window opened during the animation can stay on the one before.
+                std::thread::sleep(std::time::Duration::from_millis(400));
+            }
+            return true;
+        };
+        let up = |k, flags| sys::Input::Key(k, 0, flags | KEYEVENTF_KEYUP);
+        let arrow = if key == VK_D { KEYBD_EVENT_FLAGS(0) } else { KEYEVENTF_EXTENDEDKEY };
+        let sent = sys::send_all(&[
+            sys::Input::Key(VK_LWIN, 0, KEYEVENTF_EXTENDEDKEY),
+            sys::Input::Key(VK_LCONTROL, 0, Default::default()),
+            sys::Input::Key(key, 0, arrow),
+            up(key, arrow),
+            up(VK_LCONTROL, Default::default()),
+            up(VK_LWIN, KEYEVENTF_EXTENDEDKEY),
+        ]);
+        let changed = |_| {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            desktops() != (now, all.clone())
+        };
+        // A program that runs as administrator in front keeps the keys from Windows.
+        if !sent || !(0..75).any(changed) {
+            crate::app::log_err("change the virtual desktop", Err::<(), _>(format!("{} of {} to {to}", now + 1, all.len())));
+            return false;
+        }
+        moved = true;
     }
 }
 

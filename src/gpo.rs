@@ -55,6 +55,11 @@ pub fn no_update_toast() -> bool {
     configured(&registry, "DisableNewUpdateAvailableToast") == Some(true)
 }
 
+/// Whether an administrator keeps Advanced Paste away from AI services on the internet.
+pub fn no_online_ai() -> bool {
+    configured(&registry, "AllowPowerToysAdvancedPasteOnlineAIModels") == Some(false)
+}
+
 /// Whether ToysRust must, or must not, start with Windows.
 pub fn run_at_startup() -> Option<bool> {
     configured(&registry, "ConfigureRunAtStartup")

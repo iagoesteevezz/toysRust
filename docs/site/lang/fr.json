@@ -12,7 +12,7 @@
  "tour_p": "Il lit et écrit les mêmes fichiers de paramètres. Vos zones, raccourcis et touches remappées sont là dès la première minute, et y restent si vous revenez en arrière.",
  "mem_h": "Cette brique, c’est 3,6&nbsp;Mo.",
  "mem_1": "C’est toute la mémoire privée qu’utilise ToysRust avec 15 utilitaires actifs. Le mur, c’est PowerToys&nbsp;: 255&nbsp;Mo, 71 briques identiques.",
- "mem_2": "Sur le disque, 6&nbsp;Mo contre 1&nbsp;062. Côté processeur, pas de vraie différence&nbsp;: au repos, les deux sont presque à zéro.",
+ "mem_2": "Sur le disque, 9&nbsp;Mo contre 1&nbsp;062. Côté processeur, pas de vraie différence&nbsp;: au repos, les deux sont presque à zéro.",
  "mem_note": "Mesuré sur un même PC, à des jours différents et sans les mêmes utilitaires actifs. <a href='https://github.com/iagoesteevezz/toysRust/blob/main/docs/readme/README.fr.md#sa-légèreté'>Toutes les mesures</a>.",
  "tools_h": "Les 42 utilitaires",
  "tools_p": "Cinq sont nouveaux et propres à ToysRust : PowerToys ne les a pas.",

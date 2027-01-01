@@ -161,6 +161,7 @@ impl Card {
         let [back, content, ink, faint, line, cap, hover, bar] = if dark { [0x202020, 0x272727, 0xFFFFFF, 0xC5C5C5, 0x3A3A3A, 0x373737, 0x2F2F2F, 0x8A8A8A] } else { [0xF3F3F3, 0xFBFBFB, 0x1B1B1B, 0x606060, 0xE0E0E0, 0xFFFFFF, 0xF0F0F0, 0x9A9A9A] }.map(rgb);
         let theme = Theme { back, content, ink, faint, line, cap, hover, bar, accent };
         let font = |size: i32, weight: i32, face: PCWSTR| unsafe { CreateFontW(-(size as f32 * scale).round() as i32, 0, 0, 0, weight, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, face) };
+        let icons = sys::wide(crate::win::icon_font());
         let pins = Store::read(&pins_path).ok().filter(Value::is_object).unwrap_or_else(|| json!({}));
         let hwnd = sys::create_panel(WS_EX_TOPMOST, RECT::default())?;
         sys::panel_cursor(hwnd, Some(IDC_ARROW));
@@ -173,7 +174,7 @@ impl Card {
             body: font(14, 400, w!("Segoe UI")),
             bold: font(14, 600, w!("Segoe UI")),
             small: font(12, 400, w!("Segoe UI")),
-            icons: font(16, 400, w!("Segoe Fluent Icons")),
+            icons: font(16, 400, PCWSTR(icons.as_ptr())),
         };
         Ok(Self { hwnd, apps, selected: 0, query: String::new(), scroll: 0, target: 0., moved: Instant::now(), rail: 0, hot: Hot::Nothing, grab: None, carry: None, items: vec![], pins, pins_path, theme, dark, scale, gdi, key_name })
     }

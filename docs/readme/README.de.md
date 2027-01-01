@@ -21,7 +21,7 @@
   <tr>
     <td align="center" width="25%"><h3>3,6 MB</h3>Speicher mit 15 aktiven Werkzeugen<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>Prozess im Hintergrund<br><sub>PowerToys: 4 bei der Messung</sub></td>
-    <td align="center" width="25%"><h3>6 MB</h3>auf der Festplatte<br><sub>PowerToys: 1.062 MB</sub></td>
+    <td align="center" width="25%"><h3>9 MB</h3>auf der Festplatte<br><sub>PowerToys: 1.062 MB</sub></td>
     <td align="center" width="25%"><h3>42</h3>Werkzeuge<br><sub>in 16 Sprachen</sub></td>
   </tr>
 </table>
@@ -81,7 +81,7 @@
 
 ToysRust braucht **3,6 MB privaten Speicher mit 15 aktiven Werkzeugen**. Bei PowerToys belegen allein Color Picker, Always On Top und Awake 162,7 MB, jedes in einem eigenen Prozess, das Hauptprogramm weitere 92,4 MB. Bei der Prozessorzeit gibt es keinen echten Unterschied: Im Leerlauf liegen beide praktisch bei null.
 
-<img alt="Größe auf der Festplatte: ToysRust 6 MB, PowerToys 1.062 MB" src="compare-disk.webp" width="100%">
+<img alt="Größe auf der Festplatte: ToysRust 9 MB, PowerToys 1.062 MB" src="compare-disk.webp" width="100%">
 
 <details>
 <summary><b>Alle Messungen und wie sie entstanden</b></summary>
@@ -109,7 +109,7 @@ PC: AMD Ryzen 5 7600X, 32 GB Speicher, Windows 11 Pro. Dezember 2026.
 |---|---|---|
 | Speicher im Leerlauf | **3,6 MB** | 255 MB |
 | Hintergrundprozesse | **1** | Mehrere, je nach aktiven Werkzeugen |
-| Größe auf der Festplatte | **6 MB** | 1.062 MB |
+| Größe auf der Festplatte | **9 MB** | 1.062 MB |
 | Einstellungsdateien | Dieselben | Dieselben |
 | Fenster aus Glas und Acryl | **Ja, einstellbar** | Nein |
 | Telemetrie | **Keine** | Optional |
@@ -165,6 +165,7 @@ Jedes Werkzeug hat einen Abschnitt in [der Anleitung](../utilities.md) (auf Engl
 
 - Installiert wird nur für Ihren Benutzer, ohne Administratorrechte, in `%LOCALAPPDATA%\Programs\ToysRust`, mit Verknüpfung im Startmenü.
 - Die installierte Kopie sucht einmal am Tag nach einer neuen Version und fragt vor der Installation.
+- Für den USB-Stick nicht installieren, sondern den **Portable-Modus** unter Settings › Backup and restore einschalten: Die Einstellungen liegen dann in einem Ordner neben dem Programm.
 - Im Terminal: `toysrust.exe --install`, oder `toysrust.exe --install --quiet` ohne Fragen.
 - Entfernen: über „Installierte Apps“ in Windows oder mit `toysrust.exe --uninstall`. Ihre Einstellungen bleiben erhalten.
 - Nötig ist Windows 11 mit 64 Bit. Unter Windows 10 wurde es nicht getestet.

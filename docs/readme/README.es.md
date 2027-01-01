@@ -21,7 +21,7 @@
   <tr>
     <td align="center" width="25%"><h3>3,6 MB</h3>de memoria con 15 utilidades activas<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>proceso en segundo plano<br><sub>PowerToys: 4 al medirlo</sub></td>
-    <td align="center" width="25%"><h3>6 MB</h3>en disco<br><sub>PowerToys: 1062 MB</sub></td>
+    <td align="center" width="25%"><h3>9 MB</h3>en disco<br><sub>PowerToys: 1062 MB</sub></td>
     <td align="center" width="25%"><h3>42</h3>utilidades<br><sub>en 16 idiomas</sub></td>
   </tr>
 </table>
@@ -81,7 +81,7 @@
 
 ToysRust usa **3,6 MB de memoria privada con 15 utilidades activas**. En PowerToys, solo Color Picker, Always On Top y Awake ocupan 162,7 MB, cada uno en su propio proceso, y el programa principal otros 92,4 MB. En procesador no hay diferencia real: los dos están prácticamente a cero en reposo.
 
-<img alt="Tamaño en disco: ToysRust 6 MB, PowerToys 1062 MB" src="compare-disk.webp" width="100%">
+<img alt="Tamaño en disco: ToysRust 9 MB, PowerToys 1062 MB" src="compare-disk.webp" width="100%">
 
 <details>
 <summary><b>Todas las medidas y cómo se tomaron</b></summary>
@@ -109,7 +109,7 @@ PC: AMD Ryzen 5 7600X, 32 GB de memoria, Windows 11 Pro. Diciembre de 2026.
 |---|---|---|
 | Memoria en reposo | **3,6 MB** | 255 MB |
 | Procesos en segundo plano | **1** | Varios, según lo que esté activo |
-| Tamaño en disco | **6 MB** | 1062 MB |
+| Tamaño en disco | **9 MB** | 1062 MB |
 | Archivos de configuración | Los mismos | Los mismos |
 | Ventanas de cristal y acrílico | **Sí, ajustables** | No |
 | Telemetría | **Ninguna** | Opcional |
@@ -165,6 +165,7 @@ Cada utilidad tiene su apartado en [la guía](../utilities.md) (en inglés): ata
 
 - Se instala solo para tu usuario, sin ser administrador, en `%LOCALAPPDATA%\Programs\ToysRust`, con acceso directo en el menú Inicio.
 - La copia instalada busca una versión nueva una vez al día y pregunta antes de instalarla.
+- Para llevarlo en un USB, no lo instales: activa el **modo portátil** en Settings › Backup and restore, y los ajustes van en una carpeta junto al programa.
 - Desde un terminal: `toysrust.exe --install`, o `toysrust.exe --install --quiet` sin preguntas.
 - Se quita desde «Aplicaciones instaladas» de Windows o con `toysrust.exe --uninstall`. Tus ajustes se conservan.
 - Necesita Windows 11 de 64 bits. No se ha probado en Windows 10.

@@ -86,7 +86,7 @@ fn base64(data: &[u8]) -> String {
     out
 }
 
-fn unbase64(text: &str) -> Option<Vec<u8>> {
+pub fn unbase64(text: &str) -> Option<Vec<u8>> {
     let (mut n, mut bits, mut out) = (0u32, 0, vec![]);
     for c in text.trim().trim_end_matches('=').bytes().filter(|c| !c.is_ascii_whitespace()) {
         let v = match c {

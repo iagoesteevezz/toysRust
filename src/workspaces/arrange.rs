@@ -102,6 +102,8 @@ pub struct Window {
     pub elevated: bool,
     /// The monitor's number.
     pub monitor: u32,
+    /// The virtual desktop, from 1, if all of them were looked at.
+    pub desktop: u32,
     /// The id Workspaces gave the window when it placed it.
     pub stamp: String,
 }
@@ -205,6 +207,10 @@ pub trait System {
     fn screens(&mut self) -> Vec<Screen>;
     fn place(&mut self, window: isize, app: &App, to: Placement) -> bool;
     fn start(&mut self, app: &App) -> Launch;
+    /// The number of the virtual desktop in use, from 1.
+    fn desktop(&mut self) -> u32;
+    /// Shows that virtual desktop, making the ones missing. Nothing if it is the one in use.
+    fn go_to(&mut self, desktop: u32) -> bool;
     /// Milliseconds.
     fn now(&mut self) -> u64;
     fn wait(&mut self, ms: u64);
@@ -225,9 +231,24 @@ struct Run<'a> {
     saved: &'a [Monitor],
     states: Vec<State>,
     windows: Vec<Option<isize>>,
+    /// The virtual desktop at work: only its applications count.
+    desktop: u32,
 }
 
 impl Run<'_> {
+    fn mine(&self, i: usize) -> bool {
+        self.apps[i].desktop == self.desktop
+    }
+
+    /// The first one still to start.
+    fn next(&self) -> Option<usize> {
+        (0..self.apps.len()).find(|&i| self.mine(i) && self.states[i] == State::Waiting)
+    }
+
+    fn finished(&self) -> bool {
+        (0..self.apps.len()).all(|i| !self.mine(i) || self.states[i].finished())
+    }
+
     fn assign(&mut self, sys: &mut dyn System, i: usize, window: isize) -> bool {
         let screens = sys.screens();
         let ok = placement(&self.apps[i], self.saved, &screens).is_some_and(|p| sys.place(window, &self.apps[i], p));
@@ -239,7 +260,7 @@ impl Run<'_> {
 
     /// Moves the windows that are already open, nearest pairs first.
     fn move_existing(&mut self, sys: &mut dyn System, before: &[Window]) {
-        let mut done = vec![false; self.apps.len()];
+        let mut done: Vec<bool> = (0..self.apps.len()).map(|i| !self.mine(i)).collect();
         let mut used: Vec<isize> = vec![];
         loop {
             let mut best: Option<(i64, usize, isize)> = None;
@@ -270,7 +291,7 @@ impl Run<'_> {
         }
         let waiting = (0..self.apps.len()).find(|&i| {
             let a = &self.apps[i];
-            self.states[i] == State::Launched && self.windows[i].is_none() && (a.name == w.app.name || a.path == w.app.path)
+            self.mine(i) && self.states[i] == State::Launched && self.windows[i].is_none() && (a.name == w.app.name || a.path == w.app.path)
         });
         let Some(i) = waiting else { return false };
         self.assign(sys, i, w.id);
@@ -284,10 +305,35 @@ impl Run<'_> {
 }
 
 /// Launches a workspace: moves what is open if asked to, starts the rest one by one and places their
-/// windows as they appear. Returns the state of each application.
+/// windows as they appear. Returns the state of each application. Windows lets nobody move the windows of other
+/// programs between virtual desktops, but they open on the one in use: each desktop is shown in its turn.
 pub fn launch(w: &Workspace, sys: &mut dyn System) -> Vec<State> {
-    let mut run = Run { apps: &w.apps, saved: &w.monitors, states: vec![State::Waiting; w.apps.len()], windows: vec![None; w.apps.len()] };
+    let mut run = Run { apps: &w.apps, saved: &w.monitors, states: vec![State::Waiting; w.apps.len()], windows: vec![None; w.apps.len()], desktop: 0 };
     sys.report(&run.states);
+    let mut desktops: Vec<u32> = w.apps.iter().map(|a| a.desktop).collect();
+    desktops.sort();
+    desktops.dedup();
+    let home = sys.desktop();
+    for desktop in desktops {
+        if sys.canceled() {
+            run.cancel(sys);
+            break;
+        }
+        run.desktop = desktop;
+        launch_here(w, sys, &mut run);
+    }
+    if w.apps.iter().any(|a| a.desktop > 0) {
+        sys.go_to(home);
+    }
+    run.states
+}
+
+/// The applications of one virtual desktop.
+fn launch_here(w: &Workspace, sys: &mut dyn System, run: &mut Run) {
+    let desktop = run.desktop;
+    if desktop > 0 {
+        sys.go_to(desktop);
+    }
     let before = sys.windows();
     if w.move_existing {
         run.move_existing(sys, &before);
@@ -297,9 +343,9 @@ pub fn launch(w: &Workspace, sys: &mut dyn System) -> Vec<State> {
     loop {
         if sys.canceled() {
             run.cancel(sys);
-            return run.states;
+            return;
         }
-        if let Some(i) = run.states.iter().position(|s| *s == State::Waiting) {
+        if let Some(i) = run.next() {
             let app = &w.apps[i];
             let blocked = (0..w.apps.len()).any(|j| run.states[j] == State::Launched && (w.apps[j].name == app.name || w.apps[j].path == app.path));
             if blocked && waited < INSTANCE_WAIT {
@@ -312,6 +358,10 @@ pub fn launch(w: &Workspace, sys: &mut dyn System) -> Vec<State> {
                     if sys.canceled() {
                         continue;
                     }
+                }
+                if desktop > 0 {
+                    // A program that brought up a window it had may have changed it.
+                    sys.go_to(desktop);
                 }
                 run.states[i] = match sys.start(app) {
                     Launch::Started => State::Launched,
@@ -331,14 +381,16 @@ pub fn launch(w: &Workspace, sys: &mut dyn System) -> Vec<State> {
                 }
             }
         }
-        if !run.states.contains(&State::Waiting) || sys.now() - idle_since >= IDLE_LIMIT {
+        if run.next().is_none() || sys.now() - idle_since >= IDLE_LIMIT {
             break;
         }
         sys.wait(TICK);
     }
     // A last chance, also for programs that reused a window they had.
     let start = sys.now();
-    while !run.states.iter().all(|s| s.finished()) && sys.now() - start < REPOSITION_LIMIT {
+    // Leaving a desktop before a window opens would open it on the next one.
+    let limit = if desktop > 0 { IDLE_LIMIT } else { REPOSITION_LIMIT };
+    while !run.finished() && sys.now() - start < limit {
         if sys.canceled() {
             break;
         }
@@ -349,7 +401,6 @@ pub fn launch(w: &Workspace, sys: &mut dyn System) -> Vec<State> {
         }
         sys.wait(LOOK);
     }
-    run.states
 }
 
 /// The things to try, in order, to start an application: (what to open, its arguments).
@@ -427,6 +478,7 @@ pub fn capture(windows: &[Window], monitors: &[Monitor], guid: impl Fn() -> Stri
                 maximized: w.maximized,
                 position: if w.minimized { area.unwrap_or(w.rect) } else { w.rect },
                 monitor: w.monitor,
+                desktop: w.desktop,
                 ..Default::default()
             }
         })
@@ -445,6 +497,9 @@ pub fn recaptured(captured: &mut Workspace, draft: &Workspace, edited: &[String]
         app.elevated = old.elevated;
         app.can_elevate |= old.can_elevate;
         app.raw = old.raw.clone();
+        if app.desktop == 0 {
+            app.desktop = old.desktop;
+        }
         if edited.iter().any(|id| same_id(id, &old.id)) {
             (app.position, app.minimized, app.maximized, app.monitor) = (old.position, old.minimized, old.maximized, old.monitor);
         }

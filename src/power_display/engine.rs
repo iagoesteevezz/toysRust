@@ -16,6 +16,16 @@ pub struct Target {
     pub internal: bool,
 }
 
+/// A display that is plugged in, whether Windows uses it or not.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Screen {
+    /// As in `Target`.
+    pub id: String,
+    pub name: String,
+    pub internal: bool,
+    pub on: bool,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Mode {
     /// 0 to 3, as `DMDO_*`.
@@ -27,6 +37,9 @@ pub struct Mode {
 /// Everything that touches a monitor. Only the real one may run outside tests.
 pub trait Hardware {
     fn targets(&mut self) -> Vec<Target>;
+    fn screens(&mut self) -> Vec<Screen>;
+    /// Adds a display to the desktop or takes it out, as Windows' settings do. Never the last one.
+    fn connect(&mut self, id: &str, on: bool) -> bool;
     fn capabilities(&mut self, id: &str) -> Option<String>;
     /// (current, maximum) of a VCP code.
     fn read(&mut self, id: &str, code: u8) -> Option<(u32, u32)>;
@@ -200,6 +213,15 @@ pub fn raw(percent: u32, maximum: u32) -> u32 {
     (percent.min(100) * maximum + 50) / 100
 }
 
+/// A name for the monitors that have none of their own.
+pub fn named(name: &str, internal: bool) -> String {
+    match name {
+        n if !n.is_empty() && !n.contains("Generic") && !n.contains("PnP") => n.into(),
+        _ if internal => "Built-in display".into(),
+        _ => "External Display".into(),
+    }
+}
+
 /// Every monitor that can be controlled. With `max_compat`, one whose capabilities cannot be read is
 /// asked about brightness, contrast and volume one by one. Without it, those are only counted.
 pub fn discover(hw: &mut dyn Hardware, max_compat: bool) -> (Vec<Monitor>, usize) {
@@ -255,9 +277,7 @@ pub fn discover(hw: &mut dyn Hardware, max_compat: bool) -> (Vec<Monitor>, usize
                 }
             }
         }
-        if m.name.is_empty() || m.name.contains("Generic") || m.name.contains("PnP") {
-            m.name = if m.internal { "Built-in display".into() } else { "External Display".into() };
-        }
+        m.name = named(&m.name, m.internal);
         found.push(m);
     }
     found.sort_by_key(|m| m.number);
@@ -357,6 +377,8 @@ pub(crate) mod tests {
     #[derive(Default)]
     pub struct Fake {
         pub targets: Vec<Target>,
+        /// Plugged in but not used.
+        pub off: Vec<Target>,
         pub caps: HashMap<String, String>,
         pub values: HashMap<(String, u8), (u32, u32)>,
         pub panel: Option<u32>,
@@ -382,6 +404,16 @@ pub(crate) mod tests {
     impl Hardware for Fake {
         fn targets(&mut self) -> Vec<Target> {
             self.targets.clone()
+        }
+        fn screens(&mut self) -> Vec<Screen> {
+            let all = self.targets.iter().map(|t| (t, true)).chain(self.off.iter().map(|t| (t, false)));
+            all.map(|(t, on)| Screen { id: t.id.clone(), name: named(&t.name, t.internal), internal: t.internal, on }).collect()
+        }
+        fn connect(&mut self, id: &str, on: bool) -> bool {
+            let (from, to) = if on { (&mut self.off, &mut self.targets) } else { (&mut self.targets, &mut self.off) };
+            let Some(i) = from.iter().position(|t| t.id == id).filter(|_| on || from.len() > 1) else { return false };
+            to.push(from.remove(i));
+            true
         }
         fn capabilities(&mut self, id: &str) -> Option<String> {
             self.caps.get(id).cloned()

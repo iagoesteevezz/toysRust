@@ -83,8 +83,8 @@ fn differs(f: &Field, doc: &Value) -> Option<(String, String)> {
         }
         Kind::Color { default, .. } => {
             let now = word()?;
-            let color = crate::settings::parse_color(now)?;
-            (Some(color) != crate::settings::parse_color(default)).then(|| (now.to_uppercase(), default.to_uppercase()))
+            crate::settings::parse_color(now)?;
+            (Some(p.color(f.key, default)) != crate::settings::parse_color(default)).then(|| (now.to_uppercase(), default.to_uppercase()))
         }
         Kind::Keys(default) => {
             saved()?.as_object()?;
@@ -403,6 +403,17 @@ mod tests {
 
     fn fancy() -> usize {
         ALL.iter().position(|m| m.key == "AlwaysOnTop").unwrap()
+    }
+
+    #[test]
+    fn light_switch_following_the_monitors_is_listed_and_found() {
+        let root = temp("changed-monitors");
+        Store::write(&root.join("LightSwitch").join("settings.json"), &json!({"properties": {"scheduleMode": {"value": "ExternalMonitor"}, "monitor_theme": {"value": "Dark"}}})).unwrap();
+        let found: Vec<String> = all(&Data::new(root.clone(), true)).iter().map(|c| c.title.clone()).collect();
+        let title = tr("Theme with an external monitor", "Tema con un monitor externo");
+        assert!(found.len() == 2 && found.contains(&title.to_string()), "{found:?}");
+        assert!(crate::settings_ui::search::find(title).1.iter().any(|h| h.target.is_some_and(|t| t.1 == "monitor_theme")));
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

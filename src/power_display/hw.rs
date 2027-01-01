@@ -1,11 +1,12 @@
 //! The real monitors: DisplayConfig for the list, dxva2 for DDC/CI, WMI for built-in panels.
-use super::engine::{Hardware, Mode, Target};
+use super::{engine::{self, Hardware, Mode, Screen, Target}, windows::{Left, settle}};
 use crate::app::log_err;
 use std::{collections::HashMap, mem::size_of, thread::sleep, time::Duration};
 use windows::Win32::{
     Devices::Display::*,
-    Foundation::{CloseHandle, HANDLE, LPARAM, RECT},
+    Foundation::{CloseHandle, HANDLE, LPARAM, POINTL, RECT},
     Graphics::Gdi::*,
+    UI::WindowsAndMessaging::{GetSystemMetrics, SM_REMOTESESSION},
     System::{Com::*, Threading::*, Variant::VARIANT, Wmi::*},
 };
 use windows::core::{BOOL, BSTR, PCWSTR, w};
@@ -54,25 +55,72 @@ fn wmi_id(instance: &str) -> String {
     format!(r"\\?\{}", base.replace('\\', "#"))
 }
 
-/// The active displays, numbered in the order Windows' settings number them.
-pub fn targets() -> Vec<Target> {
-    let flags = QDC_ONLY_ACTIVE_PATHS;
-    let mut paths = Vec::new();
+type Paths = Vec<DISPLAYCONFIG_PATH_INFO>;
+type Modes = Vec<DISPLAYCONFIG_MODE_INFO>;
+
+/// `DISPLAYCONFIG_PATH_ACTIVE` and `DISPLAYCONFIG_PATH_MODE_IDX_INVALID`, which the crate lacks.
+const ACTIVE: u32 = 1;
+const NO_MODE: u32 = u32::MAX;
+
+fn query(flags: QUERY_DISPLAY_CONFIG_FLAGS) -> Option<(Paths, Modes)> {
     // The topology can change between sizing and querying, so try again.
     for _ in 0..3 {
         let (mut np, mut nm) = (0, 0);
         if unsafe { GetDisplayConfigBufferSizes(flags, &mut np, &mut nm) }.0 != 0 {
-            return Vec::new();
+            return None;
         }
-        paths = vec![DISPLAYCONFIG_PATH_INFO::default(); np as usize];
+        let mut paths = vec![DISPLAYCONFIG_PATH_INFO::default(); np as usize];
         let mut modes = vec![DISPLAYCONFIG_MODE_INFO::default(); nm as usize];
-        let done = unsafe { QueryDisplayConfig(flags, &mut np, paths.as_mut_ptr(), &mut nm, modes.as_mut_ptr(), None) };
-        if done.0 == 0 {
+        if unsafe { QueryDisplayConfig(flags, &mut np, paths.as_mut_ptr(), &mut nm, modes.as_mut_ptr(), None) }.0 == 0 {
             paths.truncate(np as usize);
-            break;
+            modes.truncate(nm as usize);
+            return Some((paths, modes));
         }
-        paths.clear();
     }
+    None
+}
+
+/// The id, the name and whether it is built in, of the display at the end of a path.
+fn describe(path: &DISPLAYCONFIG_PATH_INFO) -> Option<(String, String, bool)> {
+    let mut target = DISPLAYCONFIG_TARGET_DEVICE_NAME {
+        header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
+            r#type: DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME,
+            size: size_of::<DISPLAYCONFIG_TARGET_DEVICE_NAME>() as u32,
+            adapterId: path.targetInfo.adapterId,
+            id: path.targetInfo.id,
+        },
+        ..Default::default()
+    };
+    if unsafe { DisplayConfigGetDeviceInfo(&mut target.header) } != 0 {
+        return None;
+    }
+    let id = device_id(&text(&target.monitorDevicePath));
+    let internal = [
+        DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL,
+        DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_EMBEDDED,
+        DISPLAYCONFIG_OUTPUT_TECHNOLOGY_UDI_EMBEDDED,
+        DISPLAYCONFIG_OUTPUT_TECHNOLOGY_LVDS,
+    ]
+    .contains(&target.outputTechnology);
+    (!id.is_empty()).then(|| (id, text(&target.monitorFriendlyDeviceName), internal))
+}
+
+/// Whether a display that is not built in is active. None if that cannot be told: the displays cannot be read,
+/// none is active, or this is a remote desktop session, whose display is not the PC's.
+pub fn external() -> Option<bool> {
+    if unsafe { GetSystemMetrics(SM_REMOTESESSION) } != 0 {
+        return None;
+    }
+    let found: Vec<_> = query(QDC_ONLY_ACTIVE_PATHS)?.0.iter().map(describe).collect();
+    if found.iter().flatten().any(|(_, _, internal)| !internal) {
+        return Some(true);
+    }
+    (!found.is_empty() && found.iter().all(Option::is_some)).then_some(false)
+}
+
+/// The active displays, numbered in the order Windows' settings number them.
+pub fn targets() -> Vec<Target> {
+    let paths = query(QDC_ONLY_ACTIVE_PATHS).unwrap_or_default().0;
     paths.iter().enumerate().filter_map(|(i, path)| {
         let mut source = DISPLAYCONFIG_SOURCE_DEVICE_NAME {
             header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
@@ -83,35 +131,95 @@ pub fn targets() -> Vec<Target> {
             },
             ..Default::default()
         };
-        let mut target = DISPLAYCONFIG_TARGET_DEVICE_NAME {
-            header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
-            r#type: DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME,
-            size: size_of::<DISPLAYCONFIG_TARGET_DEVICE_NAME>() as u32,
-            adapterId: path.targetInfo.adapterId,
-            id: path.targetInfo.id,
-            },
-            ..Default::default()
-        };
-        if unsafe { DisplayConfigGetDeviceInfo(&mut source.header) } != 0 || unsafe { DisplayConfigGetDeviceInfo(&mut target.header) } != 0 {
+        if unsafe { DisplayConfigGetDeviceInfo(&mut source.header) } != 0 {
             return None;
         }
-        let id = device_id(&text(&target.monitorDevicePath));
-        let internal = [
-            DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL,
-            DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_EMBEDDED,
-            DISPLAYCONFIG_OUTPUT_TECHNOLOGY_UDI_EMBEDDED,
-            DISPLAYCONFIG_OUTPUT_TECHNOLOGY_LVDS,
-        ]
-        .contains(&target.outputTechnology);
-        (!id.is_empty()).then(|| Target {
-            id,
-            name: text(&target.monitorFriendlyDeviceName),
-            gdi: text(&source.viewGdiDeviceName),
-            number: i as u32 + 1,
-            internal,
-        })
+        let (id, name, internal) = describe(path)?;
+        Some(Target { id, name, gdi: text(&source.viewGdiDeviceName), number: i as u32 + 1, internal })
     })
     .collect()
+}
+
+/// Which display of which card a path ends in.
+fn end(p: &DISPLAYCONFIG_PATH_INFO) -> (i32, u32, u32) {
+    (p.targetInfo.adapterId.HighPart, p.targetInfo.adapterId.LowPart, p.targetInfo.id)
+}
+
+/// The picture of the card a path starts from.
+fn start(p: &DISPLAYCONFIG_PATH_INFO) -> (i32, u32, u32) {
+    (p.sourceInfo.adapterId.HighPart, p.sourceInfo.adapterId.LowPart, p.sourceInfo.id)
+}
+
+/// Every display plugged in, once, with the path to use for it: the active one if it has it.
+fn plugged(all: &Paths) -> Paths {
+    let mut out: Paths = all.iter().filter(|p| p.flags & ACTIVE != 0).copied().collect();
+    for p in all.iter().filter(|p| p.targetInfo.targetAvailable.as_bool()) {
+        if !out.iter().any(|o| end(o) == end(p)) {
+            out.push(*p);
+        }
+    }
+    out
+}
+
+/// The desktop without a display. Another takes its place at the origin if it was the main one.
+fn without(paths: &Paths, modes: &Modes, gone: &DISPLAYCONFIG_PATH_INFO) -> Option<(Paths, Modes)> {
+    let left: Paths = paths.iter().filter(|p| end(p) != end(gone)).copied().collect();
+    if left.is_empty() || left.len() == paths.len() {
+        return None;
+    }
+    let mut modes = modes.clone();
+    let mut sources: Vec<usize> = left.iter().map(|p| unsafe { p.sourceInfo.Anonymous.modeInfoIdx } as usize).filter(|i| *i < modes.len()).collect();
+    sources.sort_unstable();
+    sources.dedup();
+    let place = |m: &DISPLAYCONFIG_MODE_INFO| unsafe { m.Anonymous.sourceMode.position };
+    let main = sources.iter().map(|i| place(&modes[*i])).min_by_key(|p| p.x.unsigned_abs() + p.y.unsigned_abs())?;
+    for i in sources {
+        let at = place(&modes[i]);
+        modes[i].Anonymous.sourceMode.position = POINTL { x: at.x - main.x, y: at.y - main.y };
+    }
+    Some((left, modes))
+}
+
+/// The active paths and one more, from a picture of the card that nothing uses.
+fn with(active: &Paths, all: &Paths, new: &DISPLAYCONFIG_PATH_INFO) -> Option<Paths> {
+    if active.iter().any(|p| end(p) == end(new)) {
+        return None;
+    }
+    let mut path = *all.iter().find(|p| end(p) == end(new) && !active.iter().any(|a| start(a) == start(p)))?;
+    path.flags |= ACTIVE;
+    path.sourceInfo.Anonymous.modeInfoIdx = NO_MODE;
+    path.targetInfo.Anonymous.modeInfoIdx = NO_MODE;
+    Some(active.iter().copied().chain([path]).collect())
+}
+
+/// `how` is `SDC_APPLY`, or `SDC_VALIDATE` to only ask.
+fn connect(id: &str, on: bool, how: SET_DISPLAY_CONFIG_FLAGS) -> Option<()> {
+    let (active, modes) = query(QDC_ONLY_ACTIVE_PATHS)?;
+    let all = query(QDC_ALL_PATHS)?.0;
+    let path = *plugged(&all).iter().find(|p| describe(p).is_some_and(|d| super::data::same_id(&d.0, id)))?;
+    let save = if how == SDC_APPLY { SDC_APPLY | SDC_SAVE_TO_DATABASE } else { how };
+    let supplied = SDC_USE_SUPPLIED_DISPLAY_CONFIG | SDC_ALLOW_CHANGES | save;
+    let error = if on {
+        let paths = with(&active, &all, &path)?;
+        // Where Windows remembers it was, with the size and rate it had.
+        let bare: Paths = paths.iter().map(|p| {
+            let mut p = *p;
+            p.sourceInfo.Anonymous.modeInfoIdx = NO_MODE;
+            p.targetInfo.Anonymous.modeInfoIdx = NO_MODE;
+            p
+        }).collect();
+        match unsafe { SetDisplayConfig(Some(&bare), None, SDC_TOPOLOGY_SUPPLIED | SDC_ALLOW_PATH_ORDER_CHANGES | how) } {
+            0 => 0,
+            _ => unsafe { SetDisplayConfig(Some(&paths), Some(&modes), supplied) },
+        }
+    } else {
+        let (paths, modes) = without(&active, &modes, &path)?;
+        unsafe { SetDisplayConfig(Some(&paths), Some(&modes), supplied) }
+    };
+    if error != 0 {
+        log_err("Power Display: connect a monitor", Err::<(), _>(std::io::Error::from_raw_os_error(error)));
+    }
+    (error == 0).then_some(())
 }
 
 /// The DDC/CI handle of each external display.
@@ -215,12 +323,14 @@ fn get(row: &IWbemClassObject, name: PCWSTR) -> Option<VARIANT> {
 pub struct Real {
     handles: HashMap<String, HANDLE>,
     wmi: Option<Wmi>,
+    /// The windows of the monitors disconnected here, by monitor.
+    left: HashMap<String, Left>,
 }
 
 impl Real {
     pub fn new() -> Self {
         let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-        Self { handles: HashMap::new(), wmi: Wmi::connect().map_err(|e| log_err("Power Display: WMI", Err::<(), _>(e))).ok() }
+        Self { handles: HashMap::new(), left: HashMap::new(), wmi: Wmi::connect().map_err(|e| log_err("Power Display: WMI", Err::<(), _>(e))).ok() }
     }
     fn release(&mut self) {
         for (_, handle) in self.handles.drain() {
@@ -266,6 +376,41 @@ impl Hardware for Real {
         let found = targets();
         self.handles = physical(&found);
         found
+    }
+
+    fn screens(&mut self) -> Vec<Screen> {
+        let paths = plugged(&query(QDC_ALL_PATHS).unwrap_or_default().0);
+        paths.iter().filter_map(|p| describe(p).map(|(id, name, internal)| Screen { id, name: engine::named(&name, internal), internal, on: p.flags & ACTIVE != 0 })).collect()
+    }
+
+    fn connect(&mut self, id: &str, on: bool) -> bool {
+        let device = |id: &str| targets().into_iter().find(|t| super::data::same_id(&t.id, id)).map(|t| t.gdi);
+        if !on {
+            let left = device(id).and_then(|d| Left::take(&d));
+            let done = connect(id, on, SDC_APPLY).is_some();
+            if let Some(mut left) = left.filter(|_| done) {
+                settle();
+                left.land();
+                self.left.insert(id.into(), left);
+            }
+            return done;
+        }
+        let left = self.left.remove(id).map(|mut l| {
+            l.keep_untouched();
+            l
+        });
+        let done = connect(id, on, SDC_APPLY).is_some();
+        if let Some(left) = left {
+            if done {
+                settle();
+                if let Some(d) = device(id) {
+                    left.restore(&d);
+                }
+            } else {
+                self.left.insert(id.into(), left);
+            }
+        }
+        done
     }
 
     fn capabilities(&mut self, id: &str) -> Option<String> {
@@ -361,6 +506,52 @@ mod tests {
     fn wmi_instances_name_the_display() {
         assert_eq!(wmi_id(r"DISPLAY\BOE0900\4&1a2b&0&UID8388688_0"), r"\\?\DISPLAY#BOE0900#4&1a2b&0&UID8388688");
         assert_eq!(device_id(r"\\?\DISPLAY#DELD0B3#5&1&0&UID4353#{e6f07b5f}"), r"\\?\DISPLAY#DELD0B3#5&1&0&UID4353");
+    }
+
+    /// A path from picture `from` to display `to`, with its place at `at` of the modes.
+    fn path(from: u32, to: u32, at: u32) -> DISPLAYCONFIG_PATH_INFO {
+        let mut p = DISPLAYCONFIG_PATH_INFO { flags: if at == NO_MODE { 0 } else { ACTIVE }, ..Default::default() };
+        (p.sourceInfo.id, p.targetInfo.id, p.targetInfo.targetAvailable) = (from, to, true.into());
+        p.sourceInfo.Anonymous.modeInfoIdx = at;
+        p
+    }
+
+    #[test]
+    fn a_monitor_leaves_the_desktop_and_comes_back() {
+        let at = |x, y| {
+            let mut m = DISPLAYCONFIG_MODE_INFO::default();
+            m.Anonymous.sourceMode.position = POINTL { x, y };
+            m
+        };
+        let places = |m: &Modes| m.iter().map(|m| unsafe { (m.Anonymous.sourceMode.position.x, m.Anonymous.sourceMode.position.y) }).collect::<Vec<_>>();
+        let active = vec![path(0, 10, 0), path(1, 11, 1), path(2, 12, 2)];
+        let modes = vec![at(0, 0), at(1920, 40), at(3840, 0)];
+        // The main one leaves: the nearest is the main one now.
+        let (left, moved) = without(&active, &modes, &active[0]).unwrap();
+        assert_eq!(left.iter().map(end).collect::<Vec<_>>(), [(0, 0, 11), (0, 0, 12)]);
+        assert_eq!(places(&moved)[1..], [(0, 0), (1920, -40)]);
+        // Another one leaves: the rest stay where they are.
+        assert_eq!(places(&without(&active, &modes, &active[1]).unwrap().1), places(&modes));
+        assert!(without(&active[..1].to_vec(), &modes, &active[0]).is_none(), "never the last one");
+        // It comes back from a picture nobody uses, not as a copy of another.
+        let mut all = active[..2].to_vec();
+        all.extend([path(0, 12, NO_MODE), path(1, 12, NO_MODE), path(2, 12, NO_MODE), path(3, 12, NO_MODE)]);
+        assert_eq!(plugged(&all).iter().map(|p| (p.targetInfo.id, p.flags)).collect::<Vec<_>>(), [(10, 1), (11, 1), (12, 0)]);
+        let now = with(&active[..2].to_vec(), &all, &all[2]).unwrap();
+        assert_eq!((now.len(), start(&now[2]).2, now[2].flags), (3, 2, ACTIVE));
+        assert!(with(&active, &all, &active[0]).is_none(), "it is on already");
+    }
+
+    /// Asks Windows whether each monitor could leave, without doing it.
+    #[test]
+    #[ignore = "asks about this machine's monitors"]
+    fn windows_would_let_each_monitor_go() {
+        let screens = Real::new().screens();
+        println!("{:?}", screens.iter().map(|s| (&s.name, s.on)).collect::<Vec<_>>());
+        let on = screens.iter().filter(|s| s.on).count();
+        for s in &screens {
+            assert_eq!(connect(&s.id, !s.on, SDC_VALIDATE).is_some(), !s.on || on > 1, "{}", s.name);
+        }
     }
 
     /// Only reads: never add a write here, the monitors are the user's.

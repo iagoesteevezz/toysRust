@@ -908,14 +908,9 @@ pub(super) fn outside(does: &Do, root: &Path, private: bool) {
     }
 }
 
-/// Ctrl+V into the window that had the focus, which needs a moment to get it back.
+/// Ctrl+V into the window that had the focus.
 fn paste() {
-    let paste = std::thread::spawn(|| {
-        std::thread::sleep(std::time::Duration::from_millis(120));
-        let key = |vk, up| sys::Input::Key(vk, 0, if up { KEYEVENTF_KEYUP } else { Default::default() });
-        sys::send_all(&[key(VK_CONTROL, false), key(VK_V, false), key(VK_V, true), key(VK_CONTROL, true)]);
-    });
-    let _ = paste.join();
+    let _ = std::thread::spawn(crate::modules::advanced_paste::paste_back).join();
 }
 
 pub(super) fn spawn(args: &[&str], root: &Path, private: bool) {

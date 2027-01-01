@@ -1,4 +1,5 @@
-//! Advanced Paste without its AI part: the clipboard is converted, replaced and Ctrl+V is pressed.
+//! Advanced Paste: the clipboard is converted, replaced and Ctrl+V is pressed. `ai` is the part that asks a model.
+pub(crate) mod ai;
 pub(crate) mod clip;
 mod convert;
 mod markup;
@@ -88,6 +89,8 @@ struct Options {
     result_preview: bool,
     close_on_blur: bool,
     quality: i32,
+    /// "Paste with AI", if it is on and may be used.
+    ai: Option<ai::Settings>,
 }
 
 fn options(p: &Props) -> Options {
@@ -115,6 +118,7 @@ fn options(p: &Props) -> Options {
         result_preview: p.bool("ShowCustomPreview", true),
         close_on_blur: p.bool("CloseAfterLosingFocus", false),
         quality: p.int("paste-as-jpg-quality", 90, 1..=100),
+        ai: p.bool("ai_enabled", false).then(|| ai::Settings::read(p)).filter(|s| !ai::server(s).is_ok_and(|s| ai::forbidden(&s).is_some())),
     }
 }
 
@@ -136,6 +140,35 @@ fn released(target: (isize, isize)) -> bool {
         std::thread::sleep(Duration::from_millis(10));
     }
     false
+}
+
+/// What has the focus once it stops changing, after a window of ours is hidden. None if it does not settle, or on us.
+fn settled(mut read: impl FnMut() -> (isize, isize), ours: impl Fn(isize) -> bool) -> Option<(isize, isize)> {
+    let (mut last, mut same) = ((0, 0), 0);
+    for _ in 0..100 {
+        let now = read();
+        same = if now == last { same + 1 } else { 0 };
+        last = now;
+        if same == 5 && now.0 != 0 && !ours(now.0) {
+            return Some(now);
+        }
+        same = same.min(4);
+    }
+    None
+}
+
+/// Pastes where the user was before a window of ours that has just been hidden. Nothing is pasted if they go
+/// elsewhere or the clipboard changes meanwhile. Waits: not for a thread with windows.
+pub(crate) fn paste_back() {
+    let sequence = unsafe { GetClipboardSequenceNumber() };
+    let read = || {
+        std::thread::sleep(Duration::from_millis(10));
+        focus()
+    };
+    let ours = |w| crate::win::thread_and_process(HWND(w as _)).1 == std::process::id();
+    if settled(read, ours).is_some_and(released) && unsafe { GetClipboardSequenceNumber() } == sequence {
+        press_ctrl_v();
+    }
 }
 
 fn press_ctrl_v() {
@@ -275,6 +308,19 @@ impl Module for AdvancedPaste {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn pasting_back_waits_for_the_window_to_get_the_focus() {
+        // Ours is number 1. Still in front, then nobody, then the user's before its control has the focus.
+        let run = |steps: &[(isize, isize)]| {
+            let mut n = 0;
+            settled(|| { n += 1; steps[(n - 1).min(steps.len() - 1)] }, |w| w == 1)
+        };
+        assert_eq!(run(&[(1, 1), (1, 1), (1, 1), (1, 1), (1, 1), (1, 1), (1, 1), (0, 0), (7, 0), (7, 0), (7, 9)]), Some((7, 9)));
+        assert_eq!((run(&[(1, 1)]), run(&[(0, 0)])), (None, None));
+        let mut n = 0;
+        assert_eq!(settled(|| { n += 1; (7 + n % 2, 0) }, |_| false), None, "never still");
+    }
 
     #[test]
     fn settings_choose_the_actions_and_their_keys() {

@@ -4,14 +4,14 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 /// Where Command Palette keeps its files: the folder of its package if it is installed, or else the
-/// one it uses unpackaged. In private mode, inside the private settings.
+/// one it uses unpackaged. In private and portable mode, inside the settings.
 pub fn folder(root: &Path, private: bool) -> PathBuf {
-    if private {
-        return root.join("Microsoft.CmdPal");
+    if private || crate::app::portable().is_some() {
+        return root.join(crate::portable::PALETTE);
     }
     let local = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_default());
     let packaged = local.join(r"Packages\Microsoft.CommandPalette_8wekyb3d8bbwe\LocalState");
-    if packaged.is_dir() { packaged } else { local.join("Microsoft.CmdPal") }
+    if packaged.is_dir() { packaged } else { local.join(crate::portable::PALETTE) }
 }
 
 pub fn path(dir: &Path) -> PathBuf {
@@ -41,6 +41,8 @@ pub const DEFAULT_ALIASES: &[[&str; 2]] = &[
 #[derive(Clone, Debug, Default)]
 pub struct Config {
     pub hotkey: Option<Hotkey>,
+    /// PowerToys' "Use low-level keyboard hook": off means the activation shortcut is an OS hotkey.
+    pub use_low_level_hook: bool,
     pub command_hotkeys: Vec<(Hotkey, String)>,
     pub show_app_details: bool,
     pub backspace_goes_back: bool,
@@ -202,6 +204,7 @@ impl Config {
         let list = |k: &str| doc[k].as_array().cloned().unwrap_or_default();
         Self {
             hotkey: if doc["Hotkey"].is_object() { hotkey(&doc["Hotkey"]) } else { Some(DEFAULT_HOTKEY) },
+            use_low_level_hook: flag("UseLowLevelGlobalHotkey", false),
             command_hotkeys: list("CommandHotkeys").iter().filter_map(|h| Some((hotkey(&h["Hotkey"])?, text(&h["CommandId"])))).collect(),
             show_app_details: flag("ShowAppDetails", false),
             backspace_goes_back: flag("BackspaceGoesBack", false),

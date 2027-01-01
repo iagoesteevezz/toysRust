@@ -12,7 +12,7 @@
  "tour_p": "Legge e scrive gli stessi file di impostazioni. Zone, scorciatoie e tasti rimappati ci sono dal primo minuto, e restano se decidi di tornare indietro.",
  "mem_h": "Questo mattoncino è 3,6&nbsp;MB.",
  "mem_1": "È tutta la memoria privata che usa ToysRust con 15 utilità attive. Il muro è PowerToys: 255&nbsp;MB, 71 mattoncini uguali.",
- "mem_2": "Su disco, 6&nbsp;MB contro 1.062. Sul processore non c’è una vera differenza: a riposo sono entrambi quasi a zero.",
+ "mem_2": "Su disco, 9&nbsp;MB contro 1.062. Sul processore non c’è una vera differenza: a riposo sono entrambi quasi a zero.",
  "mem_note": "Misurato su uno stesso PC, in giorni diversi e senza le stesse utilità attive. <a href='https://github.com/iagoesteevezz/toysRust/blob/main/docs/readme/README.it.md#quanto-è-leggero'>Tutte le misure</a>.",
  "tools_h": "Tutte le 42 utilità",
  "tools_p": "Cinque sono nuove, proprie di ToysRust: PowerToys non le ha.",

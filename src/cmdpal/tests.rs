@@ -31,7 +31,7 @@ macro_rules! forward {
     ($($name:ident($($arg:ident: $type:ty),*) -> $out:ty;)*) => {
         impl Host for Fake {
             $(fn $name(&self $(, $arg: $type)*) -> $out { Computer.$name($($arg),*) })*
-            fn files(&self, text: &str, _: &[String]) -> Vec<(String, String)> {
+            fn files(&self, text: &str, _: &[String], _: bool) -> Vec<(String, String)> {
                 [(r"C:\Users\me\report.txt", "report.txt"), (r"C:\Windows", "Windows")].iter().filter(|f| f.1.to_lowercase().contains(text)).map(|f| (f.0.into(), f.1.into())).collect()
             }
             fn terminals(&self) -> Vec<Terminal> {

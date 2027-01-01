@@ -34,6 +34,30 @@ fn main() {
         fs::write(format!("{dir}/explorer.dll.z"), miniz_oxide::deflate::compress_to_vec(&bytes, 10)).unwrap();
         println!("cargo::rustc-cfg=embedded_dll");
     }
+    // And what runs the community plugins of PowerToys Run: the folder where `plugins/Host` was built for this processor.
+    println!("cargo::rerun-if-env-changed=TOYSRUST_PLUGINS_DIR");
+    println!("cargo::rustc-check-cfg=cfg(embedded_plugins)");
+    if let Ok(from) = env::var("TOYSRUST_PLUGINS_DIR") {
+        println!("cargo::rerun-if-changed={from}");
+        let mut files: Vec<_> = fs::read_dir(&from).unwrap_or_else(|e| panic!("TOYSRUST_PLUGINS_DIR {from}: {e}")).map(|f| f.unwrap().path()).collect();
+        let arch = if env::var("CARGO_CFG_TARGET_ARCH").unwrap() == "aarch64" { "arm64" } else { "x64" };
+        files.push(Path::new(&from).join(format!("runtimes/win-{arch}/native/e_sqlite3.dll")));
+        files.sort();
+        let mut all = vec![];
+        for path in files {
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            // The big one is fetched from Microsoft, only for whom has plugins.
+            if name != "Microsoft.Windows.SDK.NET.dll" && (name.ends_with(".dll") || name.ends_with(".runtimeconfig.json")) {
+                let data = fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+                for part in [name.as_bytes(), &data] {
+                    all.extend((part.len() as u32).to_le_bytes());
+                    all.extend(part);
+                }
+            }
+        }
+        fs::write(format!("{dir}/plugins.z"), miniz_oxide::deflate::compress_to_vec(&all, 10)).unwrap();
+        println!("cargo::rustc-cfg=embedded_plugins");
+    }
     let out = format!("{dir}/toysrust.o");
     // The version Windows shows is the one in Cargo.toml.
     let version = env::var("CARGO_PKG_VERSION").unwrap();

@@ -18,6 +18,7 @@ mod mwb;
 mod oobe;
 mod own;
 mod pages;
+mod paste_ai;
 mod panel;
 mod perf;
 mod power_display;
@@ -75,6 +76,8 @@ pub struct Data {
     /// ToysRust's own options (see `prefs`).
     pub own: Value,
     docs: Vec<Value>,
+    /// The plugins of PowerToys Run that others make.
+    others: Vec<crate::run::community::Outside>,
     /// What group policies force on or off, by module.
     pub policies: Vec<Option<bool>>,
     pub error: Option<String>,
@@ -84,7 +87,7 @@ pub struct Data {
 
 impl Data {
     pub fn new(root: PathBuf, private: bool) -> Self {
-        let mut d = Self { store: Store { root }, general: Value::Null, own: Value::Null, docs: vec![Value::Null; ALL.len()], policies: crate::gpo::modules(), error: None, private };
+        let mut d = Self { store: Store { root }, general: Value::Null, own: Value::Null, docs: vec![Value::Null; ALL.len()], others: vec![], policies: crate::gpo::modules(), error: None, private };
         d.reload();
         d
     }
@@ -96,6 +99,7 @@ impl Data {
         if let Ok(v) = Store::read(&crate::prefs::path(&self.store.root)) {
             self.own = v;
         }
+        self.others = crate::run::community::found(&self.store.root);
         for (doc, info) in self.docs.iter_mut().zip(ALL) {
             if matches!(pages::of(info.key).map(|p| p.shape), Some(Shape::Registry)) {
                 let config = zoomit::Config::load(&zoomit::key_path(self.private, &self.store.root));
@@ -283,6 +287,8 @@ pub struct Settings {
     /// Text typed in a box and not saved yet: (module, field, text).
     pending: Option<(usize, &'static Field, String)>,
     mwb: mwb::Form,
+    run: run_plugins::State,
+    ai: paste_ai::State,
     /// The tour, while it is being taken.
     tour: Option<tour::Tour>,
     /// The card that asks for a star is in view.
@@ -292,10 +298,11 @@ pub struct Settings {
 impl Settings {
     pub fn new(data: Data, host: HWND) -> Self {
         let mode = (general::mode_of(&data.general), crate::prefs::look_of(&data.own));
-        Self { data, host, monitor: Default::default(), startup: None, host_page: Default::default(), page: Page::Home, groups: Default::default(), general_open: None, search: Default::default(), target: None, mode, undo: None, opened: Default::default(), dialog: None, picking: None, fonting: None, pending: None, mwb: Default::default(), tour: None, star: false }
+        Self { data, host, monitor: Default::default(), startup: None, host_page: Default::default(), page: Page::Home, groups: Default::default(), general_open: None, search: Default::default(), target: None, mode, undo: None, opened: Default::default(), dialog: None, picking: None, fonting: None, pending: None, mwb: Default::default(), run: Default::default(), ai: Default::default(), tour: None, star: false }
     }
     fn flush(&mut self) {
         self.flush_apps();
+        self.ai.save_key();
         if let Some((i, f, text)) = self.pending.take()
             && let Some(page) = pages::of(ALL[i].key)
         {
@@ -472,7 +479,11 @@ pub fn open_window(which: Window, root: &std::path::Path, private: bool, host: H
         return editors::open(e, root, private, None);
     }
     if let Ok(w) = unsafe { FindWindowW(class_of(which, private), None) } {
-        crate::win::activate(w);
+        if let Window::Paste = which {
+            let _ = unsafe { PostMessageW(Some(w), crate::ui::window::COME, WPARAM(0), LPARAM(0)) };
+        } else {
+            crate::win::activate(w);
+        }
     } else {
         launch(&[argument(which)], root, private, host);
     }
