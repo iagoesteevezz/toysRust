@@ -66,6 +66,8 @@ pub enum Ev {
     Drag { id: Id, at: (f32, f32) },
     /// Mouse, Space or Enter, or an assistive program.
     Click(Id),
+    /// The right button, for a menu.
+    Menu(Id),
     Key { vk: u16, mods: Mods },
     Char(u16),
     SetText(Id, String),
@@ -486,6 +488,11 @@ impl Ui {
             self.send(view, Ev::Click(0));
         }
     }
+    pub fn right_click(&mut self, view: &mut dyn View, pt: (f32, f32)) {
+        if let Some(id) = self.node_at(pt).filter(|n| n.enabled).map(|n| n.id) {
+            self.send(view, Ev::Menu(id));
+        }
+    }
     /// The capture was lost: whatever was pressed is no longer.
     pub fn mouse_cancel(&mut self) {
         self.active = 0;
@@ -671,6 +678,9 @@ impl Ui {
         let yes = self.event == Some(Ev::Click(id));
         self.used |= yes;
         yes
+    }
+    pub fn right_clicked(&self, id: Id) -> bool {
+        self.event == Some(Ev::Menu(id))
     }
     /// The key pressed while `id` has the focus. Call `take_key` if it is used.
     pub fn key_for(&self, id: Id) -> Option<(VIRTUAL_KEY, Mods)> {

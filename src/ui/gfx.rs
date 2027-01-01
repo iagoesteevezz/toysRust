@@ -85,7 +85,7 @@ impl Argb {
         let f = |c: u8| (c as f32 / 255.).powf(2.2);
         0.2126 * f(self.r) + 0.7152 * f(self.g) + 0.0722 * f(self.b)
     }
-    fn d2d(self) -> D2D1_COLOR_F {
+    pub(crate) fn d2d(self) -> D2D1_COLOR_F {
         D2D1_COLOR_F { r: self.r as f32 / 255., g: self.g as f32 / 255., b: self.b as f32 / 255., a: self.a as f32 / 255. }
     }
 }
