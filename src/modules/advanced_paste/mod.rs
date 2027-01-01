@@ -125,6 +125,14 @@ struct Options {
     prompts: Vec<Prompt>,
 }
 
+impl Options {
+    /// The digits that are a shortcut with Ctrl alone: they never reach the window.
+    fn taken(&self) -> Vec<u8> {
+        let all = self.actions.iter().map(|a| a.1).chain(self.prompts.iter().map(|p| p.keys)).chain([self.open]);
+        all.filter(|h| *h == Hotkey { ctrl: true, key: h.key, ..Default::default() }).map(|h| h.key).collect()
+    }
+}
+
 fn options(p: &Props) -> Options {
     let none = Hotkey::default();
     let files = p.bool(&format!("{PASTE_AS_FILE}/isShown"), true);

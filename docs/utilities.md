@@ -205,7 +205,7 @@ Shows a cropped part of a window in a small window of its own.
 Pastes the clipboard as plain text, Markdown, JSON or a file.
 
 - Shortcuts: `Win+Shift+V` opens the window, `Win+Ctrl+Alt+V` pastes as plain text.
-- The window does not take the focus: menus and dialogs of your program stay open while you choose with the arrows and `Enter`, or `Ctrl+1` to `Ctrl+9`. Any other key goes to your program. With Paste with AI on, it does take the focus while there is text, to type in its box.
+- The window does not take the focus: menus and dialogs of your program stay open while you choose with the arrows and `Enter`, or `Ctrl+1` to `Ctrl+9`. Any other key goes to your program. Above its number, each action shows its own shortcut, which works without the window. With Paste with AI on, it does take the focus while there is text, to type in its box.
 - The clock beside the preview opens the clipboard history, pictures included: choose an entry to work with it, or delete it. Windows keeps that history; `Win+V` turns it on.
 - Options: shortcuts for each format, closing on losing focus.
 - Paste with AI (off until you turn it on): write what to do with the copied text ("translate to English") in the box over the actions and see the answer before pasting it. It works with Ollama or LM Studio on this computer, or with Google Gemini, OpenAI, OpenRouter or any compatible service with your own key, which Windows keeps in its Credential Manager. "Choose from the list" shows the models the service has.

@@ -1,6 +1,6 @@
 //! The window: what the clipboard holds and the actions, numbered for Ctrl+1 to Ctrl+9.
 use super::{*, clip::Pixels};
-use crate::{cmdpal::{os, pages::Clip as Copied}, settings::Store, ui::{Id, Notice, Ui, View, gfx::*, id_of, theme::{Mode, Theme}, widgets::{BoxOpts, Kind, ROW, Typed}, window}};
+use crate::{cmdpal::{os, pages::Clip as Copied}, settings::Store, ui::{Id, Notice, Ui, View, gfx::*, hotkey::describe, id_of, theme::{Mode, Theme}, widgets::{BoxOpts, Kind, ROW, Typed}, window}};
 use std::{cell::{Cell, RefCell}, collections::HashMap, path::Path, rc::Rc, sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::{Receiver, channel}}};
 use windows::Win32::{System::Threading::{CreateEventW, SetEvent}, UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook}};
 
@@ -333,20 +333,31 @@ impl Paste {
         let group: Id = id_of(5, "actions");
         let mut number = 0;
         let (mut picked, mut prompt) = (None, None);
-        // One that can be used, with its number.
-        let mut item = |ui: &mut Ui, id: Id, r: Rect, glyph: char, title: &str| {
+        let taken = self.o.taken();
+        // One that can be used, with its own shortcut, which works anywhere, and its number, which works here.
+        let mut item = |ui: &mut Ui, id: Id, r: Rect, glyph: char, title: &str, own: Hotkey| {
             number += 1;
-            let mut hit = ui.list_item(id, r, Some(glyph), title, false, group);
-            if number <= 9 {
-                let keys = format!("Ctrl+{number}");
-                let kw = ui.measure(&keys, CAPTION);
-                ui.say(&keys, CAPTION, r.right() - kw - 10., r.cy(), kw + 1., ui.th.ink3);
+            let own = if own.key == 0 { String::new() } else { describe(own).replace(" + ", "+") };
+            let numbered = number <= 9 && !taken.contains(&(b'0' + number as u8));
+            let keys = if numbered { format!("Ctrl+{number}") } else { String::new() };
+            ui.label = (title.to_string(), own.clone());
+            let mut hit = ui.list_item(id, r, Some(glyph), "", false, group);
+            ui.label = Default::default();
+            let apart = if own.is_empty() || keys.is_empty() { 0. } else { 7.5 };
+            let mut wide = 0f32;
+            for (text, y, ink) in [(&own, r.cy() - apart, ui.th.ink2), (&keys, r.cy() + apart, ui.th.ink3)] {
+                let kw = ui.measure(text, CAPTION);
+                ui.say(text, CAPTION, r.right() - kw - 10., y, kw + 1., ink);
+                wide = wide.max(kw);
+            }
+            ui.say(title, BODY, r.x + 35., r.cy(), r.w - 35. - wide - 18., ui.th.ink);
+            if numbered {
                 hit |= ui.shortcut(VIRTUAL_KEY(b'0' as u16 + number), true);
             }
             hit
         };
         ui.scroll_area(id_of(5, "list"), rect(0., top, w, ui.size.1 - top - 4.), |ui, mut y| {
-            for &(action, _) in &self.o.actions {
+            for &(action, own) in &self.o.actions {
                 let r = rect(8., y, w - 16., ITEM);
                 y += ITEM;
                 if !action.supports(&self.clip) {
@@ -354,13 +365,13 @@ impl Paste {
                     ui.say(action.title(), BODY, r.x + 35., r.cy(), r.w - 100., ui.th.ink3);
                     continue;
                 }
-                if item(ui, id_of(group, action.title()), r, action.glyph(), action.title()) {
+                if item(ui, id_of(group, action.title()), r, action.glyph(), action.title(), own) {
                     picked = Some(action);
                 }
             }
             if can_ask {
                 for p in &self.o.prompts {
-                    if item(ui, id_of(group, ("prompt", p.id)), rect(8., y, w - 16., ITEM), '\u{E945}', &p.name) {
+                    if item(ui, id_of(group, ("prompt", p.id)), rect(8., y, w - 16., ITEM), '\u{E945}', &p.name, p.keys) {
                         prompt = Some(p.id);
                     }
                     y += ITEM;
@@ -539,6 +550,24 @@ mod tests {
             p.stage = Stage::Result(Ok("A line of text read from an image,\nand another one.".into()));
             Box::new(p)
         });
+    }
+
+    #[test]
+    fn a_number_taken_by_a_shortcut_is_not_offered() {
+        let keys = |win: bool, code: u8| json!({"win": win, "ctrl": true, "alt": false, "shift": false, "code": code});
+        let on = json!({"properties": {"ai_enabled": {"value": true}, "paste-as-json-hotkey": keys(true, b'2'), "custom-actions": {"value": [{"id": 7, "name": "To English", "prompt": "Translate", "shortcut": keys(false, b'1')}]}}});
+        let o = options(&Props(&on));
+        assert_eq!(o.taken(), [b'1']);
+        let choice = Picked::default();
+        let mut p = Paste::new(o, Clip { text: Some("x".into()), ..Default::default() }, 0, choice.clone());
+        let mut ui = Ui::new(Theme::load(Mode::Light)).unwrap();
+        (ui.size, ui.active_window) = (size(&p.o), true);
+        ui.pass(&mut p);
+        let ctrl = crate::ui::Mods { ctrl: true, ..Default::default() };
+        ui.key(&mut p, b'1' as u16, ctrl);
+        assert!(choice.borrow().is_none() && !ui.close);
+        ui.key(&mut p, b'2' as u16, ctrl);
+        assert!(choice.borrow().is_some(), "the others keep theirs");
     }
 
     fn copied() -> Vec<Copied> {
