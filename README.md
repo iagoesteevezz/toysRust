@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3.6 MB</h3>of memory with 15 utilities on<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>process in the background<br><sub>PowerToys: 4 when measured</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>on disk<br><sub>PowerToys: 1,062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>utilities<br><sub>in 16 languages</sub></td>
+    <td align="center" width="25%"><h3>42</h3>utilities<br><sub>in 17 languages</sub></td>
   </tr>
 </table>
 
@@ -296,6 +296,7 @@ Every release is built from this repository by [GitHub Actions](.github/workflow
   <a href="https://github.com/crazyro6"><img src="docs/readme/contributors/crazyro6.svg" width="110" alt="crazyro6"></a>
   <a href="https://github.com/aman-2882"><img src="docs/readme/contributors/aman-2882.svg" width="110" alt="aman-2882"></a>
   <a href="https://github.com/imissapixel"><img src="docs/readme/contributors/imissapixel.svg" width="110" alt="Fernando Pereira"></a>
+  <a href="https://github.com/MaelDLO"><img src="docs/readme/contributors/MaelDLO.svg" width="110" alt="MaelDLO"></a>
 </p>
 
 ## Thanks

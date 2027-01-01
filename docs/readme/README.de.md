@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3,6 MB</h3>Speicher mit 15 aktiven Werkzeugen<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>Prozess im Hintergrund<br><sub>PowerToys: 4 bei der Messung</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>auf der Festplatte<br><sub>PowerToys: 1.062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>Werkzeuge<br><sub>in 16 Sprachen</sub></td>
+    <td align="center" width="25%"><h3>42</h3>Werkzeuge<br><sub>in 17 Sprachen</sub></td>
   </tr>
 </table>
 
