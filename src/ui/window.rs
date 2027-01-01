@@ -652,6 +652,10 @@ pub fn take_focus() {
     quiet::stop();
     unsafe {
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & !(WS_EX_NOACTIVATE.0 as isize));
+        // Nor is it over the rest any more.
+        if with(|w| w.flyout) != Some(true) {
+            let _ = SetWindowPos(hwnd, Some(HWND_NOTOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
         sys::empty_input();
         let _ = SetForegroundWindow(hwnd);
     }
