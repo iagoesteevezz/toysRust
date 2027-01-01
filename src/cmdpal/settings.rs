@@ -97,8 +97,16 @@ impl Last {
     }
 }
 
-/// One of the things on the dock: (provider id, command id).
-pub type Band = (String, String);
+/// A command and the id of its provider: (provider id, command id).
+pub type Pin = (String, String);
+
+/// One of the things on the dock.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Band {
+    pub pin: Pin,
+    pub titles: bool,
+    pub subtitles: bool,
+}
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Dock {
@@ -123,14 +131,17 @@ const END: &[[&str; 2]] = &[
 
 impl Dock {
     fn read(v: &Value) -> Dock {
+        let labels = v["ShowLabels"].as_bool().unwrap_or(true);
+        // What a band does not say about its texts is what the whole dock says.
+        let band = |b: &Value, provider: &str, command: &str| Band { pin: (provider.into(), command.into()), titles: b["ShowTitles"].as_bool().unwrap_or(labels), subtitles: b["ShowSubtitles"].as_bool().unwrap_or(labels) };
         let bands = |key: &str, default: &[[&str; 2]]| match v[key].as_array() {
-            Some(all) => all.iter().map(|b| (b["ProviderId"].as_str().unwrap_or("").to_string(), b["CommandId"].as_str().unwrap_or("").to_string())).collect(),
-            None => default.iter().map(|[p, c]| (p.to_string(), c.to_string())).collect(),
+            Some(all) => all.iter().map(|b| band(b, b["ProviderId"].as_str().unwrap_or(""), b["CommandId"].as_str().unwrap_or(""))).collect(),
+            None => default.iter().map(|[p, c]| band(&Value::Null, p, c)).collect(),
         };
         Dock {
             side: choice(&v["Side"], SIDE_NAMES, 1).clamp(0, 3),
             always_on_top: v["AlwaysOnTop"].as_bool().unwrap_or(true),
-            labels: v["ShowLabels"].as_bool().unwrap_or(true),
+            labels,
             start: bands("StartBands", START),
             center: bands("CenterBands", &[]),
             end: bands("EndBands", END),
@@ -138,7 +149,7 @@ impl Dock {
     }
 
     pub fn has(&self, command: &str) -> bool {
-        self.start.iter().chain(&self.center).chain(&self.end).any(|b| b.1 == command)
+        self.start.iter().chain(&self.center).chain(&self.end).any(|b| b.pin.1 == command)
     }
 }
 
@@ -150,10 +161,11 @@ pub fn pin_to_dock(doc: &mut Value, provider: &str, command: &str, on: bool) {
         doc["DockSettings"] = json!({});
     }
     for (key, bands) in [("StartBands", now.start), ("CenterBands", now.center), ("EndBands", now.end)] {
-        let mut all = doc["DockSettings"][key].as_array().cloned().unwrap_or_else(|| bands.iter().map(|b| json!({"ProviderId": b.0, "CommandId": b.1})).collect());
+        let mut all = doc["DockSettings"][key].as_array().cloned().unwrap_or_else(|| bands.iter().map(|b| json!({"ProviderId": b.pin.0, "CommandId": b.pin.1})).collect());
         all.retain(|b| b["CommandId"] != command);
         if on && key == "StartBands" {
-            all.push(json!({"ProviderId": provider, "CommandId": command}));
+            // Only its title, as the dock shows the commands that are not of extensions.
+            all.push(json!({"ProviderId": provider, "CommandId": command, "ShowSubtitles": false}));
         }
         doc["DockSettings"][key] = Value::Array(all);
     }

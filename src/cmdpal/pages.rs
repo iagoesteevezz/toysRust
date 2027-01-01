@@ -106,6 +106,10 @@ pub enum Art {
     Glyph(char),
     /// A picture of the clipboard history.
     Clip(String),
+    /// A glyph of a font that an extension brings: (glyph, font).
+    Font(String, String),
+    /// An SVG drawing on disk.
+    Drawing(String),
 }
 
 #[derive(Clone, Debug)]
@@ -236,6 +240,8 @@ pub struct Ctx<'a> {
     pub root: PathBuf,
     /// The top-level commands of third-party extensions.
     pub extra: &'a [Item],
+    /// What those extensions offer for the dock.
+    pub bands: &'a [Item],
 }
 
 impl Ctx<'_> {
@@ -617,9 +623,16 @@ impl Ctx<'_> {
                 let glyph = if on { '\u{E718}' } else { '\u{E77A}' };
                 i.more.push(cmd(name, glyph, NO_KEY, Do::Pin(i.provider.into(), i.id.clone(), on)));
                 if self.cfg.enable_dock {
-                    let on = !self.cfg.dock.has(&i.id);
-                    let name = if on { tr("Pin to dock", "Anclar al dock") } else { tr("Unpin from dock", "Desanclar del dock") };
-                    i.more.push(cmd(name, if on { '\u{E718}' } else { '\u{E77A}' }, NO_KEY, Do::PinDock(i.provider.into(), i.id.clone(), on)));
+                    let pin = |id: &str, title: &str| {
+                        let on = !self.cfg.dock.has(id);
+                        let name = if on { tr("Pin to dock", "Anclar al dock") } else { tr("Unpin from dock", "Desanclar del dock") };
+                        cmd(format!("{name}{title}"), if on { '\u{E718}' } else { '\u{E77A}' }, NO_KEY, Do::PinDock(i.provider.into(), id.into(), on))
+                    };
+                    let own = pin(&i.id, "");
+                    // The bands of an extension are listed nowhere else.
+                    let bands: Vec<Cmd> = self.bands.iter().filter(|b| b.provider == i.provider && b.id != i.id).map(|b| pin(&b.id, &format!(": {}", b.title))).collect();
+                    i.more.push(own);
+                    i.more.extend(bands);
                 }
             }
         }

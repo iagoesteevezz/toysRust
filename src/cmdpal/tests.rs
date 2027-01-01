@@ -56,7 +56,7 @@ fn folder(name: &str) -> PathBuf {
 }
 
 fn items(dir: &Path, cfg: &Config, page: Page, query: &str) -> Vec<Item> {
-    Ctx { sys: &Fake, cfg, state: &Value::Null, dir, root: dir.into(), extra: &[] }.items(page, query, 0)
+    Ctx { sys: &Fake, cfg, state: &Value::Null, dir, root: dir.into(), extra: &[], bands: &[] }.items(page, query, 0)
 }
 
 #[test]
@@ -155,6 +155,30 @@ fn each_page_lists_its_own() {
     for page in [Page::Run, Page::Windows, Page::Web, Page::WindowsSettings, Page::Registry, Page::TimeDate, Page::Services, Page::Files, Page::PowerToys] {
         assert!(!items(&dir, &cfg, page, "").is_empty(), "{page:?}");
     }
+}
+
+#[test]
+fn the_bands_of_an_extension_are_pinned_from_its_commands() {
+    let dir = folder("bands");
+    let item = |provider, id: &str, title: &str| {
+        let mut item = Item::new(provider, title, "", Art::Glyph('x'), cmd("Open", 'x', ENTER, Do::Extension(1)));
+        item.id = id.into();
+        item
+    };
+    let (extra, bands) = ([item("a!b", "a.home", "Alpha")], [item("a!b", "a.band", "Alpha band"), item("c!d", "c.band", "Other")]);
+    let mut doc = json!({"EnableDock": true});
+    let pins = |doc: &Value| {
+        let cfg = Config::read(doc);
+        let all = Ctx { sys: &Fake, cfg: &cfg, state: &Value::Null, dir: &dir, root: dir.clone(), extra: &extra, bands: &bands }.items(Page::Home, "", 0);
+        assert!(all.iter().all(|i| i.id != "a.band"));
+        let home = all.into_iter().find(|i| i.id == "a.home").unwrap();
+        home.more.into_iter().filter_map(|c| if let Do::PinDock(_, id, on) = c.does { Some((c.name, id, on)) } else { None }).collect::<Vec<_>>()
+    };
+    let found = pins(&doc);
+    assert_eq!(found.iter().map(|p| (p.1.as_str(), p.2)).collect::<Vec<_>>(), [("a.home", true), ("a.band", true)]);
+    assert!(found[1].0.ends_with(": Alpha band"));
+    settings::pin_to_dock(&mut doc, "a!b", "a.band", true);
+    assert_eq!(pins(&doc).iter().map(|p| p.2).collect::<Vec<_>>(), [true, false]);
 }
 
 fn open(root: &Path, query: &str) -> Palette {
