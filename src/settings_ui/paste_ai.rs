@@ -1,7 +1,7 @@
 //! "Paste with AI" on Advanced Paste's page, under its fields: the key, the model, the test and where the text goes.
 use super::{cards::{Art, Card, Col}, pages::Field, *};
 use super::special::{Dialog, editable, labelled, owner, text_of};
-use crate::{lang::res, modules::advanced_paste::{PROMPTS, ai, saved_prompts}, settings::Hotkey, ui::widgets::{Kind as Button, Tone}};
+use crate::{lang::res, modules::advanced_paste::{PROMPTS, ai, keep, saved_prompts}, settings::Hotkey, ui::widgets::{Kind as Button, Tone}};
 use std::sync::mpsc::Receiver;
 
 #[derive(Default)]
@@ -85,6 +85,29 @@ impl Data {
 }
 
 impl Settings {
+    /// What our clipboard history holds, with a button to erase it, and the dialog that asks first.
+    pub(super) fn kept_clipboard(&mut self, ui: &mut Ui, c: &mut Col, title: &str, desc: &str, enabled: bool) {
+        let file = keep::path(&self.data.store.root);
+        let button = tr("Empty", "Vaciar");
+        let control = ui.button_width(button, None);
+        let at = cards::card(ui, c, &Card { desc, control, enabled, ..Card::new(title) });
+        if ui.button(ui.id("forget"), at, button, None, Button::Standard, enabled && file.exists()) {
+            self.show(ui, Dialog::ForgetClipboard);
+        }
+        if !matches!(self.dialog, Some(Dialog::ForgetClipboard)) {
+            return;
+        }
+        let question = tr("This cannot be undone. Your settings stay as they are.", "Esto no se puede deshacer. Tus ajustes se quedan como están.");
+        let buttons = [(button, Button::Accent, true), (tr("Cancel", "Cancelar"), Button::Standard, true)];
+        let height = ui.paragraph_height(question, BODY, 340.) + 8.;
+        let hit = self.dialog_of(ui, title, 420., height, &buttons, |ui, at, _| {
+            ui.paragraph(question, BODY, at.x, at.y, at.w, ui.th.ink);
+        });
+        if hit == Some(0) {
+            self.data.done(keep::forget(&file));
+        }
+    }
+
     fn saved_prompts(&mut self, ui: &mut Ui, c: &mut Col, i: usize) {
         let on = self.data.enabled(i) && Props(&self.data.docs[i]).bool("ai_enabled", false);
         let list = self.data.prompts(i);

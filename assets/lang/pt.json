@@ -1,4 +1,8 @@
 {
+  "Keep the clipboard history after a restart" : "Manter o histórico da área de transferência após reiniciar",
+  "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "O Windows esquece-o quando o computador reinicia. O ToysRust guarda os textos que copia, os últimos 200 de 30 dias, e mostra-os com os do Windows. O que os programas marcam como privado, como as palavras-passe, nunca é guardado.",
+  "Advanced Paste's clipboard history" : "Histórico da área de transferência do Advanced Paste",
+  "The texts you have copied, kept after a restart. Encrypted: only your Windows user can read them." : "Os textos que copiou, guardados após reiniciar. Cifrados: só o seu utilizador do Windows os pode ler.",
   " · only the first ones are listed" : " · apenas os primeiros são listados",
   "%Re %Gr %Bl red, green, blue; %Hu hue; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na name. A letter after them changes the style: %ReX is FF." : "%Re %Gr %Bl vermelho, verde, azul; %Hu matiz; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na nome. Uma letra depois muda o estilo: %ReX é FF.",
   "(Cropped)" : "(Recortada)",
@@ -1544,7 +1548,7 @@
   "Shortcuts in every program" : "Atalhos em todos os programas",
   "Start with Windows" : "Iniciar com o Windows",
   "Sums and their results." : "Contas e seus resultados.",
-  "The clipboard history that Command Palette shows is Windows' own: it is cleared in Windows." : "O histórico da área de transferência que o Command Palette mostra é o do Windows: apaga-se no Windows.",
+  "Windows' own clipboard history, which Command Palette and Advanced Paste also show, is cleared in Windows." : "O histórico da área de transferência do próprio Windows, que o Command Palette e o Advanced Paste também mostram, apaga-se no Windows.",
   "The history of Color Picker." : "O histórico do Color Picker.",
   "The last zone of each program" : "A última zona de cada programa",
   "The log is empty." : "O registro está vazio.",

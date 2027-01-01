@@ -50,6 +50,8 @@ pub enum Event {
     Tray(u32),
     TaskbarCreated,
     TestNotification,
+    /// Something was copied. Only while a module listens for it.
+    ClipboardChange,
     ZoomItTray(u32),
     AwakeTray(u32),
     Quit,
@@ -620,6 +622,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         WM_ZOOMIT_TRAY => push(Event::ZoomItTray(lp.0 as u32)),
         WM_AWAKE_TRAY => push(Event::AwakeTray(lp.0 as u32)),
         WM_TEST_NOTIFICATION => push(Event::TestNotification),
+        WM_CLIPBOARDUPDATE => push(Event::ClipboardChange),
         WM_WTSSESSION_CHANGE => match wp.0 as u32 {
             WTS_SESSION_LOCK => push(Event::SessionLock(true)),
             WTS_SESSION_UNLOCK => push(Event::SessionLock(false)),

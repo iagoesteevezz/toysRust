@@ -1,4 +1,8 @@
 {
+  "Keep the clipboard history after a restart": "Zachowaj historię schowka po ponownym uruchomieniu",
+  "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept.": "Windows zapomina ją po ponownym uruchomieniu komputera. ToysRust zachowuje kopiowane teksty, ostatnie 200 z 30 dni, i pokazuje je razem z tekstami Windows. Tego, co programy oznaczają jako prywatne, na przykład haseł, nigdy nie zachowuje.",
+  "Advanced Paste's clipboard history": "Historia schowka Advanced Paste",
+  "The texts you have copied, kept after a restart. Encrypted: only your Windows user can read them.": "Skopiowane teksty, zachowane po ponownym uruchomieniu. Zaszyfrowane: może je odczytać tylko Twój użytkownik Windows.",
   " · only the first ones are listed": " · widać tylko pierwsze",
   "%Re %Gr %Bl red, green, blue; %Hu hue; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na name. A letter after them changes the style: %ReX is FF.": "%Re %Gr %Bl czerwony, zielony, niebieski; %Hu odcień; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na nazwa. Litera po nich zmienia styl: %ReX to FF.",
   "(Cropped)": "(Przycięte)",
@@ -1544,7 +1548,7 @@
   "Shortcuts in every program": "Skróty w każdym programie",
   "Start with Windows": "Uruchamianie z Windows",
   "Sums and their results.": "Działania i ich wyniki.",
-  "The clipboard history that Command Palette shows is Windows' own: it is cleared in Windows.": "Historia schowka pokazywana przez Paletę poleceń należy do systemu Windows: czyści się ją w Windows.",
+  "Windows' own clipboard history, which Command Palette and Advanced Paste also show, is cleared in Windows.": "Własną historię schowka Windows, którą pokazują też Paleta poleceń i Advanced Paste, czyści się w Windows.",
   "The history of Color Picker.": "Historia Selektora kolorów.",
   "The last zone of each program": "Ostatnia strefa każdego programu",
   "The log is empty.": "Dziennik jest pusty.",

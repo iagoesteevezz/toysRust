@@ -1,4 +1,8 @@
 {
+  "Keep the clipboard history after a restart" : "Zachovat historii schránky po restartu",
+  "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "Windows ji při restartu počítače zapomene. ToysRust uchovává texty, které zkopírujete, posledních 200 za 30 dní, a zobrazuje je spolu s těmi z Windows. Co programy označí jako soukromé, například hesla, se nikdy neuchovává.",
+  "Advanced Paste's clipboard history" : "Historie schránky Rozšířeného vkládání",
+  "The texts you have copied, kept after a restart. Encrypted: only your Windows user can read them." : "Texty, které jste zkopírovali, zachované po restartu. Šifrované: číst je může jen váš uživatel Windows.",
   " · only the first ones are listed" : " · zobrazeny jsou jen první",
   "%Re %Gr %Bl red, green, blue; %Hu hue; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na name. A letter after them changes the style: %ReX is FF." : "%Re %Gr %Bl červená, zelená, modrá; %Hu odstín; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na název. Písmeno za nimi mění styl: %ReX je FF.",
   "(Cropped)" : "(Oříznuto)",
@@ -1544,7 +1548,7 @@
   "Shortcuts in every program" : "Klávesové zkratky ve všech programech",
   "Start with Windows" : "Spouštět s Windows",
   "Sums and their results." : "Výpočty a jejich výsledky.",
-  "The clipboard history that Command Palette shows is Windows' own: it is cleared in Windows." : "Historie schránky, kterou zobrazuje Paleta příkazů, patří Windows: vymazává se ve Windows.",
+  "Windows' own clipboard history, which Command Palette and Advanced Paste also show, is cleared in Windows." : "Vlastní historie schránky Windows, kterou zobrazuje i Paleta příkazů a Rozšířené vkládání, se vymazává ve Windows.",
   "The history of Color Picker." : "Historie nástroje Výběr barvy.",
   "The last zone of each program" : "Poslední zóna každého programu",
   "The log is empty." : "Protokol je prázdný.",

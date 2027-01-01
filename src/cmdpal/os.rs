@@ -1,7 +1,8 @@
 //! What Command Palette asks Windows besides what PowerToys Run's plugins already do.
 use super::pages::{Clip, Sys};
 use crate::{run::{network::Adapter, onenote, os::System, plugins::{App, Browser, Host, RegKey, Service, Win}, terminal::Terminal, timedate::Moment, vscode}, ui::gfx::Image};
-use std::{rc::Rc, cell::RefCell};
+use crate::modules::advanced_paste::keep;
+use std::{cell::RefCell, path::Path, rc::Rc};
 use windows::{
     ApplicationModel::DataTransfer::{Clipboard, ClipboardHistoryItem, ClipboardHistoryItemsResultStatus, SetHistoryItemAsContentStatus, StandardDataFormats},
     Storage::Streams::DataReader,
@@ -32,6 +33,18 @@ fn items() -> Result<Vec<ClipboardHistoryItem>> {
     Ok(result.Items()?.into_iter().collect())
 }
 
+/// Windows' history with what Advanced Paste keeps, if it is on.
+pub fn history(root: &Path) -> Vec<Clip> {
+    let windows = windows_history().map_err(|e| crate::app::log_err("read the clipboard history", Err::<(), _>(e))).unwrap_or_default();
+    keep::join(windows, &keep::load(&keep::path(root), keep::now()))
+}
+
+/// The text of one of the entries that Advanced Paste keeps.
+fn kept(root: &Path, id: &str) -> Option<String> {
+    let time = keep::time_of(id)?;
+    keep::load(&keep::path(root), keep::now()).into_iter().find(|e| e.time == time).map(|e| e.text)
+}
+
 fn find(id: &str) -> Result<ClipboardHistoryItem> {
     // E_BOUNDS: it has left the history.
     items()?.into_iter().find(|item| item.Id().is_ok_and(|i| i.to_string_lossy() == id)).ok_or_else(|| E_BOUNDS.into())
@@ -42,8 +55,8 @@ fn unix_ms(universal: i64) -> i64 {
     universal / 10_000 - 11_644_473_600_000
 }
 
-/// The texts and pictures of the history; the pictures themselves are read by `picture`.
-pub fn history() -> Result<Vec<Clip>> {
+/// The texts and pictures of Windows' history; the pictures themselves are read by `picture`.
+fn windows_history() -> Result<Vec<Clip>> {
     let (text, bitmap) = (StandardDataFormats::Text()?, StandardDataFormats::Bitmap()?);
     Ok(items()?
         .into_iter()
@@ -97,12 +110,27 @@ pub fn picture(id: &str, side: u32) -> Result<Image> {
     }
 }
 
-pub fn delete_clip(id: &str) {
-    crate::app::log_err("delete a copied entry", find(id).and_then(|item| Clipboard::DeleteItemFromHistory(&item)).map(drop));
+/// From both histories: the text of an entry of Windows' goes from ours too.
+pub fn delete_clip(root: &Path, id: &str) {
+    let text = match keep::time_of(id) {
+        Some(_) => kept(root, id),
+        None => {
+            let item = find(id);
+            let text = item.as_ref().ok().and_then(|i| Some(i.Content().ok()?.GetTextAsync().ok()?.join().ok()?.to_string_lossy()));
+            crate::app::log_err("delete a copied entry", item.and_then(|item| Clipboard::DeleteItemFromHistory(&item)).map(drop));
+            text
+        }
+    };
+    if let Some(text) = text {
+        keep::change(&keep::path(root), |all| all.retain(|e| e.text != text));
+    }
 }
 
 /// Puts an entry of the history back on the clipboard.
-pub fn use_clip(id: &str) -> bool {
+pub fn use_clip(root: &Path, id: &str) -> bool {
+    if keep::time_of(id).is_some() {
+        return kept(root, id).is_some_and(|text| crate::sys::set_clipboard(&text));
+    }
     match find(id).and_then(|item| Clipboard::SetHistoryItemAsContent(&item)) {
         Ok(status) => status == SetHistoryItemAsContentStatus::Success,
         Err(e) => {
@@ -132,13 +160,13 @@ fn subkeys(path: PCWSTR) -> Vec<String> {
 
 impl Sys for Windows {
     fn clipboard(&self) -> Vec<Clip> {
-        self.clipboard.borrow_mut().get_or_insert_with(|| history().unwrap_or_default()).clone()
+        self.clipboard.borrow_mut().get_or_insert_with(|| history(&self.base.root)).clone()
     }
     fn clip_picture(&self, id: &str, side: u32) -> Option<Image> {
         picture(id, side).map_err(|e| crate::app::log_err("read a copied picture", Err::<(), _>(e))).ok()
     }
     fn delete_clip(&self, id: &str) {
-        delete_clip(id);
+        delete_clip(&self.base.root, id);
         self.forget();
     }
     fn rdp_servers(&self) -> Vec<String> {

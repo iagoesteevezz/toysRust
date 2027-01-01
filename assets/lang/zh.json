@@ -1,4 +1,8 @@
 {
+  "Keep the clipboard history after a restart" : "重启后保留剪贴板历史记录",
+  "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "Windows 在计算机重启时会忘记它。ToysRust 会保留你复制的文本（30 天内最近的 200 条），并与 Windows 的一起显示。程序标记为私密的内容（例如密码）永远不会保留。",
+  "Advanced Paste's clipboard history" : "Advanced Paste 的剪贴板历史记录",
+  "The texts you have copied, kept after a restart. Encrypted: only your Windows user can read them." : "你复制的文本，重启后仍保留。已加密：只有你的 Windows 用户能读取。",
   " · only the first ones are listed" : " · 仅列出前几项",
   "%Re %Gr %Bl red, green, blue; %Hu hue; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na name. A letter after them changes the style: %ReX is FF." : "%Re %Gr %Bl 红、绿、蓝；%Hu 色调；%Sl %Ll HSL；%Sb %Br HSB；%Cy %Ma %Ye %Bk CMYK；%Na 名称。后接字母可改变样式: %ReX 为 FF。",
   "(Cropped)" : "(已裁剪)",
@@ -1544,7 +1548,7 @@
   "Shortcuts in every program" : "在所有程序中使用快捷键",
   "Start with Windows" : "随 Windows 启动",
   "Sums and their results." : "算式及其结果。",
-  "The clipboard history that Command Palette shows is Windows' own: it is cleared in Windows." : "Command Palette 显示的剪贴板历史记录属于 Windows：请在 Windows 中清除。",
+  "Windows' own clipboard history, which Command Palette and Advanced Paste also show, is cleared in Windows." : "Windows 自己的剪贴板历史记录（Command Palette 和 Advanced Paste 也会显示）请在 Windows 中清除。",
   "The history of Color Picker." : "Color Picker 的历史记录。",
   "The last zone of each program" : "各程序上次所在的区域",
   "The log is empty." : "日志为空。",

@@ -15,7 +15,7 @@ pub enum Undo {
 pub(super) fn keys(f: &Field) -> Vec<&'static str> {
     let key = f.key.split('#').next().unwrap_or(f.key);
     match f.kind {
-        Kind::Group | Kind::None | Kind::Info(..) | Kind::Legend(_) | Kind::Faq(_) | Kind::Link(_) | Kind::Open(..) | Kind::Signal(..) | Kind::JumpPreview | Kind::Timeline | Kind::LocationWarning => vec![],
+        Kind::Group | Kind::None | Kind::Info(..) | Kind::Legend(_) | Kind::Faq(_) | Kind::Link(_) | Kind::Open(..) | Kind::Signal(..) | Kind::JumpPreview | Kind::Timeline | Kind::LocationWarning | Kind::KeptClipboard => vec![],
         Kind::Pair(two) => two.iter().flat_map(keys).collect(),
         Kind::Action(shown) => vec![key, shown],
         Kind::Highlight => vec!["spotlight_mode", "ripple_mode"],

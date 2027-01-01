@@ -1,4 +1,8 @@
 {
+  "Keep the clipboard history after a restart" : "Zwischenablageverlauf nach einem Neustart behalten",
+  "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "Windows vergisst ihn beim Neustart des Computers. ToysRust behält die Texte, die Sie kopieren, die letzten 200 aus 30 Tagen, und zeigt sie zusammen mit denen von Windows. Was Programme als privat kennzeichnen, etwa Kennwörter, wird nie behalten.",
+  "Advanced Paste's clipboard history" : "Zwischenablageverlauf von Advanced Paste",
+  "The texts you have copied, kept after a restart. Encrypted: only your Windows user can read them." : "Die Texte, die Sie kopiert haben, nach einem Neustart behalten. Verschlüsselt: Nur Ihr Windows-Benutzer kann sie lesen.",
   " · only the first ones are listed" : " · nur die ersten werden aufgelistet",
   "%Re %Gr %Bl red, green, blue; %Hu hue; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na name. A letter after them changes the style: %ReX is FF." : "%Re %Gr %Bl Rot, Grün, Blau; %Hu Farbton; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na Name. Ein Buchstabe dahinter ändert den Stil: %ReX ist FF.",
   "(Cropped)" : "(Zugeschnitten)",
@@ -1544,7 +1548,7 @@
   "Shortcuts in every program" : "Tastenkombinationen in allen Programmen",
   "Start with Windows" : "Mit Windows starten",
   "Sums and their results." : "Rechnungen und ihre Ergebnisse.",
-  "The clipboard history that Command Palette shows is Windows' own: it is cleared in Windows." : "Der Zwischenablageverlauf in Command Palette ist der von Windows: Er wird in Windows gelöscht.",
+  "Windows' own clipboard history, which Command Palette and Advanced Paste also show, is cleared in Windows." : "Der Zwischenablageverlauf von Windows, den auch Command Palette und Advanced Paste zeigen, wird in Windows gelöscht.",
   "The history of Color Picker." : "Der Verlauf von Color Picker.",
   "The last zone of each program" : "Die letzte Zone jedes Programms",
   "The log is empty." : "Das Protokoll ist leer.",

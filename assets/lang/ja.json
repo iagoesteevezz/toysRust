@@ -1,4 +1,8 @@
 {
+  "Keep the clipboard history after a restart" : "再起動後もクリップボードの履歴を保持する",
+  "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "Windows はコンピューターを再起動すると履歴を忘れます。ToysRust はコピーしたテキストを 30 日間で最新 200 件まで保持し、Windows の履歴と一緒に表示します。パスワードなど、プログラムが非公開とするものは保持しません。",
+  "Advanced Paste's clipboard history" : "Advanced Paste のクリップボード履歴",
+  "The texts you have copied, kept after a restart. Encrypted: only your Windows user can read them." : "コピーしたテキストを再起動後も保持します。暗号化されており、あなたの Windows ユーザーだけが読めます。",
   " · only the first ones are listed" : " · 最初の項目のみ表示",
   "%Re %Gr %Bl red, green, blue; %Hu hue; %Sl %Ll HSL; %Sb %Br HSB; %Cy %Ma %Ye %Bk CMYK; %Na name. A letter after them changes the style: %ReX is FF." : "%Re %Gr %Bl 赤、緑、青。%Hu 色相。%Sl %Ll HSL。%Sb %Br HSB。%Cy %Ma %Ye %Bk CMYK。%Na 名前。後ろの文字で形式が変わります: %ReX は FF。",
   "(Cropped)" : "(トリミング)",
@@ -1544,7 +1548,7 @@
   "Shortcuts in every program" : "すべてのプログラムでのショートカット",
   "Start with Windows" : "Windows と同時に起動",
   "Sums and their results." : "計算式とその結果。",
-  "The clipboard history that Command Palette shows is Windows' own: it is cleared in Windows." : "Command Palette に表示されるクリップボード履歴は Windows のものです。削除は Windows で行います。",
+  "Windows' own clipboard history, which Command Palette and Advanced Paste also show, is cleared in Windows." : "Windows 自身のクリップボード履歴は Command Palette と Advanced Paste にも表示されますが、削除は Windows で行います。",
   "The history of Color Picker." : "Color Picker の履歴。",
   "The last zone of each program" : "各プログラムの最後のゾーン",
   "The log is empty." : "ログは空です。",

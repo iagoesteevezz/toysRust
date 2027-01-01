@@ -2,6 +2,7 @@
 pub(crate) mod ai;
 pub(crate) mod clip;
 mod convert;
+pub(crate) mod keep;
 mod markup;
 mod window;
 
@@ -11,7 +12,7 @@ use clip::{Clip, Out};
 use serde_json::{Value, json};
 use std::{path::PathBuf, thread::JoinHandle, time::{Duration, Instant}};
 use windows::{
-    Win32::{Foundation::*, System::DataExchange::GetClipboardSequenceNumber, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}},
+    Win32::{Foundation::*, System::DataExchange::{AddClipboardFormatListener, GetClipboardSequenceNumber, RemoveClipboardFormatListener}, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}},
     core::*,
 };
 
@@ -119,10 +120,20 @@ struct Options {
     result_preview: bool,
     close_on_blur: bool,
     quality: i32,
+    /// Our own clipboard history, which a restart does not empty.
+    keep: bool,
     /// "Paste with AI", if it is on and may be used.
     ai: Option<ai::Settings>,
     /// Only with it.
     prompts: Vec<Prompt>,
+}
+
+impl Options {
+    /// The digits that are a shortcut with Ctrl alone: they never reach the window.
+    fn taken(&self) -> Vec<u8> {
+        let all = self.actions.iter().map(|a| a.1).chain(self.prompts.iter().map(|p| p.keys)).chain([self.open]);
+        all.filter(|h| *h == Hotkey { ctrl: true, key: h.key, ..Default::default() }).map(|h| h.key).collect()
+    }
 }
 
 fn options(p: &Props) -> Options {
@@ -152,6 +163,7 @@ fn options(p: &Props) -> Options {
         result_preview: p.bool("ShowCustomPreview", true),
         close_on_blur: p.bool("CloseAfterLosingFocus", false),
         quality: p.int("paste-as-jpg-quality", 90, 1..=100),
+        keep: p.bool(keep::KEY, false),
         ai,
     }
 }
@@ -305,17 +317,39 @@ pub struct AdvancedPaste {
     o: Options,
     /// Waiting and the clipboard would hold up the keyboard hook on the main thread.
     job: Option<JoinHandle<()>>,
+    /// Our clipboard history, while it is on.
+    keeper: Option<keep::Keeper>,
 }
 
 impl AdvancedPaste {
     pub fn new(cx: Cx) -> Self {
-        Self { cx, o: Options::default(), job: None }
+        Self { cx, o: Options::default(), job: None, keeper: None }
+    }
+    fn listen(&self, on: bool) {
+        let host = sys::host();
+        log_err("follow the clipboard", unsafe { if on { AddClipboardFormatListener(host) } else { RemoveClipboardFormatListener(host) } });
+    }
+}
+
+impl Drop for AdvancedPaste {
+    fn drop(&mut self) {
+        if self.keeper.is_some() {
+            self.listen(false);
+        }
     }
 }
 
 impl Module for AdvancedPaste {
     fn configure(&mut self, p: &Props) {
         self.o = options(p);
+        if self.o.keep != self.keeper.is_some() {
+            self.listen(self.o.keep);
+            match self.keeper.take() {
+                // Turned off, what was not written yet is not wanted either.
+                Some(k) => k.discard(),
+                None => self.keeper = Some(keep::Keeper::start(keep::path(&self.cx.store.root), keep::copied)),
+            }
+        }
     }
     /// 0 opens the window; then each action, in the order of `ACTIONS`, and each saved prompt.
     fn hotkeys(&self) -> Vec<(u8, Hotkey, bool)> {
@@ -324,8 +358,15 @@ impl Module for AdvancedPaste {
         [(0, self.o.open, false)].into_iter().chain(actions).chain(prompts).collect()
     }
     fn event(&mut self, ev: &Event) {
+        if let (Event::ClipboardChange, Some(k)) = (ev, &self.keeper) {
+            k.copied();
+        }
         let Event::Hotkey { id, .. } = *ev else { return };
         if id == 0 {
+            // So that its history has the last copy, and erasing that one there is final.
+            if let Some(k) = &self.keeper {
+                k.write();
+            }
             crate::settings_ui::open_window(crate::settings_ui::Window::Paste, &self.cx.store.root, self.cx.private, sys::host());
         } else if id >= FIRST_PROMPT {
             let Some(p) = self.o.prompts.get((id - FIRST_PROMPT) as usize) else { return };
