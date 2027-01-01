@@ -112,8 +112,11 @@ impl Extensions {
         }
     }
 
-    fn load(&mut self, disabled: &[String]) {
-        if self.requests.is_some() && self.loaded_without.as_deref() != Some(disabled) {
+    /// At the start and each time it is shown, as one may have been installed meanwhile.
+    pub(super) fn load(&mut self, disabled: &[String]) {
+        if self.loaded_without.as_deref() == Some(disabled) {
+            self.ask(ext::Request::Installed(disabled.to_vec()));
+        } else if self.requests.is_some() {
             self.loaded_without = Some(disabled.to_vec());
             self.ask(ext::Request::Load(disabled.to_vec()));
         }
@@ -254,8 +257,9 @@ impl Palette {
         }
         // A content page is one row, with its text beside it.
         if !page.text.is_empty() {
-            let mut item = Item::new(provider, page.title.clone(), "", Art::Glyph('\u{E8A5}'), cmd(tr("Copy", "Copiar"), '\u{E8C8}', ENTER, Do::Act(Action::Copy(page.text.clone()))));
-            item.details = page.text.clone();
+            let text: String = page.text.iter().map(|t| t.0.as_str()).collect();
+            let mut item = Item::new(provider, page.title.clone(), "", Art::Glyph('\u{E8A5}'), cmd(tr("Copy", "Copiar"), '\u{E8C8}', ENTER, Do::Act(Action::Copy(text.clone()))));
+            item.details = text;
             items.push(item);
         }
         if page.dynamic { items } else { matching(self.query.trim(), items) }
@@ -737,7 +741,21 @@ impl Palette {
             let mut y = pane.y + 80.;
             let title: String = item.title.chars().take(120).collect();
             y += ui.paragraph(&title, Style { size: 16., weight: 600, ..BODY }, pane.x + 16., y, w, ui.th.ink) + 8.;
-            ui.paragraph(&item.details, CAPTION, pane.x + 16., y, w, ui.th.ink2);
+            let page = if let Page::Extension(handle) = self.page { self.extensions.pages.get(&handle) } else { None };
+            let Some(pieces) = page.map(|p| &p.text).filter(|t| !t.is_empty()) else {
+                ui.paragraph(&item.details, CAPTION, pane.x + 16., y, w, ui.th.ink2);
+                return;
+            };
+            for (text, as_it_comes) in pieces {
+                y += if *as_it_comes {
+                    // Made smaller rather than broken, as a drawing would be lost.
+                    let needed = ui.measure(text, Style { size: 12., ..MONO });
+                    let style = Style { size: (12. * w / needed.max(1.)).clamp(6., 12.), ..MONO };
+                    ui.lines(text, style, pane.x + 16., y, ui.th.ink2)
+                } else {
+                    ui.paragraph(text, CAPTION, pane.x + 16., y, w, ui.th.ink2)
+                };
+            }
         });
     }
 

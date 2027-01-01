@@ -417,3 +417,11 @@ fn the_extensions_of_this_computer_can_be_listed() {
         println!("{e:?}");
     }
 }
+
+#[test]
+fn the_code_of_a_page_is_kept_as_it_comes() {
+    let piece = |s: &str, code: bool| (s.to_string(), code);
+    assert_eq!(blocks("Hi\n\n```text\n  | |\n ~~~\n```\nBye"), [piece("Hi\n\n", false), piece("  | |\n ~~~\n", true), piece("Bye\n", false)]);
+    assert_eq!(blocks("~~~~\na\n~~~\nb"), [piece("a\n~~~\nb\n", true)], "a shorter fence does not close it, nor is one needed");
+    assert_eq!((blocks("```one line```"), blocks("```\n```")), (vec![piece("```one line```\n", false)], vec![]));
+}

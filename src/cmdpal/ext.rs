@@ -77,8 +77,36 @@ pub struct Page {
     pub dynamic: bool,
     pub loading: bool,
     pub items: Vec<Entry>,
-    /// The text of a content page.
-    pub text: String,
+    /// The text of a content page, in pieces: whether each is drawn as it comes, in a monospaced font.
+    pub text: Vec<(String, bool)>,
+}
+
+/// The blocks of code of a Markdown text, without their fences, and what is between them.
+fn blocks(markdown: &str) -> Vec<(String, bool)> {
+    let mut out: Vec<(String, bool)> = vec![];
+    let mut fence: Option<&str> = None;
+    for line in markdown.lines() {
+        let bare = line.trim_start();
+        let run = ['`', '~'].iter().map(|c| bare.len() - bare.trim_start_matches(*c).len()).find(|n| *n >= 3).map(|n| &bare[..n]);
+        match (fence, run) {
+            // As long as the one that opened it, or longer, and alone.
+            (Some(open), Some(run)) if run.starts_with(open) && bare.trim_end() == run => fence = None,
+            (None, Some(run)) if !bare[run.len()..].contains('`') => {
+                fence = Some(run);
+                out.push((String::new(), true));
+            }
+            _ => {
+                if out.last().is_none_or(|b| b.1 != fence.is_some()) {
+                    out.push((String::new(), fence.is_some()));
+                }
+                let text = &mut out.last_mut().unwrap().0;
+                *text += line;
+                text.push('\n');
+            }
+        }
+    }
+    out.retain(|b| !b.0.trim().is_empty());
+    out
 }
 
 /// What a command asks of the palette once run.
@@ -107,7 +135,10 @@ pub enum Reply {
 }
 
 pub enum Request {
+    /// Starts those installed, but for these.
     Load(Vec<String>),
+    /// The same, if they are not the ones already started.
+    Installed(Vec<String>),
     /// Runs a command, or opens it if it is a page.
     Run(u32),
     Search(u32, String),
@@ -169,6 +200,15 @@ pub fn installed() -> Result<Vec<Installed>> {
         }
     }
     Ok(out)
+}
+
+/// Those to start. Always in the same order, to tell whether they have changed.
+fn wanted(disabled: &[String]) -> Result<Vec<Installed>> {
+    let mut all = installed()?;
+    // PowerToys' own extension would repeat our PowerToys page, and starting it starts PowerToys' program.
+    all.retain(|e| !disabled.contains(&e.id) && !e.id.starts_with(POWERTOYS));
+    all.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(all)
 }
 
 /// An extension hears here about the palette.
@@ -285,12 +325,14 @@ pub struct Objects {
     table: HashMap<u32, Target>,
     next: u32,
     providers: Vec<ICommandProvider>,
+    /// The ids of the extensions they are of.
+    loaded: Vec<String>,
     bands: Vec<Band>,
 }
 
 impl Objects {
     pub fn new(out: Outbox, requests: mpsc::Sender<Request>) -> Self {
-        Self { out, requests, table: HashMap::new(), next: 0, providers: vec![], bands: vec![] }
+        Self { out, requests, table: HashMap::new(), next: 0, providers: vec![], loaded: vec![], bands: vec![] }
     }
 
     fn keep(&mut self, command: ICommand) -> u32 {
@@ -398,11 +440,14 @@ impl Objects {
             }
         } else if let Ok(content) = page.cast::<IContentPage>() {
             for part in content.GetContent()?.iter().flatten() {
-                let body = part.cast::<IMarkdownContent>().and_then(|m| m.Body()).or_else(|_| part.cast::<IPlainTextContent>().and_then(|p| p.Text()));
                 // Forms and trees are not drawn.
-                if let Ok(body) = body {
-                    out.text += &body.to_string_lossy();
-                    out.text.push('\n');
+                if let Ok(body) = part.cast::<IMarkdownContent>().and_then(|m| m.Body()) {
+                    out.text.extend(blocks(&body.to_string_lossy()));
+                } else if let Ok(plain) = part.cast::<IPlainTextContent>() {
+                    let body = text(plain.Text());
+                    if !body.is_empty() {
+                        out.text.push((body + "\n", plain.FontFamily() == Ok(FontFamily::Monospace)));
+                    }
                 }
             }
         }
@@ -518,24 +563,33 @@ impl Objects {
                 }
                 Ok(())
             }
-            Request::Load(disabled) => {
-                self.table.clear();
-                self.providers.clear();
-                let mut providers = vec![];
-                // PowerToys' own extension would repeat our PowerToys page, and starting it starts PowerToys' program.
-                for extension in installed()?.into_iter().filter(|e| !disabled.contains(&e.id) && !e.id.starts_with(POWERTOYS)) {
-                    for class in &extension.classes {
-                        match self.start(&extension, class) {
-                            Ok(p) => providers.push(p),
-                            Err(e) => log_err("start an extension", Err(e)),
-                        }
-                    }
-                    // What answered already is shown while the rest start.
-                    self.out.send(Reply::Providers(providers.clone()));
-                }
-                Ok(())
+            Request::Installed(disabled) => {
+                let found = wanted(&disabled)?;
+                if found.iter().map(|e| &e.id).eq(&self.loaded) { Ok(()) } else { self.load(found) }
             }
+            Request::Load(disabled) => self.load(wanted(&disabled)?),
         }
+    }
+
+    fn load(&mut self, extensions: Vec<Installed>) -> Result<()> {
+        self.table.clear();
+        self.providers.clear();
+        self.loaded = extensions.iter().map(|e| e.id.clone()).collect();
+        let mut providers = vec![];
+        for extension in &extensions {
+            for class in &extension.classes {
+                match self.start(extension, class) {
+                    Ok(p) => providers.push(p),
+                    Err(e) => log_err("start an extension", Err(e)),
+                }
+            }
+            // What answered already is shown while the rest start.
+            self.out.send(Reply::Providers(providers.clone()));
+        }
+        if extensions.is_empty() {
+            self.out.send(Reply::Providers(vec![]));
+        }
+        Ok(())
     }
 
     fn start(&mut self, extension: &Installed, class: &str) -> Result<Provider> {
