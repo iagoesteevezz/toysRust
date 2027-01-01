@@ -6,6 +6,7 @@ use windows::Win32::{
     Devices::Display::*,
     Foundation::{CloseHandle, HANDLE, LPARAM, POINTL, RECT},
     Graphics::Gdi::*,
+    UI::WindowsAndMessaging::{GetSystemMetrics, SM_REMOTESESSION},
     System::{Com::*, Threading::*, Variant::VARIANT, Wmi::*},
 };
 use windows::core::{BOOL, BSTR, PCWSTR, w};
@@ -102,6 +103,19 @@ fn describe(path: &DISPLAYCONFIG_PATH_INFO) -> Option<(String, String, bool)> {
     ]
     .contains(&target.outputTechnology);
     (!id.is_empty()).then(|| (id, text(&target.monitorFriendlyDeviceName), internal))
+}
+
+/// Whether a display that is not built in is active. None if that cannot be told: the displays cannot be read,
+/// none is active, or this is a remote desktop session, whose display is not the PC's.
+pub fn external() -> Option<bool> {
+    if unsafe { GetSystemMetrics(SM_REMOTESESSION) } != 0 {
+        return None;
+    }
+    let found: Vec<_> = query(QDC_ONLY_ACTIVE_PATHS)?.0.iter().map(describe).collect();
+    if found.iter().flatten().any(|(_, _, internal)| !internal) {
+        return Some(true);
+    }
+    (!found.is_empty() && found.iter().all(Option::is_some)).then_some(false)
 }
 
 /// The active displays, numbered in the order Windows' settings number them.
