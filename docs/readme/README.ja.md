@@ -187,6 +187,14 @@ ToysRust は通知領域に常駐します。アイコンをクリックする�
 
 移植元である [PowerToys](https://github.com/microsoft/PowerToys) のチームとコミュニティ、そして設定画面とこの README の着想を与えてくれた [rustyfiles](https://github.com/gelenmedya/rustyfiles) に感謝します。
 
+## ToysRust を紹介する方へ
+
+記事、動画、投稿は歓迎です。許可を取る必要はありません。名前、ロゴ、このページの画像を使用できます。次の点をお願いします。
+
+- 開発者として **Iago Estévez** の名前を記載する
+- [公式サイト](https://toysrust.iagoestevez.com/)または[このリポジトリ](https://github.com/iagoesteevezz/toysRust)へのリンクを載せる
+- 他サイトのコピーではなく、[公式ダウンロード](https://github.com/iagoesteevezz/toysRust/releases/latest)を案内する
+
 ## ライセンス
 
 [MIT](../../LICENSE)。一部は PowerToys(© Microsoft Corporation、同じく MIT)からの移植です。[THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md) を参照してください。ToysRust は独立したプロジェクトで、Microsoft とは関係ありません。
