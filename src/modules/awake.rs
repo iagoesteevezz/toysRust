@@ -1,5 +1,5 @@
-use super::*;
-use crate::{app::tr, logic, sys};
+use super::{plate::{INK, Plate}, *};
+use crate::{app::{log_err, tr}, logic, sys};
 use serde_json::json;
 use std::time::{SystemTime, UNIX_EPOCH};
 use windows::Win32::System::Power::*;
@@ -8,6 +8,11 @@ pub(super) const PASSIVE: i32 = 0;
 pub(super) const INDEFINITE: i32 = 1;
 pub(super) const TIMED: i32 = 2;
 pub(super) const EXPIRABLE: i32 = 3;
+
+const T_SIGN: usize = 1;
+const T_FADED: usize = 2;
+/// What the shortcuts start, in their order, after the one that turns it on and off.
+const MINUTES: [i32; 3] = [30, 60, 120];
 
 pub struct Awake {
     cx: Cx,
@@ -21,6 +26,8 @@ pub struct Awake {
     applied: Option<(i32, bool, i64)>,
     /// Off for a session asked in the command line, which leaves the settings file alone.
     pub persist: bool,
+    hotkeys: [Hotkey; 4],
+    plate: Option<Plate>,
 }
 
 pub(super) fn unix_now() -> i64 {
@@ -29,7 +36,7 @@ pub(super) fn unix_now() -> i64 {
 
 impl Awake {
     pub fn new(cx: Cx) -> Self {
-        Self { cx, mode: PASSIVE, display: false, display_off_when_locked: true, locked: false, until: 0, applied: None, persist: true }
+        Self { cx, mode: PASSIVE, display: false, display_off_when_locked: true, locked: false, until: 0, applied: None, persist: true, hotkeys: Default::default(), plate: None }
     }
     fn apply(&self) {
         let mut state = ES_CONTINUOUS;
@@ -78,12 +85,29 @@ impl Awake {
     pub fn passive(&self) -> bool {
         self.mode == PASSIVE
     }
+    /// What a shortcut asks for: mode and minutes.
+    fn asked(&self, id: u8) -> (i32, i32) {
+        match (id as usize).checked_sub(1).and_then(|n| MINUTES.get(n)) {
+            Some(minutes) => (TIMED, *minutes),
+            None => (if self.passive() { INDEFINITE } else { PASSIVE }, 0),
+        }
+    }
+    fn say(&mut self, text: &str) {
+        sys::kill_timer(self.cx.timer(T_FADED));
+        if self.plate.is_none() {
+            self.plate = Plate::new().map_err(|e| log_err("Awake sign", Err::<(), _>(e))).ok();
+        }
+        if let Some(p) = &self.plate {
+            log_err("Awake sign", p.show(Some(('\u{EC32}', INK)), text, 14., 1));
+        }
+        sys::set_timer(self.cx.timer(T_SIGN), crate::prefs::sign_time());
+    }
     fn save(&self, key: &str, v: serde_json::Value) {
         if !self.persist {
             return;
         }
         let path = self.cx.store.module_path("Awake");
-        crate::app::log_err("save Awake settings", Store::update(&path, |s| s["properties"][key] = v));
+        log_err("save Awake settings", Store::update(&path, |s| s["properties"][key] = v));
     }
 }
 
@@ -97,11 +121,36 @@ impl Module for Awake {
             _ => 0,
         };
         self.start(mode, display, span);
+        self.hotkeys = ["toggle_shortcut", "minutes_30_shortcut", "hour_1_shortcut", "hours_2_shortcut"].map(|k| p.hotkey(k, Hotkey::default()));
+    }
+    fn hotkeys(&self) -> Vec<(u8, Hotkey, bool)> {
+        (0..).zip(self.hotkeys).map(|(id, h)| (id, h, false)).collect()
     }
     fn event(&mut self, ev: &Event) {
         match *ev {
             Event::Timer(t) if t == self.cx.timer(0) => {
                 if unix_now() >= self.until { self.finish() } else { self.arm() }
+            }
+            Event::Hotkey { id, .. } => {
+                let (mode, minutes) = self.asked(id);
+                log_err("save settings", set_mode(&self.cx.store, mode, minutes));
+                // The same time again counts from now, though the settings do not change.
+                self.applied = None;
+                self.start(mode, self.display, minutes as i64 * 60);
+                if let Some((.., text)) = menu(&Props(&json!({}))).into_iter().find(|i| (i.0, i.1) == (mode, minutes)) {
+                    self.say(&text);
+                }
+            }
+            Event::Timer(t) if t == self.cx.timer(T_SIGN) => {
+                sys::kill_timer(t);
+                if let Some(p) = &self.plate {
+                    log_err("Awake sign", p.fade(200));
+                    sys::set_timer(self.cx.timer(T_FADED), 250);
+                }
+            }
+            Event::Timer(t) if t == self.cx.timer(T_FADED) => {
+                sys::kill_timer(t);
+                self.plate = None;
             }
             Event::SessionLock(locked) => {
                 self.locked = locked;
@@ -120,7 +169,9 @@ impl Module for Awake {
 
 impl Drop for Awake {
     fn drop(&mut self) {
-        sys::kill_timer(self.cx.timer(0));
+        for t in [0, T_SIGN, T_FADED] {
+            sys::kill_timer(self.cx.timer(t));
+        }
         unsafe { SetThreadExecutionState(ES_CONTINUOUS) };
     }
 }
@@ -160,6 +211,32 @@ pub fn menu(p: &Props) -> Vec<(i32, i32, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shortcuts_start_a_time_again_and_turn_it_off() {
+        let root = std::env::temp_dir().join(format!("toysrust-awake-{}", std::process::id()));
+        let store = Rc::new(Store { root: root.clone() });
+        let mut awake = Awake::new(Cx { index: 0, store: store.clone(), private: true });
+        let read = || Store::read(&store.module_path("Awake")).unwrap()["properties"].clone();
+        assert!(awake.hotkeys().iter().all(|h| h.1.key == 0), "none until the user chooses");
+        assert_eq!([0, 1, 2, 3].map(|id| awake.asked(id)), [(INDEFINITE, 0), (TIMED, 30), (TIMED, 60), (TIMED, 120)]);
+        let mut press = |id| {
+            awake.event(&Event::Hotkey { module: 0, id });
+            let was = (awake.mode, awake.until - unix_now());
+            awake.until = 0;
+            was
+        };
+        for _ in 0..2 {
+            let (mode, left) = press(2);
+            assert!(mode == TIMED && (3598..=3600).contains(&left), "{left}");
+        }
+        assert_eq!((&read()["mode"], &read()["intervalHours"], &read()["intervalMinutes"]), (&json!(TIMED), &json!(1), &json!(0)));
+        assert_eq!(press(0).0, PASSIVE);
+        assert_eq!(press(0).0, INDEFINITE);
+        assert_eq!(read()["mode"], json!(INDEFINITE));
+        drop(awake);
+        let _ = std::fs::remove_dir_all(root);
+    }
 
     #[test]
     fn tray_times_from_settings() {

@@ -1646,5 +1646,6 @@
   "It answers. Now choose a model." : "Yanıt veriyor. Şimdi bir model seçin.",
   "Choose from the list" : "Listeden seç",
   "Those the service has. For translating or summarizing, a small and fast one is enough." : "Hizmette bulunanlar. Çeviri veya özet için küçük ve hızlı bir model yeterlidir.",
-  "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "Sık istedikleriniz, kendi adı ve kısayoluyla. Advanced Paste penceresinde de bulunurlar."
+  "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "Sık istedikleriniz, kendi adı ve kısayoluyla. Advanced Paste penceresinde de bulunurlar.",
+  "Turn Awake on or off" : "Awake'i aç veya kapat"
 }
