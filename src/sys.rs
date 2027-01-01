@@ -28,7 +28,7 @@ pub const INJECTED_TAG: usize = 0x110;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Event {
     Hotkey { module: usize, id: u8 },
-    /// A register OS hotkey (RegisterHotKey) of the host window: its id.
+    /// An OS hotkey (RegisterHotKey) of the host window: its id.
     OsHotkey(i32),
     Key { vk: u32, down: bool },
     Mouse { msg: u32, pt: POINT, time: u32, wheel: i16 },
@@ -135,6 +135,10 @@ pub fn set_binds(b: Vec<Bind>) {
 }
 pub fn set_shortcuts_off(full_screen: bool, apps: Vec<String>) {
     OFF.set((full_screen, apps));
+}
+/// Whether some program may be left the keys of our shortcuts.
+pub fn may_leave_shortcuts() -> bool {
+    OFF.with_borrow(|(off_full_screen, apps)| *off_full_screen || !apps.is_empty())
 }
 /// Whether the program in front keeps the keys of our shortcuts. Asked inside the hook, only once keys have matched.
 pub fn shortcuts_off() -> bool {
