@@ -14,6 +14,9 @@ pub enum Dialog {
     /// Light Switch's location.
     Location(super::light_switch::Form),
     Power(super::power_display::Form),
+    /// A saved prompt: its id, if it already existed.
+    Prompt { id: Option<i64>, name: String, text: String },
+    DeletePrompt(i64, String),
 }
 
 pub(super) fn owner() -> Id {
@@ -104,7 +107,7 @@ fn units() -> [&'static str; 4] {
 }
 
 /// A label over a control of a dialog. Returns the place for the control.
-fn labelled(ui: &mut Ui, at: Rect, y: &mut f32, label: &str) -> Rect {
+pub(super) fn labelled(ui: &mut Ui, at: Rect, y: &mut f32, label: &str) -> Rect {
     ui.say(label, BODY, at.x, at.y + *y + 8., at.w, ui.th.ink);
     let r = rect(at.x, at.y + *y + 20., at.w, ROW);
     *y += 64.;
@@ -112,7 +115,7 @@ fn labelled(ui: &mut Ui, at: Rect, y: &mut f32, label: &str) -> Rect {
     r
 }
 
-fn text_of(typed: Typed, value: &mut String) {
+pub(super) fn text_of(typed: Typed, value: &mut String) {
     if let Typed::Changed(s) | Typed::Done(s) = typed {
         *value = s;
     }
@@ -120,7 +123,7 @@ fn text_of(typed: Typed, value: &mut String) {
 
 /// A card that opens a dialog when its texts are clicked. Returns the place for its controls and
 /// whether it was clicked.
-fn editable(ui: &mut Ui, c: &mut Col, what: &Card) -> (Rect, bool) {
+pub(super) fn editable(ui: &mut Ui, c: &mut Col, what: &Card) -> (Rect, bool) {
     let top = c.y;
     let id = ui.id("edit");
     ui.label = Default::default();

@@ -22,6 +22,8 @@ const UNSET: usize = 4;
 /// Where a shortcut is saved.
 enum Setting {
     Field(&'static ModulePage, &'static Field),
+    /// The id of a saved prompt of Advanced Paste.
+    Prompt(i64),
     Palette,
     Command(String),
     Quick,
@@ -82,6 +84,7 @@ fn rows(data: &Data) -> Vec<Row> {
             let keys = Props(&data.docs[i]).hotkey(f.key, default);
             rows.push(Row { owner: Some(i), setting: Setting::Field(page, f), title: t(f.title).into(), keys, default: below_esc(default, default), on, usable: on && shown && data.usable(i, f), counts: shown });
         }
+        rows.extend(data.prompts(i).into_iter().map(|p| Row { owner: Some(i), setting: Setting::Prompt(p.id), title: p.name, keys: p.keys, default: Default::default(), on, usable: on && p.counts, counts: p.counts }));
     }
     rows
 }
@@ -156,7 +159,12 @@ impl Settings {
         let control = ui.hotkey_width(r.keys).max(150.) + 40.;
         let at = cards::card(ui, c, &Card { desc: &desc, control, enabled: r.usable, ..Card::new(&r.title) });
         let name = format!("{}: {}", r.name(), r.title);
+        let prompt;
         let key = match &r.setting {
+            Setting::Prompt(id) => {
+                prompt = id.to_string();
+                &prompt
+            }
             Setting::Field(_, f) => f.key,
             Setting::Command(command) => command,
             Setting::Palette | Setting::Quick => "",
@@ -183,6 +191,7 @@ impl Settings {
     fn set_keys(&mut self, setting: &Setting, h: Hotkey) {
         match setting {
             Setting::Field(page, f) => self.data.save(page, f.key, model::hotkey(h)),
+            Setting::Prompt(id) => self.data.change_prompt(*id, |p| p["shortcut"] = model::hotkey(h)),
             Setting::Quick => self.save_general("quick_access_shortcut", model::hotkey(h)),
             Setting::Palette => self.save_palette(|d| d["Hotkey"] = palette::hotkey_json(h)),
             Setting::Command(command) => self.save_palette(|d| palette::set_command_hotkey(d, command, h)),

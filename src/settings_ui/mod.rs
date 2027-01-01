@@ -218,7 +218,8 @@ impl Data {
         }
         (0..ALL.len()).filter(|i| self.enabled(*i) || *i == module).find_map(|i| {
             let fields = pages::of(ALL[i].key)?.fields;
-            let hit = fields.iter().any(|f| (i, f.key) != (module, key) && self.visible(i, f) && self.keys_of(i, f) == Some(h));
+            let hit = fields.iter().any(|f| (i, f.key) != (module, key) && self.visible(i, f) && self.keys_of(i, f) == Some(h))
+                || self.prompts(i).iter().any(|p| p.counts && p.keys == h && (i, &*p.key) != (module, key));
             hit.then(|| catalog::name(i).to_string())
         })
     }
@@ -494,9 +495,22 @@ pub fn open_page(root: &std::path::Path, private: bool, host: HWND, page: &str) 
     let Ok(w) = (unsafe { FindWindowW(class_of(Window::Settings, private), None) }) else {
         return launch(&["--settings", "--page", page], root, private, host);
     };
-    let data = COPYDATASTRUCT { dwData: 0, cbData: page.len() as u32, lpData: page.as_ptr() as *mut _ };
-    unsafe { SendMessageW(w, WM_COPYDATA, None, Some(LPARAM(&data as *const _ as isize))) };
+    tell(w, page);
     open_window(Window::Settings, root, private, host);
+}
+
+/// Advanced Paste's window doing what a saved prompt says, already open or not.
+pub fn open_prompt(root: &std::path::Path, private: bool, host: HWND, id: i64) {
+    let id = id.to_string();
+    match unsafe { FindWindowW(class_of(Window::Paste, private), None) } {
+        Ok(w) => tell(w, &id),
+        Err(_) => launch(&[argument(Window::Paste), "--page", &id], root, private, host),
+    }
+}
+
+fn tell(w: HWND, text: &str) {
+    let data = COPYDATASTRUCT { dwData: 0, cbData: text.len() as u32, lpData: text.as_ptr() as *mut _ };
+    unsafe { SendMessageTimeoutW(w, WM_COPYDATA, WPARAM(0), LPARAM(&data as *const _ as isize), SMTO_ABORTIFHUNG, 1000, None) };
 }
 
 /// Command line that opens it; see `app::run`.
@@ -542,7 +556,7 @@ fn changed(h: HANDLE) {
 /// Entry point of the settings process. `root` is the folder of PowerToys' settings.
 pub fn run(which: Window, root: PathBuf, private: bool, icon: HICON, host: HWND, page: Option<String>) -> Result<()> {
     if let Window::Paste = which {
-        return crate::modules::advanced_paste::show(&root, icon, class_of(which, private));
+        return crate::modules::advanced_paste::show(&root, icon, class_of(which, private), page.and_then(|p| p.parse().ok()));
     }
     let dir = sys::wide(&root.to_string_lossy());
     let watch = unsafe { FindFirstChangeNotificationW(PCWSTR(dir.as_ptr()), true, FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_FILE_NAME) }.ok();

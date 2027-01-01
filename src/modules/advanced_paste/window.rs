@@ -52,13 +52,15 @@ struct Paste {
     instruction: String,
     /// Where the user was when they chose the AI, before this window took the focus.
     asked_from: Option<(isize, isize)>,
+    /// Its answer is pasted without being shown.
+    direct: bool,
     /// The box has yet to be given the focus, which it can only take once it is drawn.
     focus_box: bool,
 }
 
 impl Paste {
     fn new(o: Options, clip: Clip, done: isize, choice: Picked) -> Self {
-        let mut p = Self { o, clip: Clip::default(), image: None, stage: Stage::Choose, done, choice, instruction: String::new(), asked_from: None, focus_box: false };
+        let mut p = Self { o, clip: Clip::default(), image: None, stage: Stage::Choose, done, choice, instruction: String::new(), asked_from: None, direct: false, focus_box: false };
         p.hold(clip);
         p
     }
@@ -89,6 +91,7 @@ impl Paste {
     /// The box for the instruction, which needs the keyboard.
     fn ask(&mut self, ui: &mut Ui) {
         self.stage = Stage::Ask;
+        self.direct = false;
         self.focus_box = true;
         ui.after.push(Box::new(window::take_focus));
         ui.wake_at(ui.now);
@@ -105,6 +108,18 @@ impl Paste {
             let _ = unsafe { SetEvent(HANDLE(done as _)) };
         });
         self.stage = Stage::Thinking(receive, cancel);
+    }
+
+    /// What a saved prompt says, on the text there is.
+    fn run_prompt(&mut self, id: i64, from: Option<(isize, isize)>, direct: bool) {
+        let Some(p) = self.o.prompts.iter().find(|p| p.id == id).filter(|_| self.has_text()) else { return };
+        self.instruction = p.prompt.clone();
+        (self.asked_from, self.direct) = (from, direct);
+        self.think();
+    }
+
+    fn has_text(&self) -> bool {
+        self.clip.text.as_deref().is_some_and(|t| !t.trim().is_empty())
     }
 
     fn instruction(&mut self, ui: &mut Ui, top: f32) {
@@ -172,7 +187,19 @@ impl Paste {
         let w = ui.size.0;
         let group: Id = id_of(5, "actions");
         let mut number = 0;
-        let (mut picked, mut ask) = (None, false);
+        let (mut picked, mut ask, mut prompt) = (None, false, None);
+        // One that can be used, with its number.
+        let mut item = |ui: &mut Ui, id: Id, r: Rect, glyph: char, title: &str| {
+            number += 1;
+            let mut hit = ui.list_item(id, r, Some(glyph), title, false, group);
+            if number <= 9 {
+                let keys = format!("Ctrl+{number}");
+                let kw = ui.measure(&keys, CAPTION);
+                ui.say(&keys, CAPTION, r.right() - kw - 10., r.cy(), kw + 1., ui.th.ink3);
+                hit |= ui.shortcut(VIRTUAL_KEY(b'0' as u16 + number), true);
+            }
+            hit
+        };
         ui.scroll_area(id_of(5, "list"), rect(0., top, w, ui.size.1 - top - 4.), |ui, mut y| {
             for &(action, _) in &self.o.actions {
                 let r = rect(8., y, w - 16., ITEM);
@@ -182,37 +209,31 @@ impl Paste {
                     ui.say(action.title(), BODY, r.x + 35., r.cy(), r.w - 100., ui.th.ink3);
                     continue;
                 }
-                number += 1;
-                let mut hit = ui.list_item(id_of(group, action.title()), r, Some(action.glyph()), action.title(), false, group);
-                if number <= 9 {
-                    let keys = format!("Ctrl+{number}");
-                    let kw = ui.measure(&keys, CAPTION);
-                    ui.say(&keys, CAPTION, r.right() - kw - 10., r.cy(), kw + 1., ui.th.ink3);
-                    hit |= ui.shortcut(VIRTUAL_KEY(b'0' as u16 + number), true);
-                }
-                if hit {
+                if item(ui, id_of(group, action.title()), r, action.glyph(), action.title()) {
                     picked = Some(action);
                 }
             }
-            if self.o.ai.is_some() && self.clip.text.as_deref().is_some_and(|t| !t.trim().is_empty()) {
-                number += 1;
-                let r = rect(8., y, w - 16., ITEM);
+            if self.o.ai.is_some() && self.has_text() {
+                ask = item(ui, id_of(group, "ai"), rect(8., y, w - 16., ITEM), '\u{E945}', tr("Paste with AI…", "Pegar con IA…"));
                 y += ITEM;
-                ask = ui.list_item(id_of(group, "ai"), r, Some('\u{E945}'), tr("Paste with AI…", "Pegar con IA…"), false, group);
-                if number <= 9 {
-                    let keys = format!("Ctrl+{number}");
-                    let kw = ui.measure(&keys, CAPTION);
-                    ui.say(&keys, CAPTION, r.right() - kw - 10., r.cy(), kw + 1., ui.th.ink3);
-                    ask |= ui.shortcut(VIRTUAL_KEY(b'0' as u16 + number), true);
+                for p in &self.o.prompts {
+                    if item(ui, id_of(group, ("prompt", p.id)), rect(8., y, w - 16., ITEM), '\u{E945}', &p.name) {
+                        prompt = Some(p.id);
+                    }
+                    y += ITEM;
                 }
             }
             y
         });
-        if ask {
+        if ask || prompt.is_some() {
             let at = focus();
             // Not ourselves, as when Windows had to give us the focus from the start.
             self.asked_from = (crate::win::thread_and_process(HWND(at.0 as _)).1 != std::process::id()).then_some(at);
-            self.ask(ui);
+            match prompt {
+                Some(id) => self.run_prompt(id, self.asked_from, !self.o.result_preview),
+                None => self.ask(ui),
+            }
+            ui.wake_at(ui.now);
         }
         if let Some(a) = picked {
             self.pick(ui, What::Run(a));
@@ -268,13 +289,24 @@ impl View for Paste {
         ui.close |= ui.shortcut(VK_ESCAPE, false);
     }
 
-    fn notice(&mut self, _ui: &mut Ui, n: Notice) {
+    fn notice(&mut self, ui: &mut Ui, n: Notice) {
         match n {
             Notice::Signal => {
                 if let Stage::Reading(r) | Stage::Thinking(r, _) = &self.stage
                     && let Ok(result) = r.try_recv()
                 {
-                    self.stage = Stage::Result(result);
+                    match result {
+                        // Only if the user is still there; else they are shown it.
+                        Ok(text) if std::mem::take(&mut self.direct) && self.asked_from == Some(focus()) => self.pick(ui, What::Text(text)),
+                        result => self.stage = Stage::Result(result),
+                    }
+                }
+            }
+            // The shortcut of a saved prompt, with the window already open.
+            Notice::Message(id) if !matches!(self.stage, Stage::Thinking(..)) => {
+                if let (Some(c), Ok(id)) = (clip::read(sys::host()), id.parse()) {
+                    self.hold(c);
+                    self.run_prompt(id, Some(focus()), true);
                 }
             }
             // Something else may have been copied meanwhile.
@@ -291,12 +323,12 @@ impl View for Paste {
 fn size(o: &Options) -> (f32, f32) {
     let preview = if o.preview { PREVIEW } else { 0. };
     // The answer of the AI needs room to be read.
-    let (more, least) = if o.ai.is_some() { (1, 420.) } else { (0, 260.) };
+    let (more, least) = if o.ai.is_some() { (1 + o.prompts.len(), 420.) } else { (0, 260.) };
     (WIDTH, (HEAD + preview + (o.actions.len() + more) as f32 * ITEM + 20.).clamp(least, 640.))
 }
 
-/// The window process: shows it and then pastes what was picked where the user was.
-pub fn show(root: &Path, icon: HICON, class: PCWSTR) -> Result<()> {
+/// The window process: shows it and then pastes what was picked where the user was. With a saved prompt, it starts with it.
+pub fn show(root: &Path, icon: HICON, class: PCWSTR, prompt: Option<i64>) -> Result<()> {
     let target = focus();
     let cfg = Store::read(&root.join("AdvancedPaste").join("settings.json")).unwrap_or_default();
     let o = options(&Props(&cfg));
@@ -309,7 +341,14 @@ pub fn show(root: &Path, icon: HICON, class: PCWSTR) -> Result<()> {
         RECT { left: p.x, top: p.y, right: p.x, bottom: p.y }
     });
     let options = window::Options { class, title: "Advanced Paste".into(), size, min: size, icon, flyout: at, hidden: false, signal: Some(done), on_signal: |_| {} };
-    let view = Paste::new(o, clip::read(HWND::default()).unwrap_or_default(), done.0 as isize, choice.clone());
+    let mut view = Paste::new(o, clip::read(HWND::default()).unwrap_or_default(), done.0 as isize, choice.clone());
+    let opened = match prompt.and_then(|id| Some((id, view.o.prompts.iter().find(|p| p.id == id)?.keys.key))) {
+        Some((id, key)) => {
+            view.run_prompt(id, Some(target), true);
+            key
+        }
+        None => opened,
+    };
     window::run_quiet(options, Theme::load(Mode::System), Box::new(view), opened)?;
     let Some((what, at)) = choice.borrow_mut().take() else { return Ok(()) };
     // Where the user is now, if the window did not have to take the focus.
@@ -362,7 +401,7 @@ mod tests {
     }
 
     fn with_ai(stage: impl FnOnce() -> Stage + Send + 'static) -> Box<dyn View> {
-        let on = json!({"properties": {"ai_enabled": {"value": true}, "ai_model": {"value": "llama3.2"}}});
+        let on = json!({"properties": {"ai_enabled": {"value": true}, "ai_model": {"value": "llama3.2"}, "custom-actions": {"value": [{"id": 0, "name": "To English", "prompt": "Translate to English"}, {"id": 1, "name": "Kind reply", "prompt": "Write a kind reply"}]}}});
         let text = Clip { text: Some("Hola, ¿quedamos el jueves a las cinco?".into()), ..Default::default() };
         let mut p = Paste::new(options(&Props(&on)), text, 0, Default::default());
         p.instruction = "Translate to English".into();
@@ -383,6 +422,32 @@ mod tests {
         p.notice(&mut Ui::new(Theme::load(Mode::Light)).unwrap(), Notice::Signal);
         assert!(matches!(&p.stage, Stage::Result(Ok(t)) if t == "answer"));
         assert!(choice.borrow().is_none(), "nothing is pasted before the user says so");
+    }
+
+    #[test]
+    fn a_saved_prompt_is_sent_and_pasted_if_the_user_is_still_there() {
+        // A closed port: no real service may be reached.
+        let on = json!({"properties": {"ai_enabled": {"value": true}, "ai_provider": {"value": "other"}, "ai_address": {"value": "http://127.0.0.1:1/v1"}, "custom-actions": {"value": [{"id": 7, "name": "To English", "prompt": "Translate"}]}}});
+        let mut ui = Ui::new(Theme::load(Mode::Light)).unwrap();
+        let mut run = |text: &str, moved: bool| {
+            let choice = Picked::default();
+            let mut p = Paste::new(options(&Props(&on)), Clip { text: Some(text.into()), ..Default::default() }, 0, choice.clone());
+            (ui.size, ui.active_window, ui.close) = (size(&p.o), true, false);
+            ui.pass(&mut p);
+            let Some(id) = ui.nodes.iter().find(|n| n.name.starts_with("To English")).map(|n| n.id) else { return (p, choice) };
+            ui.click(&mut p, id);
+            assert!(matches!(p.stage, Stage::Thinking(..)) && p.instruction == "Translate" && !p.direct);
+            p.run_prompt(7, Some(if moved { (-1, -1) } else { focus() }), true);
+            let (send, receive) = channel();
+            p.stage = Stage::Thinking(receive, Default::default());
+            send.send(Ok("answer".to_string())).unwrap();
+            p.notice(&mut ui, Notice::Signal);
+            (p, choice)
+        };
+        assert!(matches!(run("x", false).1.take(), Some((What::Text(t), _)) if t == "answer"));
+        let (p, choice) = run("x", true);
+        assert!(choice.take().is_none() && matches!(p.stage, Stage::Result(Ok(_))), "elsewhere: shown instead");
+        assert!(matches!(run(" ", false).0.stage, Stage::Choose), "without text it is not offered");
     }
 
     #[test]
