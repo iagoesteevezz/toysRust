@@ -31,7 +31,7 @@ const BAR: f32 = 40.;
 const ROW_H: f32 = 44.;
 /// Part of the width that the list keeps when the details pane is shown.
 const LIST: f32 = 0.6;
-const SHOW: &str = "show";
+pub(super) const SHOW: &str = "show";
 const EXIT: &str = "exit";
 /// Followed by the id of a command to run, for its own shortcut.
 const COMMAND: &str = "command:";
@@ -1078,7 +1078,7 @@ impl View for Palette {
                 } else {
                     self.put = Some(self.query.clone());
                 }
-                self.move_to_place();
+                self.move_to_place(ui);
             }
             Notice::Message(m) if m == EXIT => {
                 self.quit = true;
@@ -1089,10 +1089,10 @@ impl View for Palette {
                 self.read();
                 self.home();
                 if let Some(item) = self.command_item(id) {
-                    self.move_to_place();
+                    self.move_to_place(ui);
                     self.perform(ui, &item.id, item.primary.does);
                 } else {
-                    self.move_to_place();
+                    self.move_to_place(ui);
                     self.extensions.ask(ext::Request::Find(id.into()));
                 }
             }
@@ -1164,13 +1164,19 @@ impl Palette {
         }
     }
 
-    fn move_to_place(&self) {
+    fn move_to_place(&self, ui: &mut Ui) {
         // In place, it stays where it was left.
         if self.cfg.summon_on == 3 {
             return;
         }
         let (x, y, w, h) = self.place();
-        let _ = unsafe { SetWindowPos(sys::host(), None, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS) };
+        // Later, because a monitor with another scale makes Windows send messages that change `ui`.
+        ui.after.push(Box::new(move || unsafe {
+            let flags = SWP_NOZORDER | SWP_NOACTIVATE;
+            // Crossing to that monitor rescales the window, so the size, already in its pixels, goes after.
+            let _ = SetWindowPos(sys::host(), None, x, y, 0, 0, flags | SWP_NOSIZE);
+            let _ = SetWindowPos(sys::host(), None, x, y, w, h, flags);
+        }));
     }
 
     /// Where the user has just left it, and the size of the screen it is on.

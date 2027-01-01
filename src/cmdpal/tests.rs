@@ -1,4 +1,4 @@
-use super::{pages::*, settings::{self, Config}, window::{HEIGHT, Palette, WIDTH}};
+use super::{pages::*, settings::{self, Config}, window::{HEIGHT, Palette, SHOW, WIDTH}};
 use crate::{
     run::{Action, plugins::{App, Browser, Host, RegKey, Service, Win}, terminal::Terminal, tests::Fake as Computer, timedate::Moment},
     settings::{Argb, Store},
@@ -354,6 +354,20 @@ fn it_keeps_the_size_and_theme_it_was_given() {
     ui.pass(&mut view);
     assert_eq!(view.size, (520., 700.));
     assert!(!ui.th.dark && ui.strips.is_some());
+    let _ = std::fs::remove_dir_all(root);
+}
+
+/// Moved while the view is held, it would miss the scale of the monitor it goes to.
+#[test]
+fn it_moves_to_its_monitor_once_the_view_is_free() {
+    let root = folder("monitor");
+    let mut view = open(&root, "");
+    for (summon_on, moves) in [("ToMouse", 1), ("InPlace", 0)] {
+        Store::update(&settings::path(&settings::folder(&root, true)), |doc| doc["SummonOn"] = json!(summon_on)).unwrap();
+        let mut ui = screen();
+        view.notice(&mut ui, Notice::Message(SHOW.into()));
+        assert_eq!(ui.after.len(), moves, "{summon_on}");
+    }
     let _ = std::fs::remove_dir_all(root);
 }
 
