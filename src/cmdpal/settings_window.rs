@@ -221,6 +221,7 @@ impl View for SettingsView {
             if self.extensions { self.extensions(ui, &mut c) } else { self.general(ui, &mut c) }
             c.y + 24.
         });
+        ui.caption_buttons();
     }
 }
 
