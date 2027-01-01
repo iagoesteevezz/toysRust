@@ -301,7 +301,7 @@ Every release is built from this repository by [GitHub Actions](.github/workflow
 
 ## Thanks
 
-To the [PowerToys](https://github.com/microsoft/PowerToys) team and community, whose work this is a port of, and to [rustyfiles](https://github.com/gelenmedya/rustyfiles), whose settings and README inspired ours.
+To the [PowerToys](https://github.com/microsoft/PowerToys) team and community, whose work this is a port of.
 
 ## Writing about ToysRust
 
