@@ -76,13 +76,16 @@ fn files(name: &str) -> (PathBuf, Vec<PathBuf>) {
     (root, paths)
 }
 
+/// Bytes, files and folders.
+type Size = (u64, u64, u64);
+
 /// What the loader sends for one file.
-fn load_one(path: &Path) -> (load::Details, Content, Option<(u64, u64, u64)>) {
+fn load_one(path: &Path) -> (load::Details, Content, Option<Size>) {
     let (details, content, size, _) = load_all(path);
     (details, content, size)
 }
 
-fn load_all(path: &Path) -> (load::Details, Content, Option<(u64, u64, u64)>, Vec<load::Part>) {
+fn load_all(path: &Path) -> (load::Details, Content, Option<Size>, Vec<load::Part>) {
     let (mail, inbox, _) = mailbox();
     let job = load::Job { mail, latest: Default::default(), id: 0 };
     let limits = load::Limits { text_bytes: 1 << 20, format_json: true, web: false, wrap: false, font: 14. };
