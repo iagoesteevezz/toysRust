@@ -1647,5 +1647,6 @@
   "Choose from the list" : "從清單中選擇",
   "Those the service has. For translating or summarizing, a small and fast one is enough." : "該服務提供的模型。翻譯或摘要用小而快的就夠了。",
   "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "您常用的要求，可設定名稱和專用快速鍵。也會顯示在 Advanced Paste 的視窗中。",
-  "Turn Awake on or off" : "開啟或關閉 Awake"
+  "Turn Awake on or off" : "開啟或關閉 Awake",
+  "There is nothing in the clipboard history. Win + V turns it on." : "剪貼簿歷程記錄是空的。按 Win + V 可將其開啟。"
 }

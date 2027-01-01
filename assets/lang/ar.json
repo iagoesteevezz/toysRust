@@ -1647,5 +1647,6 @@
   "Choose from the list" : "اختيار من القائمة",
   "Those the service has. For translating or summarizing, a small and fast one is enough." : "النماذج المتوفرة لدى الخدمة. للترجمة أو التلخيص يكفي نموذج صغير وسريع.",
   "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "ما تطلبه كثيرًا، باسم واختصار خاصين به. تجده أيضًا في نافذة Advanced Paste.",
-  "Turn Awake on or off" : "تشغيل Awake أو إيقافه"
+  "Turn Awake on or off" : "تشغيل Awake أو إيقافه",
+  "There is nothing in the clipboard history. Win + V turns it on." : "سجل الحافظة فارغ. يمكنك تشغيله بالضغط على Win + V."
 }
