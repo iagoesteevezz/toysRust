@@ -1647,5 +1647,6 @@
   "Choose from the list" : "Escolher da lista",
   "Those the service has. For translating or summarizing, a small and fast one is enough." : "Os que o serviço tem. Para traduzir ou resumir, basta um pequeno e rápido.",
   "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "O que você pede com frequência, com nome e atalho próprios. Também aparecem na janela do Advanced Paste.",
-  "Turn Awake on or off" : "Ligar ou desligar o Awake"
+  "Turn Awake on or off" : "Ligar ou desligar o Awake",
+  "There is nothing in the clipboard history. Win + V turns it on." : "O histórico da área de transferência está vazio. Win + V o ativa."
 }
