@@ -280,7 +280,6 @@
   "Invalid regular expression." : "無効な正規表現です。",
   "Invalid security key" : "セキュリティ キーが正しくありません",
   "It answers, but this model is not in its list:" : "応答はありますが、このモデルは一覧にありません:",
-  "It answers. Now write the name of a model." : "応答があります。次にモデル名を入力してください。",
   "It collides with a mapping that uses another side of the same modifier." : "同じ修飾キーの別の側を使うマッピングと競合します。",
   "It could not be written to the registry" : "レジストリに書き込めませんでした",
   "It works." : "正常に動作します。",
@@ -1644,5 +1643,8 @@
   "These are profiles of Power Display" : "これは Power Display のプロファイルです",
   "There are none yet: create one there first" : "まだありません。先にそちらで作成してください",
   "Power Display is off: it must be on, with a profile created there" : "Power Display がオフです。オンにして、そちらでプロファイルを作成する必要があります",
-  "Open Power Display" : "Power Display を開く"
+  "Open Power Display" : "Power Display を開く",
+  "It answers. Now choose a model." : "応答があります。次にモデルを選んでください。",
+  "Choose from the list" : "一覧から選ぶ",
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "サービスにあるモデルです。翻訳や要約なら、小さくて速いもので十分です。"
 }

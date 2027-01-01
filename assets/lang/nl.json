@@ -280,7 +280,6 @@
   "Invalid regular expression.": "Ongeldige reguliere expressie.",
   "Invalid security key": "Ongeldige beveiligingssleutel",
   "It answers, but this model is not in its list:": "De dienst antwoordt, maar dit model staat niet in zijn lijst:",
-  "It answers. Now write the name of a model.": "De dienst antwoordt. Typ nu de naam van een model.",
   "It collides with a mapping that uses another side of the same modifier.": "Dit botst met een toewijzing die een andere kant van dezelfde wijzigingstoets gebruikt.",
   "It could not be written to the registry": "Kan niet naar het register worden geschreven",
   "It works.": "Het werkt.",
@@ -1644,5 +1643,8 @@
   "These are profiles of Power Display" : "Dit zijn profielen van Power Display",
   "There are none yet: create one there first" : "Er zijn er nog geen: maak daar eerst een aan",
   "Power Display is off: it must be on, with a profile created there" : "Power Display staat uit: het moet aan staan, met een daar gemaakt profiel",
-  "Open Power Display" : "Power Display openen"
+  "Open Power Display" : "Power Display openen",
+  "It answers. Now choose a model." : "Hij antwoordt. Kies nu een model.",
+  "Choose from the list" : "Uit de lijst kiezen",
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "Die van de dienst. Voor vertalen of samenvatten is een klein en snel model genoeg."
 }

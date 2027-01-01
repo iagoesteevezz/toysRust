@@ -273,28 +273,46 @@ pub fn transform(s: &Settings, instruction: &str, text: &str, cancel: &AtomicBoo
     ask(&server, key.as_deref(), &s.model, instruction, text, cancel)
 }
 
-fn has(all: &[String], model: &str) -> bool {
+/// Where a model is in a list.
+pub fn find(all: &[String], model: &str) -> Option<usize> {
     // Ollama's names end in ":latest", which need not be typed.
-    all.iter().any(|m| m == model || m.strip_suffix(":latest") == Some(model))
+    all.iter().position(|m| m == model || m.strip_suffix(":latest") == Some(model))
 }
 
-fn check(server: &Server, key: Option<&str>, model: &str) -> (bool, String) {
+/// Those that do not write text go last: nothing but their names tells them apart.
+fn sort(all: &mut [String]) {
+    const OTHERS: [&str; 14] = ["embed", "tts", "audio", "image", "imagen", "veo", "lyria", "sora", "dall-e", "whisper", "transcribe", "moderation", "realtime", "-live"];
+    all.sort_by_key(|m| (OTHERS.iter().any(|o| m.contains(o)), m.clone()));
+}
+
+/// What "Test" found: whether all is well, what to say, and the models there are.
+pub type Found = (bool, String, Vec<String>);
+
+fn check(server: &Server, key: Option<&str>, model: &str) -> Found {
     let listed = request(&format!("{}/models", server.base), key, None, &AtomicBool::new(false), Duration::from_secs(20))
         .map_err(|e| failed(e, &server.host))
         .and_then(|(status, reply)| models(status, &reply));
-    match listed {
-        Err(e) => (false, e),
-        Ok(_) if model.is_empty() => (false, tr("It answers. Now write the name of a model.", "Responde. Ahora escribe el nombre de un modelo.").into()),
-        Ok(all) if !has(&all, model) => (false, format!("{} {model}", tr("It answers, but this model is not in its list:", "Responde, pero este modelo no está en su lista:"))),
-        Ok(_) => (true, tr("It works.", "Funciona.").into()),
+    let mut all = match listed {
+        Err(e) => return (false, e, vec![]),
+        Ok(all) => all,
+    };
+    sort(&mut all);
+    match find(&all, model) {
+        _ if model.is_empty() => (true, tr("It answers. Now choose a model.", "Responde. Ahora elige un modelo.").into(), all),
+        None => (false, format!("{} {model}", tr("It answers, but this model is not in its list:", "Responde, pero este modelo no está en su lista:")), all),
+        Some(_) => (true, works().into(), all),
     }
 }
 
+pub fn works() -> &'static str {
+    tr("It works.", "Funciona.")
+}
+
 /// The "Test" button: whether the service answers and knows the model. Slow.
-pub fn test(s: &Settings) -> (bool, String) {
+pub fn test(s: &Settings) -> Found {
     match ready(s) {
         Ok((server, key)) => check(&server, key.as_deref(), &s.model),
-        Err(e) => (false, e),
+        Err(e) => (false, e, vec![]),
     }
 }
 
@@ -356,7 +374,10 @@ mod tests {
         assert_ne!(answer(404, ""), answer(429, ""));
         let list = r#"{"data":[{"id":"models/gemini-x"},{"id":"llama3:latest"}]}"#;
         let all = models(200, list).unwrap();
-        assert!(has(&all, "gemini-x") && has(&all, "llama3") && has(&all, "llama3:latest") && !has(&all, "llama"));
+        assert_eq!(["gemini-x", "llama3", "llama3:latest", "llama"].map(|m| find(&all, m)), [Some(0), Some(1), Some(1), None]);
+        let mut all = ["gemini-embedding-1", "gemini-9-flash", "gemini-9-flash-image", "a"].map(String::from);
+        sort(&mut all);
+        assert_eq!(all, ["a", "gemini-9-flash", "gemini-9-flash-image", "gemini-embedding-1"].map(String::from));
         assert!(models(200, "{}").is_err() && models(404, list).is_err() && models(401, "").is_err());
         let none = Server { base: "http://localhost:1/v1".into(), host: "localhost".into(), key_name: String::new(), online: false };
         assert!(ask(&none, None, "m", "x", &"a".repeat(MOST_SENT + 1), &AtomicBool::new(false)).unwrap_err().contains("100,000"));
@@ -399,7 +420,7 @@ mod tests {
         assert!(heard.starts_with("POST /v1/chat/completions ") && heard.contains("Authorization: Bearer sk-test") && heard.contains("Hello"), "{heard}");
 
         let (s, heard) = serve(http("200 OK", "", r#"{"data":[{"id":"m"}]}"#), none);
-        assert!(check(&s, None, "m").0);
+        assert_eq!(check(&s, None, "m"), (true, works().into(), vec!["m".into()]));
         let heard = heard.join().unwrap();
         assert!(heard.starts_with("GET /v1/models ") && !heard.contains("Authorization"), "{heard}");
 

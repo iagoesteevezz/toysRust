@@ -280,7 +280,6 @@
   "Invalid regular expression.": "Неприпустимий регулярний вираз.",
   "Invalid security key": "Неприпустимий ключ безпеки",
   "It answers, but this model is not in its list:": "Служба відповідає, але цієї моделі немає в її списку:",
-  "It answers. Now write the name of a model.": "Служба відповідає. Тепер введіть назву моделі.",
   "It collides with a mapping that uses another side of the same modifier.": "Конфлікт із зіставленням, яке використовує інший бік того самого модифікатора.",
   "It could not be written to the registry": "Не вдалося записати в реєстр",
   "It works.": "Усе працює.",
@@ -1644,5 +1643,8 @@
   "These are profiles of Power Display" : "Це профілі Power Display",
   "There are none yet: create one there first" : "Їх поки немає: спершу створіть один там",
   "Power Display is off: it must be on, with a profile created there" : "Power Display вимкнено: його треба ввімкнути та створити там профіль",
-  "Open Power Display" : "Відкрити Power Display"
+  "Open Power Display" : "Відкрити Power Display",
+  "It answers. Now choose a model." : "Сервіс відповідає. Тепер виберіть модель.",
+  "Choose from the list" : "Вибрати зі списку",
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "Ті, що є в сервісу. Для перекладу чи стислого викладу достатньо невеликої та швидкої."
 }

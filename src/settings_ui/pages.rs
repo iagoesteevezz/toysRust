@@ -64,6 +64,8 @@ pub enum Kind {
     JumpPreview,
     /// Light Switch's location, chosen in a dialog.
     Location,
+    /// Advanced Paste's key and model of AI, typed or chosen from those the service has.
+    Model,
     /// Light Switch's picture of the day, and the warning that replaces it without a location.
     Timeline,
     LocationWarning,
@@ -722,7 +724,7 @@ pub const PAGES: &[Page] = &[
                 ("openai", ("OpenAI", "OpenAI")), ("openrouter", ("OpenRouter", "OpenRouter")), ("other", ("Other", "Otro")),
             ] }), "ai_enabled", false),
             with(only_word(field("ai_address", ("Address", "Dirección"), Kind::Text), "ai_provider", "ollama", OTHER), "ai_enabled", false),
-            with(card("ai_model", ("Model", "Modelo"), ("Its name as the service writes it.", "Su nombre tal como lo escribe el servicio."), Kind::Text), "ai_enabled", false),
+            with(card("ai_model", ("Model", "Modelo"), ("Its name as the service writes it.", "Su nombre tal como lo escribe el servicio."), Kind::Model), "ai_enabled", false),
         ],
     },
     Page {
