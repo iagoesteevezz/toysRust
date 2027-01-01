@@ -644,7 +644,9 @@ impl View for Launcher {
                 self.shown();
                 // The box starts over, with its whole text selected.
                 ui.reset_text(id_of(1, "search"));
-                move_to_place(self.cfg.position, ui.size.0, self.height());
+                let (position, width, height) = (self.cfg.position, ui.size.0, self.height());
+                // Later, because a monitor with another scale makes Windows send messages that change `ui`.
+                ui.after.push(Box::new(move || move_to_place(position, width, height)));
             }
             Notice::Message(m) if m == EXIT => {
                 self.quit = true;
@@ -700,7 +702,12 @@ fn place(position: i64) -> (i32, i32, f32) {
 fn move_to_place(position: i64, width: f32, height: f32) {
     let (middle, top, scale) = place(position);
     let (w, h) = ((width * scale) as i32, (height * scale) as i32);
-    let _ = unsafe { SetWindowPos(crate::sys::host(), None, middle - w / 2, top, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS) };
+    let (x, flags) = (middle - w / 2, SWP_NOZORDER | SWP_NOACTIVATE);
+    unsafe {
+        // Crossing to that monitor rescales the window, so the size, already in its pixels, goes after.
+        let _ = SetWindowPos(crate::sys::host(), None, x, top, 0, 0, flags | SWP_NOSIZE);
+        let _ = SetWindowPos(crate::sys::host(), None, x, top, w, h, flags);
+    }
 }
 
 fn send(w: HWND, text: &str) {
@@ -824,6 +831,15 @@ mod tests {
         me.put = Some(query.into());
         me.refresh();
         me
+    }
+
+    /// Moved while the view is held, it would miss the scale of the monitor it goes to.
+    #[test]
+    fn it_moves_to_its_monitor_once_the_view_is_free() {
+        let root = std::env::temp_dir().join(format!("toysrust-run-monitor-{}", std::process::id()));
+        let (mut view, mut ui) = (open(&root, ""), Ui::new(Theme::plain(true, Argb::rgb(0x4CC2FF))).unwrap());
+        view.notice(&mut ui, Notice::Message(SHOW.into()));
+        assert_eq!(ui.after.len(), 1);
     }
 
     #[test]
