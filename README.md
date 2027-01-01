@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3.6 MB</h3>of memory with 15 utilities on<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>process in the background<br><sub>PowerToys: 4 when measured</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>on disk<br><sub>PowerToys: 1,062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>utilities<br><sub>in 16 languages</sub></td>
+    <td align="center" width="25%"><h3>42</h3>utilities<br><sub>in 17 languages</sub></td>
   </tr>
 </table>
 
@@ -161,6 +161,15 @@ Every utility has its section in [the guide](docs/utilities.md): shortcut, optio
 3. Open the file. To keep it, choose **Install on this computer** in Settings › Updates.
 
 <details>
+<summary><b>Coming from PowerToys</b></summary>
+
+- Your settings are there from the start: ToysRust uses the same folder, `%LOCALAPPDATA%\Microsoft\PowerToys`. It changes only what you change, and keeps whatever it does not know.
+- You can uninstall PowerToys: that folder stays. Only Command Palette's settings go with it. To keep them, first copy what is in `%LOCALAPPDATA%\Packages\Microsoft.CommandPalette_8wekyb3d8bbwe\LocalState` to `%LOCALAPPDATA%\Microsoft.CmdPal`.
+- You can also go back to PowerToys whenever you want, with your settings as they are.
+
+</details>
+
+<details>
 <summary><b>Updates, silent install and uninstall</b></summary>
 
 - It installs for your user only, without administrator rights, in `%LOCALAPPDATA%\Programs\ToysRust`, with a Start menu shortcut.
@@ -286,6 +295,8 @@ Every release is built from this repository by [GitHub Actions](.github/workflow
   <a href="https://github.com/JasimAlrawie"><img src="docs/readme/contributors/JasimAlrawie.svg" width="110" alt="Jasim Alrawie"></a>
   <a href="https://github.com/crazyro6"><img src="docs/readme/contributors/crazyro6.svg" width="110" alt="crazyro6"></a>
   <a href="https://github.com/aman-2882"><img src="docs/readme/contributors/aman-2882.svg" width="110" alt="aman-2882"></a>
+  <a href="https://github.com/imissapixel"><img src="docs/readme/contributors/imissapixel.svg" width="110" alt="Fernando Pereira"></a>
+  <a href="https://github.com/MaelDLO"><img src="docs/readme/contributors/MaelDLO.svg" width="110" alt="MaelDLO"></a>
 </p>
 
 ## Thanks

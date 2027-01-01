@@ -431,7 +431,6 @@
   "Paste as markdown" : "لصق بتنسيق Markdown",
   "Paste as plain text" : "لصق كنص عادي",
   "Paste with AI" : "اللصق بالذكاء الاصطناعي",
-  "Paste with AI…" : "اللصق بالذكاء الاصطناعي…",
   "Percent" : "نسبة مئوية",
   "Perform mathematical calculations" : "إجراء العمليات الحسابية",
   "Performance" : "الأداء",
@@ -1646,5 +1645,8 @@
   "Open Power Display" : "فتح Power Display",
   "It answers. Now choose a model." : "يستجيب. اختر الآن نموذجًا.",
   "Choose from the list" : "اختيار من القائمة",
-  "Those the service has. For translating or summarizing, a small and fast one is enough." : "النماذج المتوفرة لدى الخدمة. للترجمة أو التلخيص يكفي نموذج صغير وسريع."
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "النماذج المتوفرة لدى الخدمة. للترجمة أو التلخيص يكفي نموذج صغير وسريع.",
+  "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "ما تطلبه كثيرًا، باسم واختصار خاصين به. تجده أيضًا في نافذة Advanced Paste.",
+  "Turn Awake on or off" : "تشغيل Awake أو إيقافه",
+  "There is nothing in the clipboard history. Win + V turns it on." : "سجل الحافظة فارغ. يمكنك تشغيله بالضغط على Win + V."
 }

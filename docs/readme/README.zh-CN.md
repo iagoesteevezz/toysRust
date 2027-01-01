@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3.6 MB</h3>启用 15 个工具时的内存<br><sub>PowerToys:255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>个后台进程<br><sub>PowerToys：测量时为 4 个</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>磁盘占用<br><sub>PowerToys:1,062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>个实用工具<br><sub>支持 16 种语言</sub></td>
+    <td align="center" width="25%"><h3>42</h3>个实用工具<br><sub>支持 17 种语言</sub></td>
   </tr>
 </table>
 
@@ -159,6 +159,15 @@ ToysRust **启用 15 个工具时占用 3.6 MB 专用内存**。在 PowerToys �
 1. 从[最新版本](https://github.com/iagoesteevezz/toysRust/releases/latest)下载 `toysrust-…-x64.exe`(ARM 处理器的电脑请选择 `-arm64`)。
 2. 如果装有 PowerToys，请从通知区域图标退出它。两者不能同时运行。
 3. 打开该文件。若要安装，请在 Settings › Updates 中选择 **Install on this computer**（界面初始为英文）。
+
+<details>
+<summary><b>从 PowerToys 迁移</b></summary>
+
+- 你的设置从一开始就在：ToysRust 使用同一个文件夹 `%LOCALAPPDATA%\Microsoft\PowerToys`。它只更改你更改的内容，并保留它不认识的内容。
+- 你可以卸载 PowerToys：该文件夹会保留，只有 Command Palette 的设置会随之删除。若要保留，请先将 `%LOCALAPPDATA%\Packages\Microsoft.CommandPalette_8wekyb3d8bbwe\LocalState` 中的内容复制到 `%LOCALAPPDATA%\Microsoft.CmdPal`。
+- 你也可以随时带着现有设置回到 PowerToys。
+
+</details>
 
 <details>
 <summary><b>更新、静默安装和卸载</b></summary>

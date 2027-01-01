@@ -4,6 +4,7 @@ use super::{ext, options, pages::{Art, Cmd, Ctx, Do, ENTER, Item, Page, Sys, cmd
 use crate::{
     app::{log_err, tr},
     material,
+    peek::{kind, raster},
     run::{self, Action, Icon},
     settings::Store,
     sys,
@@ -14,7 +15,7 @@ use std::{collections::HashMap, path::{Path, PathBuf}, rc::Rc, sync::mpsc};
 use windows::{
     Win32::{
         Foundation::*,
-        Graphics::Gdi::*,
+        Graphics::{Direct2D::{Common::D2D_RECT_F, *}, DirectWrite::*, Gdi::*},
         System::{Com::*, Threading::*},
         UI::{HiDpi::*, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
     },
@@ -30,7 +31,7 @@ const BAR: f32 = 40.;
 const ROW_H: f32 = 44.;
 /// Part of the width that the list keeps when the details pane is shown.
 const LIST: f32 = 0.6;
-const SHOW: &str = "show";
+pub(super) const SHOW: &str = "show";
 const EXIT: &str = "exit";
 /// Followed by the id of a command to run, for its own shortcut.
 const COMMAND: &str = "command:";
@@ -93,6 +94,8 @@ pub struct Extensions {
     pub replies: Option<mpsc::Receiver<ext::Reply>>,
     /// Their top-level commands, as items.
     top: Vec<Item>,
+    /// What they offer for the dock.
+    bands: Vec<Item>,
     pages: HashMap<u32, ext::Page>,
     /// The command whose page is awaited.
     opening: Option<u32>,
@@ -109,8 +112,11 @@ impl Extensions {
         }
     }
 
-    fn load(&mut self, disabled: &[String]) {
-        if self.requests.is_some() && self.loaded_without.as_deref() != Some(disabled) {
+    /// At the start and each time it is shown, as one may have been installed meanwhile.
+    pub(super) fn load(&mut self, disabled: &[String]) {
+        if self.loaded_without.as_deref() == Some(disabled) {
+            self.ask(ext::Request::Installed(disabled.to_vec()));
+        } else if self.requests.is_some() {
             self.loaded_without = Some(disabled.to_vec());
             self.ask(ext::Request::Load(disabled.to_vec()));
         }
@@ -128,18 +134,59 @@ fn forever(name: &str) -> &'static str {
     })
 }
 
-/// A command of an extension as a row. Its icon is a glyph or a picture on disk.
-fn extension_item(e: &ext::Entry, provider: &'static str, from: &str) -> Item {
-    let art = match e.icon.chars().next() {
+/// The icon of a command of an extension: a glyph or a picture on disk.
+pub(super) fn extension_art(e: &ext::Entry) -> Art {
+    match e.icon.chars().next() {
+        Some(_) if !e.font.is_empty() => Art::Font(e.icon.clone(), e.font.clone()),
         Some(glyph) if e.icon.chars().count() == 1 => Art::Glyph(glyph),
+        _ if Path::new(&e.icon).is_absolute() && e.icon.to_lowercase().ends_with(".svg") => Art::Drawing(e.icon.clone()),
         _ if Path::new(&e.icon).is_absolute() && Path::new(&e.icon).is_file() => Art::Image(Icon::Shell(e.icon.clone())),
         _ => Art::Glyph('\u{ECAA}'),
-    };
+    }
+}
+
+/// Draws the art that only extensions have, in a square of side `size`. The glyph of a font may stick out of it, but
+/// not out of `within`.
+pub(super) fn draw_extension_art(ui: &mut Ui, art: &Art, cx: f32, cy: f32, size: f32, within: Rect) {
+    let at = rect(cx - size / 2., cy - size / 2., size, size);
+    let square = D2D_RECT_F { left: at.x, top: at.y, right: at.right(), bottom: at.bottom() };
+    let look = (format!("{art:?}"), [at.x, at.y, size].map(f32::to_bits));
+    match art {
+        Art::Font(glyph, font) => {
+            let (factory, ink) = (ui.text.factory().clone(), ui.th.ink.d2d());
+            let (glyph, font): (Vec<u16>, _) = (glyph.encode_utf16().collect(), HSTRING::from(font));
+            let look = (look, ui.th.dark);
+            ui.clipped(within, |ui| ui.custom_as(within, look, move |ctx| unsafe {
+                let format = factory.CreateTextFormat(&font, None, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, size, w!(""))?;
+                format.SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP)?;
+                format.SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER)?;
+                format.SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER)?;
+                let brush = ctx.CreateSolidColorBrush(&ink, None)?;
+                ctx.DrawText(&glyph, &format, &square, &brush, D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT, DWRITE_MEASURING_MODE_NATURAL);
+                Ok(())
+            }));
+        }
+        Art::Drawing(path) => {
+            let path = path.clone();
+            ui.custom_as(at, look, move |ctx| {
+                let Ok(data) = std::fs::read(&path) else { return Ok(()) };
+                let (w, h) = kind::decode_text(&data).and_then(|t| kind::svg_size(&t)).unwrap_or((size, size));
+                let k = size / w.max(h);
+                let (left, top) = (cx - w * k / 2., cy - h * k / 2.);
+                unsafe { raster::draw_svg(ctx, &data, (w, h), D2D_RECT_F { left, top, right: left + w * k, bottom: top + h * k }) }.map(drop)
+            });
+        }
+        _ => {}
+    }
+}
+
+/// A command of an extension as a row.
+fn extension_item(e: &ext::Entry, provider: &'static str, from: &str) -> Item {
     let sub = if e.sub.is_empty() { from } else { &e.sub };
     let name = if e.name.is_empty() { tr("Open", "Abrir") } else { &e.name };
-    let mut item = Item::new(provider, e.title.clone(), sub, art, cmd(name, '\u{E8A7}', ENTER, Do::Extension(e.handle)));
+    let mut item = Item::new(provider, e.title.clone(), sub, extension_art(e), cmd(name, '\u{E8A7}', ENTER, Do::Extension(e.handle)));
     item.id = e.id.clone();
-    item.more = e.more.iter().map(|(name, handle)| cmd(name.clone(), '\u{E768}', (0, false, false), Do::Extension(*handle))).collect();
+    item.more = e.more.iter().map(|m| cmd(m.name.clone(), '\u{E768}', (0, false, false), Do::Extension(m.handle))).collect();
     item
 }
 
@@ -189,7 +236,7 @@ impl Palette {
     }
 
     fn ctx(&self) -> Ctx<'_> {
-        Ctx { sys: &*self.sys, cfg: &self.cfg, state: &self.state, dir: &self.dir, root: self.root.clone(), extra: &self.extensions.top }
+        Ctx { sys: &*self.sys, cfg: &self.cfg, state: &self.state, dir: &self.dir, root: self.root.clone(), extra: &self.extensions.top, bands: &self.extensions.bands }
     }
 
     pub fn refresh(&mut self) {
@@ -210,8 +257,9 @@ impl Palette {
         }
         // A content page is one row, with its text beside it.
         if !page.text.is_empty() {
-            let mut item = Item::new(provider, page.title.clone(), "", Art::Glyph('\u{E8A5}'), cmd(tr("Copy", "Copiar"), '\u{E8C8}', ENTER, Do::Act(Action::Copy(page.text.clone()))));
-            item.details = page.text.clone();
+            let text: String = page.text.iter().map(|t| t.0.as_str()).collect();
+            let mut item = Item::new(provider, page.title.clone(), "", Art::Glyph('\u{E8A5}'), cmd(tr("Copy", "Copiar"), '\u{E8C8}', ENTER, Do::Act(Action::Copy(text.clone()))));
+            item.details = text;
             items.push(item);
         }
         if page.dynamic { items } else { matching(self.query.trim(), items) }
@@ -224,10 +272,11 @@ impl Palette {
         for reply in replies {
             match reply {
                 ext::Reply::Providers(providers) => {
-                    self.extensions.top = providers.iter().flat_map(|p| {
+                    let items = |of: fn(&ext::Provider) -> &Vec<ext::Entry>| providers.iter().flat_map(|p| {
                         let id = forever(&p.id);
-                        p.commands.iter().map(move |e| extension_item(e, id, &p.name))
+                        of(p).iter().map(move |e| extension_item(e, id, &p.name))
                     }).collect();
+                    (self.extensions.top, self.extensions.bands) = (items(|p| &p.commands), items(|p| &p.bands));
                     self.refresh_in_place();
                 }
                 ext::Reply::Page(page) => {
@@ -242,6 +291,9 @@ impl Palette {
                 }
                 ext::Reply::Done(outcome) => self.outcome(ui, outcome),
                 ext::Reply::Status(message) => self.extensions.message = message,
+                ext::Reply::Found(handle) => self.perform(ui, "", Do::Extension(handle)),
+                // Only the dock asks for them.
+                ext::Reply::Bands(_) => {}
             }
         }
     }
@@ -596,6 +648,7 @@ impl Palette {
                     ui.image(rect(cx - size / 2., cy - size / 2., size, size), &image);
                 }
             }
+            Art::Font(..) | Art::Drawing(_) => draw_extension_art(ui, art, cx, cy, size, rect(cx - size / 2., cy - size / 2., size, size)),
         }
     }
 
@@ -688,7 +741,21 @@ impl Palette {
             let mut y = pane.y + 80.;
             let title: String = item.title.chars().take(120).collect();
             y += ui.paragraph(&title, Style { size: 16., weight: 600, ..BODY }, pane.x + 16., y, w, ui.th.ink) + 8.;
-            ui.paragraph(&item.details, CAPTION, pane.x + 16., y, w, ui.th.ink2);
+            let page = if let Page::Extension(handle) = self.page { self.extensions.pages.get(&handle) } else { None };
+            let Some(pieces) = page.map(|p| &p.text).filter(|t| !t.is_empty()) else {
+                ui.paragraph(&item.details, CAPTION, pane.x + 16., y, w, ui.th.ink2);
+                return;
+            };
+            for (text, as_it_comes) in pieces {
+                y += if *as_it_comes {
+                    // Made smaller rather than broken, as a drawing would be lost.
+                    let needed = ui.measure(text, Style { size: 12., ..MONO });
+                    let style = Style { size: (12. * w / needed.max(1.)).clamp(6., 12.), ..MONO };
+                    ui.lines(text, style, pane.x + 16., y, ui.th.ink2)
+                } else {
+                    ui.paragraph(text, CAPTION, pane.x + 16., y, w, ui.th.ink2)
+                };
+            }
         });
     }
 
@@ -1011,7 +1078,7 @@ impl View for Palette {
                 } else {
                     self.put = Some(self.query.clone());
                 }
-                self.move_to_place();
+                self.move_to_place(ui);
             }
             Notice::Message(m) if m == EXIT => {
                 self.quit = true;
@@ -1022,8 +1089,11 @@ impl View for Palette {
                 self.read();
                 self.home();
                 if let Some(item) = self.command_item(id) {
-                    self.move_to_place();
+                    self.move_to_place(ui);
                     self.perform(ui, &item.id, item.primary.does);
+                } else {
+                    self.move_to_place(ui);
+                    self.extensions.ask(ext::Request::Find(id.into()));
                 }
             }
             Notice::Placed => {
@@ -1094,13 +1164,19 @@ impl Palette {
         }
     }
 
-    fn move_to_place(&self) {
+    fn move_to_place(&self, ui: &mut Ui) {
         // In place, it stays where it was left.
         if self.cfg.summon_on == 3 {
             return;
         }
         let (x, y, w, h) = self.place();
-        let _ = unsafe { SetWindowPos(sys::host(), None, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS) };
+        // Later, because a monitor with another scale makes Windows send messages that change `ui`.
+        ui.after.push(Box::new(move || unsafe {
+            let flags = SWP_NOZORDER | SWP_NOACTIVATE;
+            // Crossing to that monitor rescales the window, so the size, already in its pixels, goes after.
+            let _ = SetWindowPos(sys::host(), None, x, y, 0, 0, flags | SWP_NOSIZE);
+            let _ = SetWindowPos(sys::host(), None, x, y, w, h, flags);
+        }));
     }
 
     /// Where the user has just left it, and the size of the screen it is on.
@@ -1116,7 +1192,7 @@ impl Palette {
     }
 }
 
-fn send(w: HWND, text: &str) {
+pub(super) fn send(w: HWND, text: &str) {
     use windows::Win32::System::DataExchange::COPYDATASTRUCT;
     let data = COPYDATASTRUCT { dwData: 0, cbData: text.len() as u32, lpData: text.as_ptr() as *mut _ };
     let _ = unsafe { SendMessageTimeoutW(w, WM_COPYDATA, WPARAM(0), LPARAM(&data as *const _ as isize), SMTO_ABORTIFHUNG, 500, None) };
@@ -1176,7 +1252,7 @@ pub fn close(private: bool) {
 
 /// Windows reads the description of the extensions' interfaces from beside the program, to pass
 /// their calls between processes.
-fn write_metadata() {
+pub(super) fn write_metadata() {
     let bytes = include_bytes!("../../assets/cmdpal/Microsoft.CommandPalette.Extensions.winmd");
     let Some(file) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("Microsoft.CommandPalette.Extensions.winmd"))) else { return };
     if std::fs::metadata(&file).is_ok_and(|m| m.len() == bytes.len() as u64) {
@@ -1234,7 +1310,8 @@ pub fn run(root: PathBuf, private: bool, icon: HICON) -> Result<()> {
         match view.command_item(&id) {
             Some(Item { primary: Cmd { does: Do::Go(page), .. }, .. }) => view.go(page),
             Some(item) => view.set_query(&item.title),
-            None => {}
+            // The extensions are still starting: theirs is opened once they have.
+            None => view.extensions.ask(ext::Request::Find(id)),
         }
     }
     let theme = Theme::load(view.mode());

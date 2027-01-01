@@ -431,7 +431,6 @@
   "Paste as markdown" : "粘贴为 Markdown",
   "Paste as plain text" : "粘贴为纯文本",
   "Paste with AI" : "使用 AI 粘贴",
-  "Paste with AI…" : "使用 AI 粘贴…",
   "Percent" : "百分比",
   "Perform mathematical calculations" : "执行数学计算",
   "Performance" : "性能",
@@ -1646,5 +1645,8 @@
   "Open Power Display" : "打开 Power Display",
   "It answers. Now choose a model." : "有响应。现在请选择一个模型。",
   "Choose from the list" : "从列表中选择",
-  "Those the service has. For translating or summarizing, a small and fast one is enough." : "该服务提供的模型。翻译或总结用小而快的就够了。"
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "该服务提供的模型。翻译或总结用小而快的就够了。",
+  "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "您常用的要求，可设置名称和专用快捷键。也会显示在 Advanced Paste 的窗口中。",
+  "Turn Awake on or off" : "打开或关闭 Awake",
+  "There is nothing in the clipboard history. Win + V turns it on." : "剪贴板历史记录为空。按 Win + V 可将其打开。"
 }

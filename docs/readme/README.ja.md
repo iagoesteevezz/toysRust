@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3.6 MB</h3>15 個のユーティリティ有効時のメモリ<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>バックグラウンドのプロセス<br><sub>PowerToys: 測定時 4</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>ディスク使用量<br><sub>PowerToys: 1,062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>ユーティリティ<br><sub>16 言語に対応</sub></td>
+    <td align="center" width="25%"><h3>42</h3>ユーティリティ<br><sub>17 言語に対応</sub></td>
   </tr>
 </table>
 
@@ -159,6 +159,15 @@ PC: AMD Ryzen 5 7600X、メモリ 32 GB、Windows 11 Pro。2026 年 12 月。
 1. [最新リリース](https://github.com/iagoesteevezz/toysRust/releases/latest)から `toysrust-…-x64.exe`(ARM プロセッサの PC では `-arm64`) をダウンロードします。
 2. PowerToys を使っている場合は、通知領域のアイコンから終了します。2 つは同時に動きません。
 3. ファイルを開きます。インストールするには Settings › Updates の **Install on this computer** を選びます(最初の表示は英語です)。
+
+<details>
+<summary><b>PowerToys から移る場合</b></summary>
+
+- 設定は最初からそのまま使えます。ToysRust は同じフォルダー `%LOCALAPPDATA%\Microsoft\PowerToys` を使います。変更するのはあなたが変えた項目だけで、知らない項目はそのまま残します。
+- PowerToys はアンインストールできます。このフォルダーは残ります。消えるのは Command Palette の設定だけです。残すには、先に `%LOCALAPPDATA%\Packages\Microsoft.CommandPalette_8wekyb3d8bbwe\LocalState` の中身を `%LOCALAPPDATA%\Microsoft.CmdPal` にコピーしてください。
+- いつでも今の設定のまま PowerToys に戻れます。
+
+</details>
 
 <details>
 <summary><b>更新、サイレントインストール、アンインストール</b></summary>

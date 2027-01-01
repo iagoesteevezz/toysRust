@@ -9,7 +9,7 @@ pub mod kind;
 mod load;
 pub mod markdown;
 mod page;
-mod raster;
+pub(crate) mod raster;
 mod shell;
 mod web;
 #[cfg(test)]

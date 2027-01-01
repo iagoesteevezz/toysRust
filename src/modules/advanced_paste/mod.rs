@@ -8,6 +8,7 @@ mod window;
 use super::*;
 use crate::{app::{log_err, tr}, ocr, sys::{self, Event}};
 use clip::{Clip, Out};
+use serde_json::{Value, json};
 use std::{path::PathBuf, thread::JoinHandle, time::{Duration, Instant}};
 use windows::{
     Win32::{Foundation::*, System::DataExchange::GetClipboardSequenceNumber, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}},
@@ -32,6 +33,7 @@ pub enum Action {
 }
 
 const ACTIONS: [Action; 8] = [Action::Plain, Action::Markdown, Action::Json, Action::ImageToText, Action::TxtFile, Action::PngFile, Action::JpgFile, Action::HtmlFile];
+const FIRST_PROMPT: u8 = 1 + ACTIONS.len() as u8;
 const PASTE_AS_FILE: &str = "additional-actions/paste-as-file";
 
 impl Action {
@@ -80,6 +82,34 @@ impl Action {
     }
 }
 
+/// What the AI is asked often, kept with a name. In the settings where PowerToys has its custom actions.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Prompt {
+    pub id: i64,
+    pub name: String,
+    pub prompt: String,
+    pub keys: Hotkey,
+}
+
+pub(crate) const PROMPTS: &str = "custom-actions";
+
+/// Every one saved, as it is in the file.
+pub(crate) fn saved_prompts(p: &Props) -> Vec<Value> {
+    let v = &p.0["properties"][PROMPTS];
+    v.get("value").unwrap_or(v).as_array().cloned().unwrap_or_default()
+}
+
+/// Those in use.
+pub(crate) fn prompts(p: &Props) -> Vec<Prompt> {
+    let read = |v: &Value| {
+        let text = |k: &str| v[k].as_str().unwrap_or_default().trim().to_string();
+        let keys = Props(&json!({ "properties": { "keys": v["shortcut"] } })).hotkey("keys", Default::default());
+        let usable = v["isShown"].as_bool().unwrap_or(true) && !text("name").is_empty() && !text("prompt").is_empty();
+        usable.then(|| Some(Prompt { id: v["id"].as_i64()?, name: text("name"), prompt: text("prompt"), keys }))?
+    };
+    saved_prompts(p).iter().filter_map(read).collect()
+}
+
 #[derive(Default)]
 struct Options {
     /// The actions that the window offers, with their shortcuts.
@@ -91,6 +121,8 @@ struct Options {
     quality: i32,
     /// "Paste with AI", if it is on and may be used.
     ai: Option<ai::Settings>,
+    /// Only with it.
+    prompts: Vec<Prompt>,
 }
 
 fn options(p: &Props) -> Options {
@@ -111,14 +143,16 @@ fn options(p: &Props) -> Options {
         };
         Some((a, keys))
     });
+    let ai = p.bool("ai_enabled", false).then(|| ai::Settings::read(p)).filter(|s| !ai::server(s).is_ok_and(|s| ai::forbidden(&s).is_some()));
     Options {
+        prompts: if ai.is_some() { prompts(p) } else { vec![] },
         actions: actions.collect(),
         open: p.hotkey("advanced-paste-ui-hotkey", keys(true, false, true, false, b'V')),
         preview: p.bool("EnableClipboardPreview", true),
         result_preview: p.bool("ShowCustomPreview", true),
         close_on_blur: p.bool("CloseAfterLosingFocus", false),
         quality: p.int("paste-as-jpg-quality", 90, 1..=100),
-        ai: p.bool("ai_enabled", false).then(|| ai::Settings::read(p)).filter(|s| !ai::server(s).is_ok_and(|s| ai::forbidden(&s).is_some())),
+        ai,
     }
 }
 
@@ -283,15 +317,19 @@ impl Module for AdvancedPaste {
     fn configure(&mut self, p: &Props) {
         self.o = options(p);
     }
-    /// 0 opens the window; then each action, in the order of `ACTIONS`.
+    /// 0 opens the window; then each action, in the order of `ACTIONS`, and each saved prompt.
     fn hotkeys(&self) -> Vec<(u8, Hotkey, bool)> {
         let actions = self.o.actions.iter().map(|&(a, k)| (1 + a as u8, k, false));
-        [(0, self.o.open, false)].into_iter().chain(actions).collect()
+        let prompts = self.o.prompts.iter().zip(FIRST_PROMPT..=u8::MAX).map(|(p, n)| (n, p.keys, false));
+        [(0, self.o.open, false)].into_iter().chain(actions).chain(prompts).collect()
     }
     fn event(&mut self, ev: &Event) {
         let Event::Hotkey { id, .. } = *ev else { return };
         if id == 0 {
             crate::settings_ui::open_window(crate::settings_ui::Window::Paste, &self.cx.store.root, self.cx.private, sys::host());
+        } else if id >= FIRST_PROMPT {
+            let Some(p) = self.o.prompts.get((id - FIRST_PROMPT) as usize) else { return };
+            crate::settings_ui::open_prompt(&self.cx.store.root, self.cx.private, sys::host(), p.id);
         } else if self.job.as_ref().is_none_or(JoinHandle::is_finished) {
             let Some(&action) = ACTIONS.get(id as usize - 1) else { return };
             let (owner, target, quality) = (sys::host().0 as isize, focus(), self.o.quality);
@@ -307,7 +345,6 @@ impl Module for AdvancedPaste {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     #[test]
     fn pasting_back_waits_for_the_window_to_get_the_focus() {
@@ -333,6 +370,16 @@ mod tests {
         let o = options(&Props(&v));
         assert_eq!(o.actions[3..].iter().map(|a| a.0).collect::<Vec<_>>(), [Action::ImageToText, Action::PngFile]);
         assert_eq!(o.actions[3].1.key, 65);
+    }
+
+    #[test]
+    fn saved_prompts_are_read_as_powertoys_writes_them() {
+        let one = |id: i64, name: &str, shown: bool| json!({"id": id, "name": name, "description": "", "prompt": " Do it ", "provider-id": "x", "isShown": shown, "shortcut": {"win": true, "ctrl": false, "alt": true, "shift": false, "code": 80}});
+        let mut v = json!({"properties": {"ai_enabled": {"value": true}, "custom-actions": {"value": [one(4, "English", true), one(5, "Hidden", false), one(6, " ", true), {"name": "no id", "prompt": "x"}]}}});
+        let o = options(&Props(&v));
+        assert_eq!(o.prompts, [Prompt { id: 4, name: "English".into(), prompt: "Do it".into(), keys: keys(true, false, false, true, b'P') }]);
+        v["properties"]["ai_enabled"]["value"] = json!(false);
+        assert!(options(&Props(&v)).prompts.is_empty(), "nothing is sent while the AI is off");
     }
 
     #[test]

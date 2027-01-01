@@ -6,7 +6,7 @@ name of the resource: `Resources/X/Header` is `X.Header`.
 | Files | From |
 |---|---|
 | `en.json` | `src/settings-ui/Settings.UI/Strings/en-us/Resources.resw` of the PowerToys repository |
-| `es`, `fr`, `de`, `it`, `pt` (pt-BR), `ja`, `zh` (zh-CN), `ru`, `pl`, `tr`, `ko`, `uk`, `nl`, `tw` (zh-TW), `ar` (ar-SA) `.json` | `WinUI3Apps/PowerToys.Settings.pri` of PowerToys 0.103 |
+| `es`, `fr`, `de`, `it`, `pt` (pt-BR), `ja`, `zh` (zh-CN), `ru`, `pl`, `tr`, `ko`, `uk`, `nl`, `tw` (zh-TW), `ar` (ar-SA), `cs` (cs-CZ) `.json` | `WinUI3Apps/PowerToys.Settings.pri` of PowerToys 0.103 |
 | `<window>/<code>.json` | The window's own PRI in `WinUI3Apps` of PowerToys 0.103, English included |
 
 | Folder | PRI |

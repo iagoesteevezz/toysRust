@@ -8,7 +8,7 @@
 //! qualifiers, such as the language, of each candidate) and `[mrm_dataitem]` (the texts).
 use std::collections::{BTreeMap, BTreeSet};
 
-const LANGUAGES: [(&str, &str); 16] = [("en", "en-US"), ("es", "es-ES"), ("fr", "fr-FR"), ("de", "de-DE"), ("it", "it-IT"), ("pt", "pt-BR"), ("ja", "ja-JP"), ("zh", "zh-CN"), ("ru", "ru-RU"), ("pl", "pl-PL"), ("tr", "tr-TR"), ("ko", "ko-KR"), ("uk", "uk-UA"), ("nl", "nl-NL"), ("tw", "zh-TW"), ("ar", "ar-SA")];
+const LANGUAGES: [(&str, &str); 17] = [("en", "en-US"), ("es", "es-ES"), ("fr", "fr-FR"), ("de", "de-DE"), ("it", "it-IT"), ("pt", "pt-BR"), ("ja", "ja-JP"), ("zh", "zh-CN"), ("ru", "ru-RU"), ("pl", "pl-PL"), ("tr", "tr-TR"), ("ko", "ko-KR"), ("uk", "uk-UA"), ("nl", "nl-NL"), ("tw", "zh-TW"), ("ar", "ar-SA"), ("cs", "cs-CZ")];
 const LANGUAGE_QUALIFIER: u16 = 0;
 
 /// Little-endian reader over a part of the file.

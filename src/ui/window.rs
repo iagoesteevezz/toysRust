@@ -452,6 +452,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             input(hwnd, |ui, v| ui.mouse_up(v, ui.flip(client(point(lp)))));
             let _ = unsafe { ReleaseCapture() };
         }
+        WM_RBUTTONUP => input(hwnd, |ui, v| ui.right_click(v, ui.flip(client(point(lp))))),
         WM_CAPTURECHANGED => {
             with(|w| w.ui.mouse_cancel());
         }
@@ -651,6 +652,10 @@ pub fn take_focus() {
     quiet::stop();
     unsafe {
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & !(WS_EX_NOACTIVATE.0 as isize));
+        // Nor is it over the rest any more.
+        if with(|w| w.flyout) != Some(true) {
+            let _ = SetWindowPos(hwnd, Some(HWND_NOTOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        }
         sys::empty_input();
         let _ = SetForegroundWindow(hwnd);
     }

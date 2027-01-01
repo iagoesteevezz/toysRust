@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3,6 MB</h3>de memoria con 15 utilidades activas<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>proceso en segundo plano<br><sub>PowerToys: 4 al medirlo</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>en disco<br><sub>PowerToys: 1062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>utilidades<br><sub>en 16 idiomas</sub></td>
+    <td align="center" width="25%"><h3>42</h3>utilidades<br><sub>en 17 idiomas</sub></td>
   </tr>
 </table>
 
@@ -159,6 +159,15 @@ Cada utilidad tiene su apartado en [la guía](../utilities.md) (en inglés): ata
 1. Descarga `toysrust-…-x64.exe` (`-arm64` si tu PC tiene un procesador ARM) de la [última versión](https://github.com/iagoesteevezz/toysRust/releases/latest).
 2. Cierra PowerToys desde su icono de la bandeja, si lo tienes. No funcionan los dos a la vez.
 3. Abre el archivo. Para dejarlo instalado, elige **Install on this computer** en Settings › Updates (la interfaz empieza en inglés).
+
+<details>
+<summary><b>Si vienes de PowerToys</b></summary>
+
+- Tus ajustes están ahí desde el principio: ToysRust usa la misma carpeta, `%LOCALAPPDATA%\Microsoft\PowerToys`. Solo cambia lo que tú cambias y conserva lo que no conoce.
+- Puedes desinstalar PowerToys: esa carpeta se queda. Solo se van los ajustes de Command Palette. Para conservarlos, copia antes lo que hay en `%LOCALAPPDATA%\Packages\Microsoft.CommandPalette_8wekyb3d8bbwe\LocalState` a `%LOCALAPPDATA%\Microsoft.CmdPal`.
+- También puedes volver a PowerToys cuando quieras, con tus ajustes tal como estén.
+
+</details>
 
 <details>
 <summary><b>Actualizaciones, instalación sin preguntas y desinstalar</b></summary>

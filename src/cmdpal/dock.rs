@@ -1,6 +1,6 @@
 //! Command Palette's dock: a bar along an edge of the screen, which Windows keeps other windows off,
 //! with the bands of `DockSettings`. A process of its own that ends when the dock is turned off.
-use super::{os, pages::{Art, Ctx, Do, Item, Sys}, settings::{self, Band, Config}, window::{self, spawn}, DOCK_FLAG};
+use super::{ext, os, pages::{Art, Ctx, Do, Item, Sys}, settings::{self, Band, Config, Pin}, window::{self, spawn}, DOCK_FLAG};
 use crate::{
     app::{log_err, tr},
     run::{self, Icon, plugins::Host},
@@ -24,6 +24,8 @@ use windows::{
 /// Thickness in device-independent pixels, for a horizontal and a vertical dock.
 const HIGH: f32 = 40.;
 const WIDE: f32 = 120.;
+/// Followed by the place, from 1, of what was chosen in the menu of a tile.
+const MENU: &str = "menu:";
 
 fn class(private: bool) -> PCWSTR {
     if private { w!("ToysRust.CmdPalDock-private") } else { w!("ToysRust.CmdPalDock") }
@@ -49,18 +51,33 @@ pub enum Tile {
     Network,
     /// A command: (id, title, picture, what it does).
     Command(String, String, Art, Do),
+    /// Something of a third-party extension, with the id that the palette finds it by.
+    Extension { item: ext::Entry, id: String, art: Option<Art>, titles: bool, subtitles: bool },
+}
+
+/// Whether a pin is of a third-party extension: those are named as the application they are in.
+fn third(pin: &Pin) -> bool {
+    pin.0.contains('!')
 }
 
 /// The tiles of one part of the dock. Bands of things we do not have are left out.
-pub fn tiles(bands: &[Band], commands: &[Item]) -> Vec<Tile> {
+pub fn tiles(bands: &[Band], commands: &[Item], extensions: &[ext::Shown]) -> Vec<Tile> {
+    let extension = |band: &Band, e: &ext::Entry| {
+        let id = if e.id.is_empty() { &band.pin.1 } else { &e.id };
+        Tile::Extension { item: e.clone(), id: id.clone(), art: (!e.icon.is_empty()).then(|| window::extension_art(e)), titles: band.titles, subtitles: band.subtitles }
+    };
+    let own = |id: &str| match id {
+        "com.microsoft.cmdpal.home" => Some(Tile::Home),
+        "com.microsoft.cmdpal.timedate.dockBand" => Some(Tile::Clock),
+        "com.microsoft.cmdpal.performanceWidget" => Some(Tile::Performance),
+        "com.microsoft.cmdpal.performanceWidget.networkSpeed" => Some(Tile::Network),
+        id => commands.iter().find(|c| c.id == id).map(|c| Tile::Command(c.id.clone(), c.title.clone(), c.art.clone(), c.primary.does.clone())),
+    };
     bands
         .iter()
-        .filter_map(|(_, id)| match id.as_str() {
-            "com.microsoft.cmdpal.home" => Some(Tile::Home),
-            "com.microsoft.cmdpal.timedate.dockBand" => Some(Tile::Clock),
-            "com.microsoft.cmdpal.performanceWidget" => Some(Tile::Performance),
-            "com.microsoft.cmdpal.performanceWidget.networkSpeed" => Some(Tile::Network),
-            id => commands.iter().find(|c| c.id == id).map(|c| Tile::Command(c.id.clone(), c.title.clone(), c.art.clone(), c.primary.does.clone())),
+        .flat_map(|band| match extensions.iter().find(|e| e.pin == band.pin) {
+            Some(found) => found.items.iter().map(|e| extension(band, e)).collect(),
+            None => Vec::from_iter(own(&band.pin.1)),
         })
         .collect()
 }
@@ -127,6 +144,11 @@ struct DockView {
     placed: bool,
     /// The applications, listed on another thread when one is pinned.
     apps: Option<mpsc::Receiver<Vec<run::plugins::App>>>,
+    /// The thread of the extensions, when something of theirs is pinned.
+    extensions: Option<(mpsc::Sender<ext::Request>, mpsc::Receiver<ext::Reply>)>,
+    shown: Vec<ext::Shown>,
+    /// The tile whose menu is open.
+    menu: Option<(Id, Tile)>,
 }
 
 impl DockView {
@@ -135,23 +157,87 @@ impl DockView {
         let host = Rc::new(os::Windows::new(system));
         let dir = settings::folder(&root, private);
         let cfg = Config::load(&dir);
-        let mut dock = Self { root, private, cfg, host, start: vec![], center: vec![], end: vec![], readings: Default::default(), next: 0., placed: false, apps: None };
+        let mut dock = Self { root, private, cfg, host, start: vec![], center: vec![], end: vec![], readings: Default::default(), next: 0., placed: false, apps: None, extensions: None, shown: vec![], menu: None };
         dock.read();
         dock
     }
 
     /// The dock's pins: provider and command.
-    fn pins(&self) -> Vec<Band> {
-        [&self.cfg.dock.start, &self.cfg.dock.center, &self.cfg.dock.end].into_iter().flatten().cloned().collect()
+    fn pins(&self) -> Vec<Pin> {
+        [&self.cfg.dock.start, &self.cfg.dock.center, &self.cfg.dock.end].into_iter().flatten().map(|b| b.pin.clone()).collect()
+    }
+
+    /// Starts the extensions of the pins. `wake` is signalled when there is something to read of them.
+    fn start_extensions(&mut self, wake: HANDLE) {
+        let pins = self.pins().into_iter().filter(|p| third(p) && self.cfg.enabled(&p.0)).collect();
+        let (replies, inbox) = mpsc::channel();
+        let requests = ext::start(ext::Outbox { replies, wake: wake.0 as usize });
+        let _ = requests.send(ext::Request::Bands(pins));
+        self.extensions = Some((requests, inbox));
+    }
+
+    /// Lets go of the extensions, which may work only while something shows their bands. One that hangs is not waited for.
+    fn leave_extensions(&mut self) {
+        let Some((requests, replies)) = self.extensions.take() else { return };
+        replies.try_iter().for_each(drop);
+        let _ = requests.send(ext::Request::Bands(vec![]));
+        while let Ok(reply) = replies.recv_timeout(std::time::Duration::from_millis(300)) {
+            if matches!(reply, ext::Reply::Bands(shown) if shown.is_empty()) {
+                break;
+            }
+        }
+    }
+
+    /// What the extensions' thread sends back.
+    fn replies(&mut self, ui: &mut Ui) {
+        let Some((requests, replies)) = &self.extensions else { return };
+        let mut questions = vec![];
+        for reply in replies.try_iter() {
+            match reply {
+                ext::Reply::Bands(shown) => self.shown = shown,
+                ext::Reply::Done(ext::Outcome::Confirm { question, handle }) => questions.push((question, handle, requests.clone())),
+                _ => {}
+            }
+        }
+        for (question, handle, requests) in questions {
+            ui.after.push(Box::new(move || {
+                if confirmed(&question) {
+                    let _ = requests.send(ext::Request::Run(handle));
+                }
+            }));
+        }
+        self.read();
+    }
+
+    fn run(&self, handle: u32) {
+        if let Some((requests, _)) = &self.extensions {
+            let _ = requests.send(ext::Request::Run(handle));
+        }
+    }
+
+    /// Does what was chosen in the menu, `n` from 1.
+    fn chosen(&mut self, ui: &mut Ui, n: usize) {
+        let Some((at, Tile::Extension { item: old, id: old_id, .. })) = self.menu.take() else { return };
+        // Signals wait while a menu is open. An item read again meanwhile has other handles.
+        self.replies(ui);
+        let parts = [&self.start, &self.center, &self.end];
+        let tile = parts.iter().enumerate().find_map(|(part, tiles)| tiles.iter().enumerate().find(|(n, _)| id_of(1, (part, *n)) == at)).map(|t| t.1);
+        let Some(Tile::Extension { item, id, .. }) = tile else { return };
+        let (Some(was), Some(now)) = (old.more.get(n.wrapping_sub(1)), item.more.get(n.wrapping_sub(1))) else { return };
+        // Another item may have taken its place.
+        if *id != old_id || (&was.id, &was.name) != (&now.id, &now.name) {
+            return;
+        }
+        if now.page { window::command(&self.root, self.private, &now.id) } else { self.run(now.handle) }
     }
 
     fn read(&mut self) {
         let (host, cfg, root) = (&self.host, &self.cfg, &self.root);
         let dir = settings::folder(root, self.private);
-        let ctx = Ctx { sys: &**host as &dyn Sys, cfg, state: &Value::Null, dir: &dir, root: root.clone(), extra: &[] };
+        let ctx = Ctx { sys: &**host as &dyn Sys, cfg, state: &Value::Null, dir: &dir, root: root.clone(), extra: &[], bands: &[] };
         let mut commands = ctx.top_level();
         commands.extend(ctx.inside(&self.pins()));
-        [self.start, self.center, self.end] = [&cfg.dock.start, &cfg.dock.center, &cfg.dock.end].map(|b| tiles(b, &commands));
+        [self.start, self.center, self.end] = [&cfg.dock.start, &cfg.dock.center, &cfg.dock.end].map(|b| tiles(b, &commands, &self.shown));
     }
 
     fn vertical(&self) -> bool {
@@ -172,6 +258,10 @@ impl DockView {
             Tile::Command(_, title, ..) => {
                 if self.cfg.dock.labels { vec![title.clone()] } else { vec![] }
             }
+            Tile::Extension { item, titles, subtitles, .. } => {
+                let line = |on: bool, text: &str| text.lines().next().filter(|l| on && !l.is_empty()).map(String::from);
+                line(*titles, &item.title).into_iter().chain(line(*subtitles, &item.sub)).collect()
+            }
         }
     }
 
@@ -181,7 +271,7 @@ impl DockView {
             return HIGH;
         }
         let text = self.text(tile).iter().map(|l| ui.measure(l, CAPTION).min(180.)).fold(0., f32::max);
-        let art = if matches!(tile, Tile::Home | Tile::Command(..)) { 24. } else { 0. };
+        let art = if matches!(tile, Tile::Home | Tile::Command(..) | Tile::Extension { art: Some(_), .. }) { 24. } else { 0. };
         if text > 0. { art + text + 20. } else { 36. }
     }
 
@@ -190,17 +280,22 @@ impl DockView {
         let name = match tile {
             Tile::Home => "Command Palette".to_string(),
             Tile::Command(_, title, ..) => title.clone(),
+            Tile::Extension { item, .. } => format!("{}\n{}", item.title, item.sub).trim().to_string(),
             _ => lines.join(", "),
         };
         let st = ui.node(id, r, Role::Button, &name, true, 0);
         if st.hover {
             ui.fill(r, 4., ui.th.hover);
         }
-        ui.tip(id, &name);
+        match tile {
+            // There is no room in the bar for all it says: only the title, if it is not in view.
+            Tile::Extension { item, titles, .. } => ui.tip(id, if *titles { "" } else { &item.title }),
+            _ => ui.tip(id, &name),
+        }
         let mut x = r.x + 10.;
         let glyph = match tile {
             Tile::Home => Some('\u{E721}'),
-            Tile::Command(_, _, Art::Glyph(g), _) => Some(*g),
+            Tile::Command(_, _, Art::Glyph(g), _) | Tile::Extension { art: Some(Art::Glyph(g)), .. } => Some(*g),
             _ => None,
         };
         // Alone, a picture goes in the middle.
@@ -208,7 +303,7 @@ impl DockView {
         if let Some(glyph) = glyph {
             ui.icon(glyph, 16., centre(x), r.cy(), ui.th.ink);
             x += 24.;
-        } else if let Tile::Command(_, _, Art::Image(icon), _) = tile {
+        } else if let Tile::Command(_, _, Art::Image(icon), _) | Tile::Extension { art: Some(Art::Image(icon)), .. } = tile {
             let image = match icon {
                 Icon::Picture(name) => run::window::picture(name, ui.th.dark),
                 Icon::Shell(path) => desktop::icon(path, "", (16. * ui.scale) as i32),
@@ -219,6 +314,9 @@ impl DockView {
                 ui.image(rect(centre(x) - 8., r.cy() - 8., 16., 16.), &image);
             }
             x += 24.;
+        } else if let Tile::Extension { art: Some(art), .. } = tile {
+            window::draw_extension_art(ui, art, centre(x), r.cy(), 16., r);
+            x += 24.;
         }
         let step = 15.;
         let top = r.cy() - step * (lines.len().saturating_sub(1)) as f32 / 2.;
@@ -228,18 +326,47 @@ impl DockView {
         if ui.clicked(id) {
             self.act(tile);
         }
+        if let Tile::Extension { item, .. } = tile
+            && ui.right_clicked(id)
+            && !item.more.is_empty()
+        {
+            self.menu = Some((id, tile.clone()));
+            let (more, dark) = (item.more.clone(), ui.th.dark);
+            ui.after.push(Box::new(move || {
+                let chosen = show_menu(&more, dark);
+                window::send(sys::host(), &format!("{MENU}{chosen}"));
+            }));
+        }
     }
 
-    fn act(&self, tile: &Tile) {
+    fn act(&mut self, tile: &Tile) {
         match tile {
             Tile::Home => window::toggle(&self.root, self.private),
             Tile::Clock => window::command(&self.root, self.private, "com.microsoft.cmdpal.timedate"),
             // What needs no page or question of the palette is done from here.
             Tile::Command(_, _, _, does @ (Do::Act(run::Action::Open { .. }) | Do::Signal(_) | Do::Own(_))) => window::outside(does, &self.root, self.private),
             Tile::Command(id, ..) => window::command(&self.root, self.private, id),
+            Tile::Extension { item, id, .. } if item.page => window::command(&self.root, self.private, id),
+            Tile::Extension { item, .. } => self.run(item.handle),
             Tile::Performance | Tile::Network => log_err("open Task Manager", std::process::Command::new("taskmgr").spawn().map(drop)),
         }
     }
+}
+
+/// The commands of an item's menu, and the place from 1 of the one chosen, or 0. The bar has no room for a menu of ours.
+fn show_menu(more: &[ext::More], dark: bool) -> usize {
+    let Ok(menu) = (unsafe { CreatePopupMenu() }) else { return 0 };
+    for (n, command) in more.iter().enumerate() {
+        // The palette opens pages by their id.
+        let state = if command.page && command.id.is_empty() { MF_GRAYED } else { MF_ENABLED };
+        let _ = unsafe { AppendMenuW(menu, MF_STRING | state, n + 1, &HSTRING::from(command.name.replace('&', "&&"))) };
+    }
+    sys::show_menu(menu, sys::cursor(), sys::host(), dark)
+}
+
+fn confirmed(question: &str) -> bool {
+    let style = sys::reading() | MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND;
+    unsafe { MessageBoxW(None, &HSTRING::from(question), w!("Command Palette"), style) == IDYES }
 }
 
 /// Makes the window a bar of the screen's edge and asks Windows to keep others off it.
@@ -314,6 +441,7 @@ impl View for DockView {
         match n {
             Notice::Closing => {
                 undock(sys::host());
+                self.leave_extensions();
                 ui.close = true;
             }
             Notice::Signal => {
@@ -321,7 +449,9 @@ impl View for DockView {
                     *self.host.base.apps.borrow_mut() = Rc::new(apps);
                     self.read();
                 }
+                self.replies(ui);
             }
+            Notice::Message(m) if m.starts_with(MENU) => self.chosen(ui, m[MENU.len()..].parse().unwrap_or(0)),
             // A film or a game in full screen is not covered.
             Notice::FullScreen(on) => {
                 let place = if on { HWND_BOTTOM } else if self.cfg.dock.always_on_top { HWND_TOPMOST } else { HWND_TOP };
@@ -349,14 +479,19 @@ pub fn run(root: PathBuf, private: bool, icon: HICON) -> Result<()> {
     }
     let size = (640., HIGH);
     let mut view = DockView::new(root, private);
-    let mut listed = None;
-    if view.pins().iter().any(|p| p.0 == "AllApps") {
-        let event = unsafe { CreateEventW(None, false, false, None) }?;
+    let pins = view.pins();
+    let (apps, extensions) = (pins.iter().any(|p| p.0 == "AllApps"), pins.iter().any(third));
+    let signal = if apps || extensions { Some(unsafe { CreateEventW(None, false, false, None) }?) } else { None };
+    if let Some(event) = signal.filter(|_| apps) {
         let (sender, receiver) = mpsc::channel();
         window::list_apps(sender, event);
-        (view.apps, listed) = (Some(receiver), Some(event));
+        view.apps = Some(receiver);
     }
-    let options = frame::Options { class: class(private), title: tr("Command Palette dock", "Dock de Command Palette").into(), size, min: (0., 0.), icon, flyout: None, hidden: true, signal: listed, on_signal: |_| {} };
+    if let Some(event) = signal.filter(|_| extensions) {
+        window::write_metadata();
+        view.start_extensions(event);
+    }
+    let options = frame::Options { class: class(private), title: tr("Command Palette dock", "Dock de Command Palette").into(), size, min: (0., 0.), icon, flyout: None, hidden: true, signal, on_signal: |_| {} };
     frame::run(options, Theme::load(Mode::System), Box::new(view))
 }
 
@@ -368,8 +503,8 @@ mod tests {
     fn reads_and_pins_the_bands_as_command_palette_does() {
         let cfg = Config::read(&Value::Null);
         assert!(!cfg.enable_dock);
-        assert_eq!(tiles(&cfg.dock.start, &[]), [Tile::Home]);
-        assert_eq!(tiles(&cfg.dock.end, &[]), [Tile::Performance, Tile::Network, Tile::Clock]);
+        assert_eq!(tiles(&cfg.dock.start, &[], &[]), [Tile::Home]);
+        assert_eq!(tiles(&cfg.dock.end, &[], &[]), [Tile::Performance, Tile::Network, Tile::Clock]);
         let mut doc = serde_json::json!({"EnableDock": true, "DockSettings": {"Side": "Bottom"}});
         settings::pin_to_dock(&mut doc, "Bookmarks", "b1", true);
         let cfg = Config::read(&doc);
@@ -377,5 +512,100 @@ mod tests {
         assert!(cfg.dock.has("b1") && cfg.dock.has("com.microsoft.cmdpal.timedate.dockBand"));
         settings::pin_to_dock(&mut doc, "Bookmarks", "b1", false);
         assert!(!Config::read(&doc).dock.has("b1"));
+    }
+
+    fn band(items: &[(&str, &str, &str)]) -> Vec<ext::Shown> {
+        let items = items.iter().enumerate().map(|(i, (id, title, sub))| ext::Entry { handle: i as u32, id: id.to_string(), title: title.to_string(), sub: sub.to_string(), icon: "\u{E000}".into(), font: "Meters".into(), ..Default::default() }).collect();
+        vec![ext::Shown { pin: ("a!b".into(), "a.band".into()), items }]
+    }
+
+    #[test]
+    fn a_band_of_an_extension_is_a_tile_for_each_item() {
+        let doc = |pin: Value| serde_json::json!({"DockSettings": {"ShowLabels": true, "StartBands": [{"ProviderId": "x!y", "CommandId": "gone"}, pin]}});
+        let cfg = Config::read(&doc(serde_json::json!({"ProviderId": "a!b", "CommandId": "a.band", "ShowSubtitles": false})));
+        let found = tiles(&cfg.dock.start, &[], &band(&[("one", "Claude", "5h"), ("", "Codex", "")]));
+        // One without an id is found by that of its band.
+        let ids: Vec<_> = found.iter().map(|t| if let Tile::Extension { id, art: Some(Art::Font(..)), titles: true, subtitles: false, .. } = t { id.as_str() } else { panic!("{t:?}") }).collect();
+        assert_eq!(ids, ["one", "a.band"]);
+        // What the pin does not say is what the dock says.
+        let cfg = Config::read(&doc(serde_json::json!({"ProviderId": "a!b", "CommandId": "a.band"})));
+        assert!(matches!(tiles(&cfg.dock.start, &[], &band(&[("one", "Claude", "5h")]))[..], [Tile::Extension { titles: true, subtitles: true, .. }]));
+    }
+
+    #[test]
+    fn the_dock_shows_what_the_extensions_send() {
+        let root = std::env::temp_dir().join(format!("toysrust-dock-{}", std::process::id()));
+        let pin = serde_json::json!({"ProviderId": "a!b", "CommandId": "a.band", "ShowSubtitles": false});
+        crate::settings::Store::write(&settings::path(&settings::folder(&root, true)), &serde_json::json!({"DockSettings": {"StartBands": [pin], "EndBands": []}})).unwrap();
+        let mut view = DockView::new(root.clone(), true);
+        let ((requests, asked), (replies, inbox)) = (mpsc::channel(), mpsc::channel());
+        view.extensions = Some((requests, inbox));
+        let mut ui = Ui::new(Theme::plain(true, crate::settings::Argb::rgb(0x4CC2FF))).unwrap();
+        (ui.size, ui.motion) = ((640., HIGH), false);
+        ui.pass(&mut view);
+        assert!(ui.nodes.is_empty());
+        for title in ["Claude", "Claude 2"] {
+            replies.send(ext::Reply::Bands(band(&[("one", title, "5h: 90%"), ("two", "Codex", "")]))).unwrap();
+            view.notice(&mut ui, Notice::Signal);
+            ui.pass(&mut view);
+            assert_eq!(ui.nodes.iter().map(|n| n.name.clone()).collect::<Vec<_>>(), [format!("{title}\n5h: 90%"), "Codex".into()]);
+        }
+        // One that opens no page is run from here.
+        let second = ui.nodes[1].id;
+        ui.click(&mut view, second);
+        assert!(matches!(asked.try_recv(), Ok(ext::Request::Run(1))));
+        ui.after.clear();
+        // The menu runs what the item has when it is chosen: it may have been read again while the menu was open.
+        let menu = |handle: u32, name: &str| {
+            let mut shown = band(&[("one", "Claude", ""), ("two", "Codex", "")]);
+            let page = ext::More { handle: handle + 1, id: "edit".into(), name: "Edit".into(), page: true };
+            shown[0].items[1].more = vec![ext::More { handle, name: name.into(), ..Default::default() }, page];
+            ext::Reply::Bands(shown)
+        };
+        for (now, chosen, runs) in [("Refresh", 1, true), ("Refresh", 0, false), ("Delete", 1, false)] {
+            replies.send(menu(10, "Refresh")).unwrap();
+            view.notice(&mut ui, Notice::Signal);
+            ui.pass(&mut view);
+            let (first, second) = (ui.nodes[0].rect, ui.nodes[1].rect);
+            ui.right_click(&mut view, (first.x + 1., first.cy()));
+            assert!(ui.after.is_empty() && view.menu.is_none());
+            ui.right_click(&mut view, (second.x + 1., second.cy()));
+            assert_eq!(std::mem::take(&mut ui.after).len(), 1);
+            replies.send(menu(20, now)).unwrap();
+            view.notice(&mut ui, Notice::Message(format!("{MENU}{chosen}")));
+            assert_eq!(matches!(asked.try_recv(), Ok(ext::Request::Run(20))), runs, "{now} {chosen}");
+        }
+        // A question is asked once nobody holds the window.
+        replies.send(ext::Reply::Done(ext::Outcome::Confirm { question: "Sure?".into(), handle: 3 })).unwrap();
+        view.notice(&mut ui, Notice::Signal);
+        assert_eq!(ui.after.len(), 1);
+        // Closing lets go of the extensions.
+        view.leave_extensions();
+        assert!(matches!(asked.try_recv(), Ok(ext::Request::Bands(pins)) if pins.is_empty()));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// `cargo test capture_dock -- --ignored`, with an extension to pin in `TOYSRUST_DOCK_PIN`, as `provider/command`.
+    #[test]
+    #[ignore = "needs a desktop and starts a real extension"]
+    fn capture_dock() {
+        let Ok(pin) = std::env::var("TOYSRUST_DOCK_PIN") else { return };
+        let (provider, command) = pin.split_once('/').unwrap();
+        let root = std::env::temp_dir().join(format!("toysrust-dock-capture-{}", std::process::id()));
+        let mut doc = serde_json::json!({});
+        settings::pin_to_dock(&mut doc, provider, command, true);
+        crate::settings::Store::write(&settings::path(&settings::folder(&root, true)), &doc).unwrap();
+        let at = root.clone();
+        crate::settings_ui::tests::capture::shot("dock", (900., HIGH), true, move || {
+            let mut view = DockView::new(at, true);
+            view.placed = true;
+            window::write_metadata();
+            view.start_extensions(HANDLE::default());
+            // The pictures have no signal to wait for.
+            std::thread::sleep(std::time::Duration::from_secs(5));
+            view.replies(&mut Ui::new(Theme::load(Mode::System)).unwrap());
+            Box::new(view)
+        });
+        let _ = std::fs::remove_dir_all(root);
     }
 }

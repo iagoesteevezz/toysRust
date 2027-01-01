@@ -1,4 +1,4 @@
-use super::{pages::*, settings::{self, Config}, window::{HEIGHT, Palette, WIDTH}};
+use super::{pages::*, settings::{self, Config}, window::{HEIGHT, Palette, SHOW, WIDTH}};
 use crate::{
     run::{Action, plugins::{App, Browser, Host, RegKey, Service, Win}, terminal::Terminal, tests::Fake as Computer, timedate::Moment},
     settings::{Argb, Store},
@@ -56,7 +56,7 @@ fn folder(name: &str) -> PathBuf {
 }
 
 fn items(dir: &Path, cfg: &Config, page: Page, query: &str) -> Vec<Item> {
-    Ctx { sys: &Fake, cfg, state: &Value::Null, dir, root: dir.into(), extra: &[] }.items(page, query, 0)
+    Ctx { sys: &Fake, cfg, state: &Value::Null, dir, root: dir.into(), extra: &[], bands: &[] }.items(page, query, 0)
 }
 
 #[test]
@@ -157,6 +157,30 @@ fn each_page_lists_its_own() {
     }
 }
 
+#[test]
+fn the_bands_of_an_extension_are_pinned_from_its_commands() {
+    let dir = folder("bands");
+    let item = |provider, id: &str, title: &str| {
+        let mut item = Item::new(provider, title, "", Art::Glyph('x'), cmd("Open", 'x', ENTER, Do::Extension(1)));
+        item.id = id.into();
+        item
+    };
+    let (extra, bands) = ([item("a!b", "a.home", "Alpha")], [item("a!b", "a.band", "Alpha band"), item("c!d", "c.band", "Other")]);
+    let mut doc = json!({"EnableDock": true});
+    let pins = |doc: &Value| {
+        let cfg = Config::read(doc);
+        let all = Ctx { sys: &Fake, cfg: &cfg, state: &Value::Null, dir: &dir, root: dir.clone(), extra: &extra, bands: &bands }.items(Page::Home, "", 0);
+        assert!(all.iter().all(|i| i.id != "a.band"));
+        let home = all.into_iter().find(|i| i.id == "a.home").unwrap();
+        home.more.into_iter().filter_map(|c| if let Do::PinDock(_, id, on) = c.does { Some((c.name, id, on)) } else { None }).collect::<Vec<_>>()
+    };
+    let found = pins(&doc);
+    assert_eq!(found.iter().map(|p| (p.1.as_str(), p.2)).collect::<Vec<_>>(), [("a.home", true), ("a.band", true)]);
+    assert!(found[1].0.ends_with(": Alpha band"));
+    settings::pin_to_dock(&mut doc, "a!b", "a.band", true);
+    assert_eq!(pins(&doc).iter().map(|p| p.2).collect::<Vec<_>>(), [true, false]);
+}
+
 fn open(root: &Path, query: &str) -> Palette {
     let mut view = Palette::new(root.into(), true, Rc::new(Fake));
     view.set_query(query);
@@ -243,6 +267,17 @@ fn the_keyboard_walks_pages_and_commands() {
 }
 
 #[test]
+fn the_settings_window_can_be_closed() {
+    let root = folder("settings-window");
+    let mut view = super::settings_window::SettingsView::new(root.clone(), true);
+    let mut ui = Ui::new(Theme::plain(true, crate::settings::Argb::rgb(0x4CC2FF))).unwrap();
+    (ui.size, ui.motion) = ((680., 640.), false);
+    ui.pass(&mut view);
+    assert!(ui.nodes.iter().any(|n| n.id == crate::ui::window::CAP_CLOSE));
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
 fn a_bookmark_can_be_a_program_with_spaces_and_arguments() {
     let dir = folder("bookmarks");
     for (saved, file, args) in [
@@ -322,6 +357,20 @@ fn it_keeps_the_size_and_theme_it_was_given() {
     let _ = std::fs::remove_dir_all(root);
 }
 
+/// Moved while the view is held, it would miss the scale of the monitor it goes to.
+#[test]
+fn it_moves_to_its_monitor_once_the_view_is_free() {
+    let root = folder("monitor");
+    let mut view = open(&root, "");
+    for (summon_on, moves) in [("ToMouse", 1), ("InPlace", 0)] {
+        Store::update(&settings::path(&settings::folder(&root, true)), |doc| doc["SummonOn"] = json!(summon_on)).unwrap();
+        let mut ui = screen();
+        view.notice(&mut ui, Notice::Message(SHOW.into()));
+        assert_eq!(ui.after.len(), moves, "{summon_on}");
+    }
+    let _ = std::fs::remove_dir_all(root);
+}
+
 /// `cargo test capture_cmdpal -- --ignored`
 #[test]
 #[ignore]
@@ -350,6 +399,40 @@ fn capture_cmdpal() {
         crate::settings_ui::tests::capture::shot(name, (680., 640.), true, move || {
             let mut view = super::settings_window::SettingsView::new(root.clone(), true);
             view.extensions = extensions;
+            Box::new(view)
+        });
+    }
+}
+
+#[test]
+fn an_extension_installed_later_is_looked_for() {
+    let (requests, asked) = std::sync::mpsc::channel();
+    let mut extensions = super::window::Extensions::default();
+    extensions.requests = Some(requests);
+    extensions.load(&[]);
+    extensions.load(&[]);
+    extensions.load(&["one".into()]);
+    let asked: Vec<_> = asked.try_iter().map(|r| matches!(r, super::ext::Request::Load(_))).collect();
+    assert_eq!(asked, [true, false, true], "all again only if what is installed has changed, or which are off");
+}
+
+/// The page of an extension that draws with letters.
+#[test]
+#[ignore = "needs a desktop: opens a window off screen"]
+fn capture_extension_page() {
+    use super::ext::{Page as Drawn, Reply};
+    let root = folder("extension-page");
+    for name in ["cmdpal-drawing", "cmdpal-drawing-light"] {
+        let root = root.clone();
+        crate::settings_ui::tests::capture::shot(name, (WIDTH, HEIGHT), true, move || {
+            let mut view = open(&root, "");
+            let bars: String = (0..12).map(|n| format!("{}\n", (0..60).map(|x| if (x * 7) % 12 >= n { "█" } else { " " }).collect::<String>())).collect();
+            let (send, replies) = std::sync::mpsc::channel();
+            send.send(Reply::Page(Drawn { handle: 1, title: "Visualizer".into(), text: vec![("What is playing now.\n".into(), false), (bars, true)], ..Default::default() })).unwrap();
+            view.extensions.replies = Some(replies);
+            view.notice(&mut screen(), crate::ui::Notice::Signal);
+            view.go(Page::Extension(1));
+            view.quit_on_close();
             Box::new(view)
         });
     }
