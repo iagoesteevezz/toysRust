@@ -1,6 +1,7 @@
 //! "Paste with AI" on Advanced Paste's page, under its fields: the key, the model, the test and where the text goes.
 use super::{cards::{Art, Card, Col}, pages::Field, *};
-use crate::{modules::advanced_paste::ai, ui::widgets::{Kind as Button, Tone}};
+use super::special::{Dialog, editable, labelled, owner, text_of};
+use crate::{lang::res, modules::advanced_paste::{PROMPTS, ai, saved_prompts}, settings::Hotkey, ui::widgets::{Kind as Button, Tone}};
 use std::sync::mpsc::Receiver;
 
 #[derive(Default)]
@@ -37,7 +38,148 @@ impl State {
     }
 }
 
+/// A saved prompt, as the settings show it.
+pub(super) struct Saved {
+    pub id: i64,
+    /// Where its shortcut is, as the other ones are named.
+    pub key: String,
+    pub name: String,
+    pub text: String,
+    pub keys: Hotkey,
+    pub shown: bool,
+    /// Its shortcut is taken.
+    pub counts: bool,
+}
+
+impl Data {
+    /// The saved prompts of Advanced Paste; none for the others.
+    pub(super) fn prompts(&self, i: usize) -> Vec<Saved> {
+        if ALL[i].key != "AdvancedPaste" {
+            return vec![];
+        }
+        let p = Props(&self.docs[i]);
+        let on = p.bool("ai_enabled", false);
+        let read = |v: &Value| {
+            let text = |k: &str| v[k].as_str().unwrap_or_default().to_string();
+            let (id, shown) = (v["id"].as_i64()?, v["isShown"].as_bool().unwrap_or(true));
+            let keys = Props(&json!({ "properties": { "keys": v["shortcut"] } })).hotkey("keys", Default::default());
+            Some(Saved { id, key: format!("{PROMPTS}/{id}"), name: text("name"), text: text("prompt"), keys, shown, counts: on && shown })
+        };
+        saved_prompts(&p).iter().filter_map(read).collect()
+    }
+
+    fn save_prompts(&mut self, all: Vec<Value>) {
+        if let Some(page) = pages::of("AdvancedPaste") {
+            self.save(page, PROMPTS, Value::Array(all));
+        }
+    }
+
+    pub(super) fn change_prompt(&mut self, id: i64, change: impl FnOnce(&mut Value)) {
+        let Some(i) = ALL.iter().position(|m| m.key == "AdvancedPaste") else { return };
+        let mut all = saved_prompts(&Props(&self.docs[i]));
+        if let Some(p) = all.iter_mut().find(|p| p["id"].as_i64() == Some(id)) {
+            change(p);
+            self.save_prompts(all);
+        }
+    }
+}
+
 impl Settings {
+    fn saved_prompts(&mut self, ui: &mut Ui, c: &mut Col, i: usize) {
+        let on = self.data.enabled(i) && Props(&self.data.docs[i]).bool("ai_enabled", false);
+        let list = self.data.prompts(i);
+        let all = saved_prompts(&Props(&self.data.docs[i]));
+        cards::group(ui, c, res("AdvancedPaste_Additional_Actions_GroupSettings.Header"));
+        let add = res("AdvancedPasteUI_AddCustomActionButton.Content");
+        let desc = tr("What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste.", "Lo que pides a menudo, con nombre y atajo propios. También salen en la ventana de Advanced Paste.");
+        let what = Card { art: Art::Glyph('\u{E945}'), desc, control: ui.button_width(add, None), enabled: on, ..Card::new(res("AdvancedPasteUI_Actions.Header")) };
+        let at = cards::card(ui, c, &what);
+        if ui.button(ui.id("add-prompt"), at, add, None, Button::Standard, on) {
+            let base = res("AdvancedPasteUI_NewCustomActionPrefix");
+            let name = (1..).map(|n| format!("{base} {n}")).find(|name| list.iter().all(|p| p.name != *name)).unwrap_or_default();
+            self.show(ui, Dialog::Prompt { id: None, name, text: String::new() });
+        }
+        for p in &list {
+            ui.scope(("prompt", p.id), |ui| {
+                let sw = cards::switch_width(ui);
+                let short: String = p.text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(120).collect();
+                let control = ui.hotkey_width(p.keys).max(150.) + sw + 56.;
+                let (at, edit) = editable(ui, c, &Card { desc: &short, control, enabled: on, ..Card::new(&p.name) });
+                if edit {
+                    self.show(ui, Dialog::Prompt { id: Some(p.id), name: p.name.clone(), text: p.text.clone() });
+                }
+                let data = &self.data;
+                let keys = rect(at.x, at.y, at.w - sw - 56., at.h);
+                if let Some(h) = ui.hotkey(ui.id("keys"), keys, p.keys, Default::default(), on && p.shown, &|h| data.clash(h, i, &p.key)) {
+                    self.data.change_prompt(p.id, |v| v["shortcut"] = model::hotkey(h));
+                }
+                ui.label = (p.name.clone(), short.clone());
+                if cards::switch(ui, ui.id("shown"), rect(at.right() - 44. - sw, at.y, sw, at.h), p.shown, on) {
+                    self.data.change_prompt(p.id, |v| v["isShown"] = json!(!p.shown));
+                }
+                let n = all.iter().position(|v| v["id"].as_i64() == Some(p.id)).unwrap_or(0);
+                let items = [(res("PowerDisplay_Profile_EditMenuItem.Text"), true), (res("MoveUp.Text"), n > 0), (res("MoveDown.Text"), n + 1 < all.len()), (res("RemoveItem.Text"), true)];
+                let more = format!("{}: {}", p.name, res("More_Options_ButtonTooltip.Text"));
+                match ui.more(ui.id("more"), rect(at.right() - 32., at.y, 32., at.h), &more, &items, on) {
+                    Some(0) => self.show(ui, Dialog::Prompt { id: Some(p.id), name: p.name.clone(), text: p.text.clone() }),
+                    Some(3) => self.show(ui, Dialog::DeletePrompt(p.id, p.name.clone())),
+                    Some(way) => {
+                        let mut new = all.clone();
+                        new.swap(n, if way == 1 { n - 1 } else { n + 1 });
+                        self.data.save_prompts(new);
+                    }
+                    None => {}
+                }
+                ui.label = Default::default();
+            });
+        }
+        self.prompt_dialogs(ui, all);
+    }
+
+    fn prompt_dialogs(&mut self, ui: &mut Ui, mut all: Vec<Value>) {
+        let cancel = res("CustomActionDialog.SecondaryButtonText");
+        match &self.dialog {
+            Some(Dialog::Prompt { id, name, text }) => {
+                let title = if id.is_some() { res("EditCustomAction") } else { res("AddCustomAction") };
+                let buttons = [(res("CustomActionSave"), Button::Accent, !name.trim().is_empty() && !text.trim().is_empty()), (cancel, Button::Standard, true)];
+                let hit = self.dialog_of(ui, title, 480., 244., &buttons, |ui, at, form| {
+                    let Dialog::Prompt { name, text, .. } = form else { return };
+                    let mut y = 0.;
+                    let r = labelled(ui, at, &mut y, res("AdvancedPasteUI_CustomAction_Name.Header"));
+                    text_of(ui.text_box(id_of(owner(), "name"), r, name, BoxOpts::default()), name);
+                    let r = labelled(ui, at, &mut y, res("AdvancedPasteUI_CustomAction_Prompt.Header"));
+                    let placeholder = tr("Translate to English, summarize…", "Traducir al inglés, resumir…");
+                    text_of(ui.text_box(id_of(owner(), "text"), rect(r.x, r.y, r.w, (at.bottom() - r.y - 8.).max(ROW)), text, BoxOpts { lines: true, placeholder, ..Default::default() }), text);
+                });
+                if hit == Some(0)
+                    && let Some(Dialog::Prompt { id, name, text }) = self.dialog.take()
+                {
+                    let (name, text) = (name.trim(), text.replace("\r\n", "\n").replace('\r', "\n"));
+                    match id {
+                        Some(id) => self.data.change_prompt(id, |p| (p["name"], p["prompt"]) = (json!(name), json!(text.trim()))),
+                        None => {
+                            let id = all.iter().filter_map(|p| p["id"].as_i64()).max().unwrap_or(-1) + 1;
+                            all.push(json!({"id": id, "name": name, "description": "", "prompt": text.trim(), "provider-id": "", "shortcut": model::hotkey(Default::default()), "isShown": true}));
+                            self.data.save_prompts(all);
+                        }
+                    }
+                }
+            }
+            Some(Dialog::DeletePrompt(id, name)) => {
+                let (id, name) = (*id, name.clone());
+                let buttons = [(res("RemoveItem.Text"), Button::Accent, true), (cancel, Button::Standard, true)];
+                let hit = self.dialog_of(ui, &name, 420., 48., &buttons, |ui, at, _| {
+                    ui.paragraph(res("Delete_Dialog_Description"), BODY, at.x, at.y, at.w, ui.th.ink);
+                });
+                if hit == Some(0) {
+                    all.retain(|p| p["id"].as_i64() != Some(id));
+                    self.data.save_prompts(all);
+                }
+            }
+            _ => {}
+        }
+    }
+
     /// The key and the model. The key goes first, as the list of models may need it.
     pub(super) fn ai_model(&mut self, ui: &mut Ui, c: &mut Col, i: usize, f: &'static Field, on: bool) {
         let settings = ai::Settings::read(&Props(&self.data.docs[i]));
@@ -156,6 +298,7 @@ impl Settings {
             };
             c.y += ui.info(c.x, c.y + 2., c.w, Tone::Info, &text) + 4.;
         }
+        self.saved_prompts(ui, c, i);
     }
 }
 
@@ -221,6 +364,71 @@ mod tests {
         assert_eq!(now.model, "two");
         assert!(view.ai.result.as_ref().is_some_and(|r| r.0 == now && r.2 == ai::works()));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn prompts_are_kept_with_what_powertoys_wrote_and_their_keys_clash() {
+        let root = root("ai-prompts", "ollama", "");
+        let path = root.join("AdvancedPaste").join("settings.json");
+        let taken = json!({"win": true, "shift": true, "ctrl": false, "alt": false, "code": b'V'});
+        Store::update(&path, |d| {
+            d["properties"]["advanced-paste-ui-hotkey"] = taken.clone();
+            d["properties"][PROMPTS] = json!({"value": [{"id": 3, "name": "English", "description": "kept", "prompt": "Translate", "provider-id": "p", "shortcut": taken, "isShown": true}]});
+        })
+        .unwrap();
+        let mut view = page(&root);
+        let i = ALL.iter().position(|m| m.key == "AdvancedPaste").unwrap();
+        let h = view.data.prompts(i)[0].keys;
+        assert!(view.data.clash(h, i, "custom-actions/3").is_some() && view.data.clash(h, i, "advanced-paste-ui-hotkey").is_some() && view.conflicts().len() == 1);
+        let mut ui = start(&mut view, (1000., 4000.));
+        view.show(&mut ui, Dialog::Prompt { id: None, name: " Short ".into(), text: "Sum\r\nup ".into() });
+        ui.pass(&mut view);
+        let save = ui.nodes.iter().rfind(|n| n.name == res("CustomActionSave")).unwrap().id;
+        ui.click(&mut view, save);
+        view.data.change_prompt(3, |p| p["isShown"] = json!(false));
+        assert!(view.data.clash(h, i, "advanced-paste-ui-hotkey").is_none(), "hidden ones take no keys");
+        let all = Store::read(&path).unwrap()["properties"][PROMPTS]["value"].clone();
+        assert_eq!((&all[0]["description"], &all[0]["provider-id"], &all[0]["isShown"]), (&json!("kept"), &json!("p"), &json!(false)));
+        assert_eq!((&all[1]["id"], &all[1]["name"], &all[1]["prompt"]), (&json!(4), &json!("Short"), &json!("Sum\nup")));
+        view.show(&mut ui, Dialog::DeletePrompt(3, "English".into()));
+        ui.pass(&mut view);
+        let delete = ui.nodes.iter().rfind(|n| n.name == res("RemoveItem.Text")).unwrap().id;
+        ui.click(&mut view, delete);
+        assert_eq!(view.data.prompts(i).iter().map(|p| p.id).collect::<Vec<_>>(), [4]);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    #[ignore = "needs a desktop: opens windows off screen"]
+    fn capture_prompts() {
+        let _com = unsafe { windows::Win32::System::Com::CoIncrementMTAUsage() };
+        for (language, suffix) in [("en-US", ""), ("ar-SA", "-ar")] {
+            for theme in ["", "-light"] {
+                for (kind, width) in [("list", 1000.), ("narrow", 560.), ("dialog", 1000.)] {
+                    crate::lang::set(crate::lang::of_tag(language));
+                    let root = root("shot-prompts", "ollama", "");
+                    Store::update(&root.join("AdvancedPaste").join("settings.json"), |d| {
+                        let keys = json!({"win": true, "shift": true, "ctrl": false, "alt": false, "code": b'E'});
+                        d["properties"][PROMPTS] = json!({"value": [{"id": 0, "name": "To English", "prompt": "Translate to English. Keep the format.", "shortcut": keys, "isShown": true}, {"id": 1, "name": "Kind reply", "prompt": "Write a short and kind reply to this message.", "isShown": false}]});
+                    })
+                    .unwrap();
+                    shot(format!("prompts-{kind}{suffix}{theme}").leak(), (width, 1000.), false, move || Box::new(Shown(page(&root), kind == "dialog")));
+                }
+            }
+        }
+    }
+
+    /// The end of the page, and the dialog over it.
+    struct Shown(Settings, bool);
+
+    impl View for Shown {
+        fn view(&mut self, ui: &mut Ui) {
+            if std::mem::take(&mut self.1) {
+                self.0.show(ui, Dialog::Prompt { id: Some(0), name: "To English".into(), text: "Translate to English.\nKeep the format.".into() });
+            }
+            self.0.target = Some((ALL.iter().position(|m| m.key == "AdvancedPaste").unwrap(), "ai_model"));
+            self.0.view(ui);
+        }
     }
 
     #[test]
