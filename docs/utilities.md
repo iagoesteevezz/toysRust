@@ -204,6 +204,7 @@ Pastes the clipboard as plain text, Markdown, JSON or a file.
 - Shortcuts: `Win+Shift+V` opens the window, `Win+Ctrl+Alt+V` pastes as plain text.
 - The window does not take the focus: menus and dialogs of your program stay open while you choose with the arrows and `Enter`, or `Ctrl+1` to `Ctrl+9`. Any other key goes to your program.
 - Options: shortcuts for each format, closing on losing focus.
+- Paste with AI (off until you turn it on): write what to do with the copied text ("translate to English") and see the answer before pasting it. It works with Ollama or LM Studio on this computer, or with Google Gemini, OpenAI, OpenRouter or any compatible service with your own key, which Windows keeps in its Credential Manager.
 
 ## Keyboard Manager
 
