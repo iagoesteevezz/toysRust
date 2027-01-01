@@ -52,11 +52,13 @@ pub struct BoxOpts<'a> {
     pub bare: bool,
     /// Text size, if not the usual one.
     pub size: Option<f32>,
+    /// A password or key: dots are shown, and it is not copied or read out.
+    pub secret: bool,
 }
 
 impl Default for BoxOpts<'_> {
     fn default() -> Self {
-        Self { placeholder: "", lines: false, mono: false, icon: None, enabled: true, right: 0., bare: false, size: None }
+        Self { placeholder: "", lines: false, mono: false, icon: None, enabled: true, right: 0., bare: false, size: None, secret: false }
     }
 }
 
@@ -401,6 +403,7 @@ impl Ui {
             Some(e) if e.id == id => e.edit.string(),
             _ => value.to_string(),
         };
+        let text_now = if o.secret { "•".repeat(text_now.chars().count()) } else { text_now };
         let st = self.node(id, r, Role::Edit(text_now), if self.label.0.is_empty() { o.placeholder } else { "" }, o.enabled, 0);
         let th = self.th.clone();
         let dim = self.dim(o.enabled);
@@ -432,7 +435,7 @@ impl Ui {
         let width = if o.lines { inner.w } else { 1e5 };
         let shift = |l: &Layout| if end { (inner.w - l.w).max(0.) } else { 0. };
         if !focused {
-            let normal = value.replace("\r\n", "\n").replace('\r', "\n");
+            let normal = if o.secret { "•".repeat(value.chars().count()) } else { value.replace("\r\n", "\n").replace('\r', "\n") };
             let (s, c) = if value.is_empty() { (o.placeholder, th.ink3) } else { (normal.as_str(), self.ink_for(o.enabled)) };
             let l = self.text.layout(s, if o.lines { style } else { style.wrap(Wrap::Ellipsis) }, inner.w);
             let y = if o.lines { self.box_scroll(id, inner, l.h) } else { 0. };
@@ -451,7 +454,9 @@ impl Ui {
             }
         };
         let before = (e.edit.text.clone(), e.edit.caret, e.edit.anchor);
-        let mut l = self.text.layout16(&e.edit.text, style, width);
+        // One dot for each unit, so the caret and the selection stay where they are.
+        let shown = |t: &[u16]| if o.secret { vec![0x2022; t.len()] } else { t.to_vec() };
+        let mut l = self.text.layout16(&shown(&e.edit.text), style, width);
         e.scroll.1 = if o.lines { self.box_scroll(id, inner, l.h) } else { 0. };
         let to_index = |l: &Layout, x: f32, y: f32| {
             let (mut trail, mut inside, mut m) = (Default::default(), Default::default(), Default::default());
@@ -526,7 +531,7 @@ impl Ui {
                     e.edit.select_all();
                 }
                 VK_A if ctrl => e.edit.select_all(),
-                VK_C | VK_X if ctrl && !e.edit.selection().is_empty() => {
+                VK_C | VK_X if ctrl && !o.secret && !e.edit.selection().is_empty() => {
                     self.copy(&e.edit.selected());
                     if key == VK_X {
                         e.edit.erase(true, false);
@@ -547,7 +552,7 @@ impl Ui {
 
         let changed = e.edit.text != before.0;
         if changed {
-            l = self.text.layout16(&e.edit.text, style, width);
+            l = self.text.layout16(&shown(&e.edit.text), style, width);
             if matches!(out, Typed::No) {
                 out = Typed::Changed(e.edit.string());
             }

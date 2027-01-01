@@ -117,6 +117,9 @@ impl Settings {
         if ALL[i].key == crate::cmdpal::KEY {
             self.cmdpal(ui, c, i);
         }
+        if ALL[i].key == "AdvancedPaste" {
+            self.paste_ai(ui, c, i);
+        }
         if ALL[i].key == crate::run::KEY {
             self.run_plugins(ui, c, i);
         }
