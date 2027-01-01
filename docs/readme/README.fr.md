@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3,6 Mo</h3>de mémoire avec 15 utilitaires actifs<br><sub>PowerToys : 255 Mo</sub></td>
     <td align="center" width="25%"><h3>1</h3>processus en arrière-plan<br><sub>PowerToys : 4 lors de la mesure</sub></td>
     <td align="center" width="25%"><h3>9 Mo</h3>sur le disque<br><sub>PowerToys : 1 062 Mo</sub></td>
-    <td align="center" width="25%"><h3>42</h3>utilitaires<br><sub>en 16 langues</sub></td>
+    <td align="center" width="25%"><h3>42</h3>utilitaires<br><sub>en 17 langues</sub></td>
   </tr>
 </table>
 

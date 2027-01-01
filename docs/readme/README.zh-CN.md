@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3.6 MB</h3>启用 15 个工具时的内存<br><sub>PowerToys:255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>个后台进程<br><sub>PowerToys：测量时为 4 个</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>磁盘占用<br><sub>PowerToys:1,062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>个实用工具<br><sub>支持 16 种语言</sub></td>
+    <td align="center" width="25%"><h3>42</h3>个实用工具<br><sub>支持 17 种语言</sub></td>
   </tr>
 </table>
 

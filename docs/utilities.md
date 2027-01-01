@@ -51,8 +51,9 @@ Puts a border around the window you are using and, if you like, darkens everythi
 
 Keeps the computer awake without changing the power plan.
 
-- No shortcut: click its icon next to the clock, blue while it is on and gray while it is off. The Awake submenu of ToysRust's own icon and `toysrust.exe --awake` do the same.
+- Click its icon next to the clock, blue while it is on and gray while it is off. The Awake submenu of ToysRust's own icon and `toysrust.exe --awake` do the same.
 - Options: keep awake indefinitely, for a time or until a date, keep the screen on, and hide the icon.
+- Shortcuts, without keys until you choose them: turn it on and off, and keep awake for 30 minutes, 1 hour or 2 hours. Pressing one again counts from that moment.
 
 ## Color Picker
 
@@ -205,6 +206,7 @@ Pastes the clipboard as plain text, Markdown, JSON or a file.
 
 - Shortcuts: `Win+Shift+V` opens the window, `Win+Ctrl+Alt+V` pastes as plain text.
 - The window does not take the focus: menus and dialogs of your program stay open while you choose with the arrows and `Enter`, or `Ctrl+1` to `Ctrl+9`. Any other key goes to your program. With Paste with AI on, it does take the focus while there is text, to type in its box.
+- The clock beside the preview opens the clipboard history, pictures included: choose an entry to work with it, or delete it. Windows keeps that history; `Win+V` turns it on.
 - Options: shortcuts for each format, closing on losing focus.
 - Paste with AI (off until you turn it on): write what to do with the copied text ("translate to English") in the box over the actions and see the answer before pasting it. It works with Ollama or LM Studio on this computer, or with Google Gemini, OpenAI, OpenRouter or any compatible service with your own key, which Windows keeps in its Credential Manager. "Choose from the list" shows the models the service has.
 - Custom actions: what you ask the AI often, saved with a name and a shortcut of its own. Press it and the copied text is changed and pasted; if you have gone to another window meanwhile, the answer is shown instead. They are read from and saved where PowerToys keeps them.
