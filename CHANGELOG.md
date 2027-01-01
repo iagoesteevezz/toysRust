@@ -3,6 +3,12 @@
 The "What's new" window shows this file. Newest first, each release headed `## version - yyyy-mm-dd`;
 `###` headings, `-` lists and `**bold**` are understood.
 
+## 0.8.2 - unreleased
+
+### Fixes
+
+- **Command Palette's dock** shows the whole text of an extension beside the bar when the pointer rests on it. Thanks to Fernando Pereira.
+
 ## 0.8.1 - 2027-01-01
 
 ### New
