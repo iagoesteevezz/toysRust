@@ -1648,5 +1648,7 @@
   "Those the service has. For translating or summarizing, a small and fast one is enough." : "Te, które ma usługa. Do tłumaczenia lub streszczania wystarczy mały i szybki.",
   "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "To, o co często prosisz, z własną nazwą i skrótem. Są też w oknie Advanced Paste.",
   "Turn Awake on or off" : "Włącz lub wyłącz Awake",
-  "There is nothing in the clipboard history. Win + V turns it on." : "Historia schowka jest pusta. Włącza ją Win + V."
+  "There is nothing in the clipboard history. Win + V turns it on." : "Historia schowka jest pusta. Włącza ją Win + V.",
+  "The Microsoft Store keeps it up to date." : "Microsoft Store dba o jego aktualność.",
+  "It is turned off in Windows. Turn it on in Windows startup apps." : "Jest wyłączone w systemie Windows. Włącz je w aplikacjach startowych systemu Windows."
 }

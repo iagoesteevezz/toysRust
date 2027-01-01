@@ -145,7 +145,7 @@ impl Settings {
         };
         let downloads = self.data.general["download_updates_automatically"].as_bool().unwrap_or(true) && !crate::gpo::no_update_downloads();
         let state = if downloads { tr("It downloads it by itself.", "La descarga sola.") } else { tr("It does not download it by itself.", "No la descarga sola.") };
-        let desc = format!("{daily} {state}");
+        let desc = if crate::store::packaged() { super::updates::by_store().to_string() } else { format!("{daily} {state}") };
         if cards::link_card(ui, id_of(2, "net-updates"), c, &Card { art: Art::Glyph('\u{E895}'), desc: &desc, ..Card::new(tr("Updates", "Actualizaciones")) }) {
             self.go(ui, Page::General(Part::Updates));
         }

@@ -1648,5 +1648,7 @@
   "Those the service has. For translating or summarizing, a small and fast one is enough." : "Die van de dienst. Voor vertalen of samenvatten is een klein en snel model genoeg.",
   "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "Wat u vaak vraagt, met een eigen naam en sneltoets. Ze staan ook in het venster van Advanced Paste.",
   "Turn Awake on or off" : "Awake in- of uitschakelen",
-  "There is nothing in the clipboard history. Win + V turns it on." : "De klembordgeschiedenis is leeg. Win + V zet deze aan."
+  "There is nothing in the clipboard history. Win + V turns it on." : "De klembordgeschiedenis is leeg. Win + V zet deze aan.",
+  "The Microsoft Store keeps it up to date." : "De Microsoft Store houdt het up-to-date.",
+  "It is turned off in Windows. Turn it on in Windows startup apps." : "Het staat uit in Windows. Zet het aan bij de opstart-apps van Windows."
 }

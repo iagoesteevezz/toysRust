@@ -105,7 +105,7 @@ impl Settings {
             unsafe { ShellExecuteW(None, w!("open"), PCWSTR(path.as_ptr()), None, None, SW_SHOWNORMAL) };
         }
         // The installed copy keeps to the user's folders.
-        if !private && !crate::install::installed() && !self.host.is_invalid() {
+        if !private && !crate::install::installed() && !crate::store::packaged() && !self.host.is_invalid() {
             self.portable_card(ui, c);
         }
 

@@ -1648,5 +1648,7 @@
   "Those the service has. For translating or summarizing, a small and fast one is enough." : "サービスにあるモデルです。翻訳や要約なら、小さくて速いもので十分です。",
   "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "よく頼む内容に、名前と専用のショートカットを付けられます。Advanced Paste のウィンドウにも表示されます。",
   "Turn Awake on or off" : "Awake のオンとオフを切り替える",
-  "There is nothing in the clipboard history. Win + V turns it on." : "クリップボードの履歴は空です。Win + V で有効にできます。"
+  "There is nothing in the clipboard history. Win + V turns it on." : "クリップボードの履歴は空です。Win + V で有効にできます。",
+  "The Microsoft Store keeps it up to date." : "Microsoft Store が最新の状態に保ちます。",
+  "It is turned off in Windows. Turn it on in Windows startup apps." : "Windows でオフになっています。Windows のスタートアップ アプリでオンにしてください。"
 }

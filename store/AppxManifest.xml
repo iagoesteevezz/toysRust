@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The package of the Microsoft Store, made by pack.sh. The identity is the one of Partner Center. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap5 desktop desktop6 rescap">
+  <Identity Name="IagoEstevez.ToysRust" Publisher="CN=9993E56D-7703-4D14-B86E-BEF2870623A5" Version="VERSION.0" ProcessorArchitecture="ARCH" />
+  <Properties>
+    <DisplayName>ToysRust</DisplayName>
+    <PublisherDisplayName>Iago Estevez</PublisherDisplayName>
+    <Logo>images\StoreLogo.png</Logo>
+    <!-- Its settings are PowerToys' own files, and the theme of Windows is in the registry. -->
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-US" /><Resource Language="es-ES" /><Resource Language="fr-FR" /><Resource Language="de-DE" /><Resource Language="it-IT" />
+    <Resource Language="pt-BR" /><Resource Language="ja-JP" /><Resource Language="zh-CN" /><Resource Language="ru-RU" /><Resource Language="pl-PL" />
+    <Resource Language="tr-TR" /><Resource Language="ko-KR" /><Resource Language="uk-UA" /><Resource Language="nl-NL" /><Resource Language="zh-TW" />
+    <Resource Language="ar-SA" /><Resource Language="cs-CZ" />
+  </Resources>
+  <Applications>
+    <Application Id="ToysRust" Executable="toysrust.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="ToysRust" Description="The PowerToys utilities, rewritten in Rust" BackgroundColor="transparent" Square150x150Logo="images\Square150x150Logo.png" Square44x44Logo="images\Square44x44Logo.png" />
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="toysrust.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="ToysRust" Enabled="false" DisplayName="ToysRust" />
+        </desktop:Extension>
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="toysrust.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias><uap5:ExecutionAlias Alias="toysrust.exe" /></uap5:AppExecutionAlias>
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="unvirtualizedResources" />
+  </Capabilities>
+</Package>

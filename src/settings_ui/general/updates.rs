@@ -1,6 +1,6 @@
 //! The version, looking for a newer one and what happens when it is found.
 use super::*;
-use crate::{install, update::{self, Status}};
+use crate::{install, store, update::{self, Status}};
 use std::path::Path;
 
 #[derive(Default)]
@@ -11,6 +11,11 @@ pub struct State {
     checking: Option<Receiver<update::State>>,
     /// The last answer, read when first shown.
     update: Option<update::State>,
+}
+
+/// Who updates the package.
+pub(super) fn by_store() -> &'static str {
+    tr("The Microsoft Store keeps it up to date.", "Microsoft Store la mantiene al día.")
 }
 
 impl Settings {
@@ -34,6 +39,13 @@ impl Settings {
 
     /// The version, "Check for updates" and what it found.
     fn updates(&mut self, ui: &mut Ui, c: &mut Col) {
+        if store::packaged() {
+            let version = format!("ToysRust v{}", env!("CARGO_PKG_VERSION"));
+            if cards::link_card(ui, id_of(2, "versions"), c, &Card { art: Art::Glyph('\u{E895}'), desc: by_store(), ..Card::new(&version) }) {
+                cards::open_url(store::PAGE);
+            }
+            return;
+        }
         let dir = crate::app::log_folder().map_or_else(|| self.data.store.root.with_extension("log.d"), Path::to_path_buf);
         match self.host_page.updates.checking.as_ref().map(Receiver::try_recv) {
             Some(Ok(state)) => (self.host_page.updates.checking, self.host_page.updates.update) = (None, Some(state)),
@@ -161,7 +173,7 @@ impl Settings {
 
     /// For a copy that runs from anywhere else.
     fn install_card(&mut self, ui: &mut Ui, c: &mut Col) {
-        if self.data.private || install::installed() {
+        if self.data.private || install::installed() || store::packaged() {
             return;
         }
         let title = tr("Install on this computer", "Instalar en este equipo");

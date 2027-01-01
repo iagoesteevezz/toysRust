@@ -1648,5 +1648,7 @@
   "Those the service has. For translating or summarizing, a small and fast one is enough." : "서비스에 있는 모델입니다. 번역이나 요약에는 작고 빠른 모델이면 충분합니다.",
   "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "자주 요청하는 내용을 이름과 전용 바로 가기로 저장합니다. Advanced Paste 창에도 표시됩니다.",
   "Turn Awake on or off" : "Awake 켜기 또는 끄기",
-  "There is nothing in the clipboard history. Win + V turns it on." : "클립보드 기록이 비어 있습니다. Win + V로 켤 수 있습니다."
+  "There is nothing in the clipboard history. Win + V turns it on." : "클립보드 기록이 비어 있습니다. Win + V로 켤 수 있습니다.",
+  "The Microsoft Store keeps it up to date." : "Microsoft Store에서 최신 상태로 유지합니다.",
+  "It is turned off in Windows. Turn it on in Windows startup apps." : "Windows에서 꺼져 있습니다. Windows 시작 앱에서 켜세요."
 }

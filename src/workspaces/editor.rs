@@ -164,7 +164,7 @@ impl Editor {
             files: Files::new(root),
             root: root.into(),
             private,
-            exe: std::env::current_exe().unwrap_or_default(),
+            exe: crate::store::lasting_exe().unwrap_or_default(),
             desktop: shortcut::folder(root, private),
             host,
             list: vec![],
