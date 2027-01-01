@@ -26,6 +26,7 @@
  "bug": "問題を報告",
  "sponsor": "スポンサーになる",
  "coffee": "コーヒーをおごる",
+ "made": "開発者:<a href=\"https://github.com/iagoesteevezz\">Iago Estévez</a>",
  "legal": "MIT ライセンス。ToysRust は独立したプロジェクトで、Microsoft とは関係ありません。ユーティリティのアイコンとコードの一部は PowerToys(© Microsoft Corporation、MIT ライセンス)に由来します。",
  "tour_alt": "ToysRust の設定ウィンドウ。ユーティリティをオンにし、FancyZones を開き、mouse を検索しています",
  "welcome_alt": "おもちゃのブロックが積まれた ToysRust のようこそウィンドウ",

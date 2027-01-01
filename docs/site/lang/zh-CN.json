@@ -26,6 +26,7 @@
  "bug": "报告问题",
  "sponsor": "赞助",
  "coffee": "请我喝杯咖啡",
+ "made": "由 <a href=\"https://github.com/iagoesteevezz\">Iago Estévez</a> 开发。",
  "legal": "MIT 许可证。ToysRust 是独立项目，与 Microsoft 无关。工具图标和部分代码来自 PowerToys,© Microsoft Corporation,MIT 许可证。",
  "tour_alt": "ToysRust 的设置窗口：启用一个工具，打开 FancyZones，并搜索 mouse",
  "welcome_alt": "ToysRust 的欢迎窗口，带有一堆玩具积木",

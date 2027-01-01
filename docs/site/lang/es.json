@@ -26,6 +26,7 @@
  "bug": "Informar de un fallo",
  "sponsor": "Patrocinar",
  "coffee": "Invítame a un café",
+ "made": "Creado por <a href=\"https://github.com/iagoesteevezz\">Iago Estévez</a>.",
  "legal": "Licencia MIT. ToysRust es un proyecto independiente, sin relación con Microsoft. Los iconos de las utilidades y parte del código proceden de PowerToys, © Microsoft Corporation, licencia MIT.",
  "tour_alt": "La ventana de ajustes de ToysRust: se activa una utilidad, se abre FancyZones y se busca mouse",
  "welcome_alt": "La ventana de bienvenida de ToysRust, con un montón de piezas de juguete",

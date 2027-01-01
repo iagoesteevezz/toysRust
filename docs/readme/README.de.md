@@ -188,6 +188,14 @@ Ein Problem oder ein Wunsch? [Schreiben Sie uns](https://github.com/iagoesteevez
 
 An das Team und die Community von [PowerToys](https://github.com/microsoft/PowerToys), deren Arbeit hier portiert wurde, und an [rustyfiles](https://github.com/gelenmedya/rustyfiles), das unsere Einstellungen und dieses README inspiriert hat.
 
+## Über ToysRust berichten
+
+Artikel, Videos und Beiträge sind willkommen, ohne vorher zu fragen. Name, Logo und Bilder dieser Seite dürfen verwendet werden. Bitte:
+
+- **Iago Estévez** als Entwickler nennen,
+- auf die [offizielle Website](https://toysrust.iagoestevez.com/) oder [dieses Repository](https://github.com/iagoesteevezz/toysRust) verlinken,
+- auf die [offiziellen Downloads](https://github.com/iagoesteevezz/toysRust/releases/latest) verweisen, nicht auf Kopien auf anderen Seiten.
+
 ## Lizenz
 
 [MIT](../../LICENSE). Teile sind aus PowerToys portiert, © Microsoft Corporation, ebenfalls MIT: siehe [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md). ToysRust ist ein unabhängiges Projekt ohne Verbindung zu Microsoft.

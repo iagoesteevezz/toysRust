@@ -188,6 +188,14 @@ ToysRust 位于通知区域。点击图标会打开快速访问，其中有你�
 
 感谢 [PowerToys](https://github.com/microsoft/PowerToys) 团队和社区，本项目移植自他们的成果；也感谢 [rustyfiles](https://github.com/gelenmedya/rustyfiles),它启发了我们的设置窗口和这份 README。
 
+## 介绍 ToysRust
+
+欢迎撰写文章、制作视频和发布帖子，无需事先询问。你可以使用本页的名称、徽标和图片。请：
+
+- 注明开发者 **Iago Estévez**；
+- 附上[官方网站](https://toysrust.iagoestevez.com/)或[本仓库](https://github.com/iagoesteevezz/toysRust)的链接；
+- 引导读者前往[官方下载页面](https://github.com/iagoesteevezz/toysRust/releases/latest)，而不是其他网站上的副本。
+
 ## 许可证
 
 [MIT](../../LICENSE)。部分内容移植自 PowerToys（© Microsoft Corporation，同为 MIT 许可）:见 [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)。ToysRust 是独立项目，与 Microsoft 无关。
