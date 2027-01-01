@@ -3,6 +3,27 @@
 The "What's new" window shows this file. Newest first, each release headed `## version - yyyy-mm-dd`;
 `###` headings, `-` lists and `**bold**` are understood.
 
+## 0.8.0 - 2027-01-01
+
+### New
+
+- **PowerToys Run loads the plugins the community makes**, the same files made for PowerToys: add the .zip in Settings, or leave them in the folder they already have. They run in a process of their own, which only exists if you use one.
+- **Paste with AI** in Advanced Paste: say what to do with the copied text, and see the result before pasting it. It is off until you set it up, with your own key or with a model on your computer.
+- **Light Switch** can follow your monitors: one theme with an external monitor connected, the other with only the built-in screen.
+- **Portable mode:** the settings in a folder beside the program, to carry it on a USB drive.
+- **Power Display** disconnects and connects a monitor without touching its cable, and gives it back the windows it had.
+- **Awake** has its own icon next to the clock, to turn it on and off with a click.
+- **Everything:** while it is open, PowerToys Run and Command Palette search files with it.
+- **Workspaces** opens each application on its virtual desktop.
+- **Advanced Paste** does not take the focus, so the menus and dialogs of your program stay open.
+
+### Fixes
+
+- **Find My Mouse and Mouse Highlighter** read the opacity that older versions of PowerToys saved apart: the screen no longer goes solid black.
+- **Command Palette** opens with its shortcut although another program, such as a dictation tool, takes the `Alt` key first. Thanks to aman-2882.
+- **Command Palette** pastes only once your window has the focus again.
+- **Light Switch** says that its lists show Power Display profiles, when there are none yet.
+
 ## 0.7.0 - 2026-12-31
 
 ### New

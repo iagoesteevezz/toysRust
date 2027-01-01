@@ -21,7 +21,7 @@
   <tr>
     <td align="center" width="25%"><h3>3.6 MB</h3>15 個のユーティリティ有効時のメモリ<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>バックグラウンドのプロセス<br><sub>PowerToys: 測定時 4</sub></td>
-    <td align="center" width="25%"><h3>6 MB</h3>ディスク使用量<br><sub>PowerToys: 1,062 MB</sub></td>
+    <td align="center" width="25%"><h3>9 MB</h3>ディスク使用量<br><sub>PowerToys: 1,062 MB</sub></td>
     <td align="center" width="25%"><h3>42</h3>ユーティリティ<br><sub>16 言語に対応</sub></td>
   </tr>
 </table>
@@ -81,7 +81,7 @@
 
 ToysRust は **15 個のユーティリティを有効にして 3.6 MB のプライベートメモリ**を使います。PowerToys では Color Picker、Always On Top、Awake だけで 162.7 MB(それぞれ別プロセス)、さらに本体が 92.4 MB です。CPU 時間には実質的な差はなく、アイドル時はどちらもほぼゼロです。
 
-<img alt="ディスク使用量: ToysRust 6 MB、PowerToys 1,062 MB" src="compare-disk.webp" width="100%">
+<img alt="ディスク使用量: ToysRust 9 MB、PowerToys 1,062 MB" src="compare-disk.webp" width="100%">
 
 <details>
 <summary><b>すべての測定結果と測定方法</b></summary>
@@ -109,7 +109,7 @@ PC: AMD Ryzen 5 7600X、メモリ 32 GB、Windows 11 Pro。2026 年 12 月。
 |---|---|---|
 | アイドル時のメモリ | **3.6 MB** | 255 MB |
 | バックグラウンドのプロセス | **1** | 有効な機能に応じて複数 |
-| ディスク使用量 | **6 MB** | 1,062 MB |
+| ディスク使用量 | **9 MB** | 1,062 MB |
 | 設定ファイル | 同じ | 同じ |
 | ガラスとアクリルのウィンドウ | **あり(調整可能)** | なし |
 | テレメトリ | **なし** | 任意 |
@@ -165,6 +165,7 @@ PC: AMD Ryzen 5 7600X、メモリ 32 GB、Windows 11 Pro。2026 年 12 月。
 
 - 管理者権限なしで、自分のユーザーだけに `%LOCALAPPDATA%\Programs\ToysRust` へインストールされ、スタートメニューにショートカットが作られます。
 - インストール版は 1 日 1 回新しいバージョンを確認し、インストール前に確認を求めます。
+- USB メモリで持ち運ぶ場合はインストールせず、Settings › Backup and restore で**ポータブル モード**をオンにします。設定はプログラムの横のフォルダーに保存されます。
 - ターミナルから: `toysrust.exe --install`、質問なしなら `toysrust.exe --install --quiet`。
 - 削除は Windows の「インストールされているアプリ」または `toysrust.exe --uninstall` で行います。設定は残ります。
 - 64 ビット版の Windows 11 が必要です。Windows 10 では未確認です。

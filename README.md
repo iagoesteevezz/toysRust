@@ -21,7 +21,7 @@
   <tr>
     <td align="center" width="25%"><h3>3.6 MB</h3>of memory with 15 utilities on<br><sub>PowerToys: 255 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>process in the background<br><sub>PowerToys: 4 when measured</sub></td>
-    <td align="center" width="25%"><h3>6 MB</h3>on disk<br><sub>PowerToys: 1,062 MB</sub></td>
+    <td align="center" width="25%"><h3>9 MB</h3>on disk<br><sub>PowerToys: 1,062 MB</sub></td>
     <td align="center" width="25%"><h3>42</h3>utilities<br><sub>in 16 languages</sub></td>
   </tr>
 </table>
@@ -81,7 +81,7 @@
 
 ToysRust uses **3.6 MB of private memory with 15 utilities on**. In PowerToys, Color Picker, Always On Top and Awake alone take 162.7 MB, each in a process of its own, and the main program 92.4 MB more. In processor time there is no real difference: both programs are practically at zero when idle.
 
-<img alt="Size on disk: ToysRust 6 MB, PowerToys 1,062 MB" src="docs/readme/compare-disk.webp" width="100%">
+<img alt="Size on disk: ToysRust 9 MB, PowerToys 1,062 MB" src="docs/readme/compare-disk.webp" width="100%">
 
 <details>
 <summary><b>Every measurement, and how it was taken</b></summary>
@@ -109,7 +109,7 @@ PC: AMD Ryzen 5 7600X, 32 GB of memory, Windows 11 Pro. December 2026.
 |---|---|---|
 | Memory at rest | **3.6 MB** | 255 MB |
 | Background processes | **1** | Several, depending on what is on |
-| Size on disk | **6 MB** | 1,062 MB |
+| Size on disk | **9 MB** | 1,062 MB |
 | Settings files | The same | The same |
 | Glass and acrylic windows | **Yes, adjustable** | No |
 | Telemetry | **None** | Optional |
@@ -276,7 +276,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 
 Every release is built from this repository by [GitHub Actions](.github/workflows/release.yml), from a tagged commit of the main branch, with a build provenance attestation, and scanned on VirusTotal before it is offered.
 
-**Privacy.** ToysRust sends no telemetry and collects no personal data. It connects to other systems only to check this repository's releases for updates (Settings › Updates), and when you ask it to: Mouse Without Borders with the computers you connect, a web search from PowerToys Run or Command Palette, or .NET, downloaded from Microsoft the first time you add a community plugin to PowerToys Run.
+**Privacy.** ToysRust sends no telemetry and collects no personal data. It connects to other systems only to check this repository's releases for updates (Settings › Updates), and when you ask it to: Mouse Without Borders with the computers you connect, a web search from PowerToys Run or Command Palette, the AI service you choose in Advanced Paste (off at first), or .NET, downloaded from Microsoft the first time you add a community plugin to PowerToys Run.
 
 ## Contributors
 
@@ -285,6 +285,7 @@ Every release is built from this repository by [GitHub Actions](.github/workflow
 <p align="center">
   <a href="https://github.com/JasimAlrawie"><img src="docs/readme/contributors/JasimAlrawie.svg" width="110" alt="Jasim Alrawie"></a>
   <a href="https://github.com/crazyro6"><img src="docs/readme/contributors/crazyro6.svg" width="110" alt="crazyro6"></a>
+  <a href="https://github.com/aman-2882"><img src="docs/readme/contributors/aman-2882.svg" width="110" alt="aman-2882"></a>
 </p>
 
 ## Thanks
