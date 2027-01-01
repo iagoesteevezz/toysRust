@@ -1592,5 +1592,12 @@
   "Community plugins" : "社群外掛程式",
   "Plugins" : "外掛程式",
   "PowerToys Run plugins" : "PowerToys Run 外掛程式",
-  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "他人製作的外掛程式可能會自行使用網路。如果這台電腦沒有 .NET，新增第一個外掛程式時會從 Microsoft 下載。"
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "他人製作的外掛程式可能會自行使用網路。如果這台電腦沒有 .NET，新增第一個外掛程式時會從 Microsoft 下載。",
+  "With an external monitor" : "連接外接螢幕時",
+  "Theme with an external monitor" : "連接外接螢幕時的主題",
+  "With only the built-in screen, the other one. A desktop computer always counts as connected" : "只使用內建螢幕時則相反。桌上型電腦一律視為已連接",
+  "These are profiles of Power Display" : "這些是 Power Display 的設定檔",
+  "There are none yet: create one there first" : "目前還沒有：請先在那裡建立一個",
+  "Power Display is off: it must be on, with a profile created there" : "Power Display 已關閉：必須開啟，並在那裡建立設定檔",
+  "Open Power Display" : "開啟 Power Display"
 }

@@ -1592,5 +1592,12 @@
   "Community plugins" : "Плагіни спільноти",
   "Plugins" : "Плагіни",
   "PowerToys Run plugins" : "Плагіни PowerToys Run",
-  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Створені іншими можуть самостійно використовувати мережу. Перший доданий плагін завантажить .NET із сайту Microsoft, якщо його немає на цьому ПК."
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Створені іншими можуть самостійно використовувати мережу. Перший доданий плагін завантажить .NET із сайту Microsoft, якщо його немає на цьому ПК.",
+  "With an external monitor" : "Із зовнішнім монітором",
+  "Theme with an external monitor" : "Тема із зовнішнім монітором",
+  "With only the built-in screen, the other one. A desktop computer always counts as connected" : "Лише з вбудованим екраном — інша. Настільний комп’ютер завжди вважається підключеним",
+  "These are profiles of Power Display" : "Це профілі Power Display",
+  "There are none yet: create one there first" : "Їх поки немає: спершу створіть один там",
+  "Power Display is off: it must be on, with a profile created there" : "Power Display вимкнено: його треба ввімкнути та створити там профіль",
+  "Open Power Display" : "Відкрити Power Display"
 }

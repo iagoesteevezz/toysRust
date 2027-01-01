@@ -155,10 +155,12 @@ Uses one mouse and keyboard on several of your computers, and shares clipboard a
 
 ## Light Switch
 
-Changes Windows between light and dark by time, by sunrise and sunset, or following Night light.
+Changes Windows between light and dark by time, by sunrise and sunset, following Night light, or by whether an external monitor is connected.
 
 - Shortcut: `Win+Ctrl+Shift+D`.
 - Options: schedule, what changes (taskbar and Start, apps, accent color), waiting while something is in full screen or a chosen app is in front, Power Display profiles.
+- With an external monitor: light (or dark, as chosen) while one is connected, even with the lid closed, and the other theme with only the built-in screen. A theme chosen by hand stays until the next connect or disconnect. A desktop computer always counts as connected; in a remote desktop session nothing changes.
+- Power Display profiles need Power Display on and a profile created there.
 
 ## Text Extractor
 

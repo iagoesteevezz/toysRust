@@ -1592,5 +1592,12 @@
   "Community plugins" : "Plug-ins da comunidade",
   "Plugins" : "Plug-ins",
   "PowerToys Run plugins" : "Plug-ins do PowerToys Run",
-  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Os feitos por outras pessoas podem usar a rede por conta própria. O primeiro que você adiciona baixa o .NET da Microsoft se este PC não o tiver."
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Os feitos por outras pessoas podem usar a rede por conta própria. O primeiro que você adiciona baixa o .NET da Microsoft se este PC não o tiver.",
+  "With an external monitor" : "Com um monitor externo",
+  "Theme with an external monitor" : "Tema com um monitor externo",
+  "With only the built-in screen, the other one. A desktop computer always counts as connected" : "Só com o ecrã integrado, o contrário. Um computador de secretária conta sempre como ligado",
+  "These are profiles of Power Display" : "São perfis do Power Display",
+  "There are none yet: create one there first" : "Ainda não há nenhum: crie primeiro um lá",
+  "Power Display is off: it must be on, with a profile created there" : "O Power Display está desativado: tem de estar ativado, com um perfil criado lá",
+  "Open Power Display" : "Abrir o Power Display"
 }

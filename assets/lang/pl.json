@@ -1592,5 +1592,12 @@
   "Community plugins" : "Wtyczki społeczności",
   "Plugins" : "Wtyczki",
   "PowerToys Run plugins" : "Wtyczki programu PowerToys Run",
-  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Te utworzone przez innych mogą samodzielnie korzystać z sieci. Pierwsza dodana wtyczka pobierze platformę .NET od firmy Microsoft, jeśli nie ma jej na tym komputerze."
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "Te utworzone przez innych mogą samodzielnie korzystać z sieci. Pierwsza dodana wtyczka pobierze platformę .NET od firmy Microsoft, jeśli nie ma jej na tym komputerze.",
+  "With an external monitor" : "Z monitorem zewnętrznym",
+  "Theme with an external monitor" : "Motyw z monitorem zewnętrznym",
+  "With only the built-in screen, the other one. A desktop computer always counts as connected" : "Z samym ekranem wbudowanym — przeciwny. Komputer stacjonarny zawsze liczy się jako podłączony",
+  "These are profiles of Power Display" : "To są profile Power Display",
+  "There are none yet: create one there first" : "Nie ma jeszcze żadnego: najpierw utwórz go tam",
+  "Power Display is off: it must be on, with a profile created there" : "Power Display jest wyłączony: musi być włączony, z utworzonym tam profilem",
+  "Open Power Display" : "Otwórz Power Display"
 }

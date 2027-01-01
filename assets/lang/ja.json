@@ -1592,5 +1592,12 @@
   "Community plugins" : "コミュニティのプラグイン",
   "Plugins" : "プラグイン",
   "PowerToys Run plugins" : "PowerToys Run のプラグイン",
-  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "他の人が作成したものは、独自にネットワークを使用することがあります。この PC に .NET がない場合は、最初に追加したときに Microsoft からダウンロードします。"
+  "Those made by others may use the network on their own. The first one you add downloads .NET from Microsoft if this PC does not have it." : "他の人が作成したものは、独自にネットワークを使用することがあります。この PC に .NET がない場合は、最初に追加したときに Microsoft からダウンロードします。",
+  "With an external monitor" : "外部モニター接続時",
+  "Theme with an external monitor" : "外部モニター接続時のテーマ",
+  "With only the built-in screen, the other one. A desktop computer always counts as connected" : "内蔵画面のみのときは、もう一方のテーマになります。デスクトップ PC は常に接続中とみなされます",
+  "These are profiles of Power Display" : "これは Power Display のプロファイルです",
+  "There are none yet: create one there first" : "まだありません。先にそちらで作成してください",
+  "Power Display is off: it must be on, with a profile created there" : "Power Display がオフです。オンにして、そちらでプロファイルを作成する必要があります",
+  "Open Power Display" : "Power Display を開く"
 }
