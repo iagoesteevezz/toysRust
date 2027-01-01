@@ -928,7 +928,7 @@ pub fn quoted(arg: &str) -> String {
 
 /// Starts this program again as administrator. False if the user refused.
 pub fn run_as_administrator(args: &[String]) -> bool {
-    let Ok(exe) = std::env::current_exe() else { return false };
+    let Ok(exe) = crate::store::lasting_exe() else { return false };
     let args: Vec<String> = args.iter().map(|a| quoted(a)).collect();
     let (exe, args) = (wide(&exe.to_string_lossy()), wide(&args.join(" ")));
     let started = unsafe { windows::Win32::UI::Shell::ShellExecuteW(None, windows::core::w!("runas"), PCWSTR(exe.as_ptr()), PCWSTR(args.as_ptr()), None, SW_SHOWNORMAL) };

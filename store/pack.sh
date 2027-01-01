@@ -7,6 +7,8 @@ version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 out=$PWD/target/store; dir=$out/$2
 rm -rf "$dir"; mkdir -p "$dir/images"
 cp "$exe" "$dir/toysrust.exe"; cp store/images/*.png "$dir/images/"
+# The program writes it beside itself when it is missing, and here it could not.
+cp assets/cmdpal/Microsoft.CommandPalette.Extensions.winmd "$dir/"
 sed "s/VERSION\.0/$version.0/; s/\"ARCH\"/\"$2\"/" store/AppxManifest.xml > "$dir/AppxManifest.xml"
 export MSYS2_ARG_CONV_EXCL='*'
 # The index of the icons by size.
