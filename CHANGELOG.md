@@ -3,6 +3,20 @@
 The "What's new" window shows this file. Newest first, each release headed `## version - yyyy-mm-dd`;
 `###` headings, `-` lists and `**bold**` are understood.
 
+## 0.9.0 - unreleased
+
+### New
+
+- **Paste with AI** keeps what you ask often, each with a name and a shortcut of its own: copy, press it, and the result is pasted. They are also in the window of Advanced Paste, and those you have in PowerToys are there already.
+- **Command Palette's dock** shows the bands of extensions, live, with their menus. Thanks to Fernando Pereira.
+- **Command Palette** finds the extensions you install while it is running.
+- **Paste with AI** has its box ready to type as soon as the window of Advanced Paste opens.
+
+### Fixes
+
+- **Command Palette's settings window** has the buttons to close, maximize and minimize it.
+- **Extensions that draw with letters** are shown in Command Palette with their shape.
+
 ## 0.8.0 - 2027-01-01
 
 ### New

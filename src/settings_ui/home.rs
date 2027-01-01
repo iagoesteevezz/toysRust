@@ -132,6 +132,7 @@ impl Data {
                     let way = ways.iter().find(|w| matches!(w.1, Way::Keys(k) if k == h)).map_or(t(f.title), |w| &w.0);
                     found.push((name, (way != name && !usual.contains(&way)).then(|| way.to_string()), h));
                 }
+                found.extend(self.prompts(i).into_iter().filter(|p| p.counts && p.keys.key != 0).map(|p| (name, Some(p.name), p.keys)));
             }
             if !found.is_empty() {
                 groups.push((title(), found));
@@ -146,9 +147,10 @@ impl Settings {
     pub(super) fn conflicts(&self) -> Vec<(Hotkey, String)> {
         let mut found: Vec<(Hotkey, String)> = Vec::new();
         for (i, info) in ALL.iter().enumerate().filter(|(i, _)| self.data.enabled(*i)) {
-            for f in pages::of(info.key).map_or(&[][..], |p| p.fields) {
-                let Some(h) = self.data.keys_of(i, f).filter(|_| self.data.visible(i, f)) else { continue };
-                if let Some(other) = self.data.clash(h, i, f.key)
+            let fields = pages::of(info.key).map_or(&[][..], |p| p.fields);
+            let own = fields.iter().filter(|f| self.data.visible(i, f)).filter_map(|f| Some((self.data.keys_of(i, f)?, f.key.to_string())));
+            for (h, key) in own.chain(self.data.prompts(i).into_iter().filter(|p| p.counts).map(|p| (p.keys, p.key))) {
+                if let Some(other) = self.data.clash(h, i, &key)
                     && !found.iter().any(|c| c.0 == h)
                 {
                     found.push((h, format!("{} / {other}", catalog::name(i))));

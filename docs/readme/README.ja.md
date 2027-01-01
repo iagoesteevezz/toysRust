@@ -161,6 +161,15 @@ PC: AMD Ryzen 5 7600X、メモリ 32 GB、Windows 11 Pro。2026 年 12 月。
 3. ファイルを開きます。インストールするには Settings › Updates の **Install on this computer** を選びます(最初の表示は英語です)。
 
 <details>
+<summary><b>PowerToys から移る場合</b></summary>
+
+- 設定は最初からそのまま使えます。ToysRust は同じフォルダー `%LOCALAPPDATA%\Microsoft\PowerToys` を使います。変更するのはあなたが変えた項目だけで、知らない項目はそのまま残します。
+- PowerToys はアンインストールできます。このフォルダーは残ります。消えるのは Command Palette の設定だけです。残すには、先に `%LOCALAPPDATA%\Packages\Microsoft.CommandPalette_8wekyb3d8bbwe\LocalState` の中身を `%LOCALAPPDATA%\Microsoft.CmdPal` にコピーしてください。
+- いつでも今の設定のまま PowerToys に戻れます。
+
+</details>
+
+<details>
 <summary><b>更新、サイレントインストール、アンインストール</b></summary>
 
 - 管理者権限なしで、自分のユーザーだけに `%LOCALAPPDATA%\Programs\ToysRust` へインストールされ、スタートメニューにショートカットが作られます。

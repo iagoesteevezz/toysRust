@@ -161,6 +161,15 @@ ToysRust **启用 15 个工具时占用 3.6 MB 专用内存**。在 PowerToys �
 3. 打开该文件。若要安装，请在 Settings › Updates 中选择 **Install on this computer**（界面初始为英文）。
 
 <details>
+<summary><b>从 PowerToys 迁移</b></summary>
+
+- 你的设置从一开始就在：ToysRust 使用同一个文件夹 `%LOCALAPPDATA%\Microsoft\PowerToys`。它只更改你更改的内容，并保留它不认识的内容。
+- 你可以卸载 PowerToys：该文件夹会保留，只有 Command Palette 的设置会随之删除。若要保留，请先将 `%LOCALAPPDATA%\Packages\Microsoft.CommandPalette_8wekyb3d8bbwe\LocalState` 中的内容复制到 `%LOCALAPPDATA%\Microsoft.CmdPal`。
+- 你也可以随时带着现有设置回到 PowerToys。
+
+</details>
+
+<details>
 <summary><b>更新、静默安装和卸载</b></summary>
 
 - 只为当前用户安装，无需管理员权限，位于 `%LOCALAPPDATA%\Programs\ToysRust`,并在“开始”菜单中创建快捷方式。

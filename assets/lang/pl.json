@@ -431,7 +431,6 @@
   "Paste as markdown": "Wklej jako markdown",
   "Paste as plain text": "Wklej jako zwykły tekst",
   "Paste with AI": "Wklej z AI",
-  "Paste with AI…": "Wklej z AI…",
   "Percent": "Procent",
   "Perform mathematical calculations": "Wykonuj obliczenia matematyczne",
   "Performance": "Wydajność",
@@ -1646,5 +1645,8 @@
   "Open Power Display" : "Otwórz Power Display",
   "It answers. Now choose a model." : "Odpowiada. Teraz wybierz model.",
   "Choose from the list" : "Wybierz z listy",
-  "Those the service has. For translating or summarizing, a small and fast one is enough." : "Te, które ma usługa. Do tłumaczenia lub streszczania wystarczy mały i szybki."
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "Te, które ma usługa. Do tłumaczenia lub streszczania wystarczy mały i szybki.",
+  "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "To, o co często prosisz, z własną nazwą i skrótem. Są też w oknie Advanced Paste.",
+  "Turn Awake on or off" : "Włącz lub wyłącz Awake",
+  "There is nothing in the clipboard history. Win + V turns it on." : "Historia schowka jest pusta. Włącza ją Win + V."
 }

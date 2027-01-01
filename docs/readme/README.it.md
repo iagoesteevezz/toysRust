@@ -161,6 +161,15 @@ Ogni utilità ha la sua sezione nella [guida](../utilities.md) (in inglese): sco
 3. Apri il file. Per tenerlo, scegli **Install on this computer** in Settings › Updates (l’interfaccia parte in inglese).
 
 <details>
+<summary><b>Se arrivi da PowerToys</b></summary>
+
+- Le tue impostazioni ci sono fin dall’inizio: ToysRust usa la stessa cartella, `%LOCALAPPDATA%\Microsoft\PowerToys`. Cambia solo ciò che cambi tu e conserva ciò che non conosce.
+- Puoi disinstallare PowerToys: quella cartella resta. Se ne vanno solo le impostazioni di Command Palette. Per conservarle, copia prima il contenuto di `%LOCALAPPDATA%\Packages\Microsoft.CommandPalette_8wekyb3d8bbwe\LocalState` in `%LOCALAPPDATA%\Microsoft.CmdPal`.
+- Puoi anche tornare a PowerToys quando vuoi, con le impostazioni così come sono.
+
+</details>
+
+<details>
 <summary><b>Aggiornamenti, installazione silenziosa e disinstallazione</b></summary>
 
 - Si installa solo per il tuo utente, senza diritti di amministratore, in `%LOCALAPPDATA%\Programs\ToysRust`, con un collegamento nel menu Start.

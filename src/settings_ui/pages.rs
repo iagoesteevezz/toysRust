@@ -343,6 +343,11 @@ pub const PAGES: &[Page] = &[
             gray(card("keepDisplayOn", res("Awake_DisplaySettingsCard.Header"), res("Awake_DisplaySettingsCard.Description"), Kind::Switch(false)), "mode", 0, 0b1110),
             gray(card("allowDisplayOffWhileLocked", res("Awake_AllowDisplayOffWhileLockedSettingsCard.Header"), res("Awake_AllowDisplayOffWhileLockedSettingsCard.Description"), Kind::Switch(true)), "mode", 0, 0b1110),
             card("show_tray_icon", ("Icon next to the clock", "Icono junto al reloj"), ("Blue while the computer is kept awake, gray while it is not. Click it to change it", "Azul mientras el equipo se mantiene activo y gris cuando no. Haz clic en él para cambiarlo"), Kind::Switch(true)),
+            group(res("Shortcut.Header")),
+            field("toggle_shortcut", ("Turn Awake on or off", "Activar o desactivar Awake"), Kind::Keys(NO_KEYS)),
+            field("minutes_30_shortcut", ("Keep awake for 30 minutes", "Mantener activo 30 minutos"), Kind::Keys(NO_KEYS)),
+            field("hour_1_shortcut", ("Keep awake for 1 hour", "Mantener activo 1 hora"), Kind::Keys(NO_KEYS)),
+            field("hours_2_shortcut", ("Keep awake for 2 hours", "Mantener activo 2 horas"), Kind::Keys(NO_KEYS)),
         ],
     },
     Page {

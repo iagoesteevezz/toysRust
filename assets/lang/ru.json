@@ -431,7 +431,6 @@
   "Paste as markdown" : "Вставить как Markdown",
   "Paste as plain text" : "Вставить как обычный текст",
   "Paste with AI" : "Вставка с ИИ",
-  "Paste with AI…" : "Вставить с ИИ…",
   "Percent" : "Процент",
   "Perform mathematical calculations" : "Математические вычисления",
   "Performance" : "Производительность",
@@ -1646,5 +1645,8 @@
   "Open Power Display" : "Открыть Power Display",
   "It answers. Now choose a model." : "Сервис отвечает. Теперь выберите модель.",
   "Choose from the list" : "Выбрать из списка",
-  "Those the service has. For translating or summarizing, a small and fast one is enough." : "Те, что есть у сервиса. Для перевода или пересказа достаточно небольшой и быстрой."
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "Те, что есть у сервиса. Для перевода или пересказа достаточно небольшой и быстрой.",
+  "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "То, о чём вы часто просите, со своим именем и сочетанием клавиш. Они есть и в окне Advanced Paste.",
+  "Turn Awake on or off" : "Включить или выключить Awake",
+  "There is nothing in the clipboard history. Win + V turns it on." : "Журнал буфера обмена пуст. Включить его можно клавишами Win + V."
 }

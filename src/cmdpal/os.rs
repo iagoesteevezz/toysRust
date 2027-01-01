@@ -43,7 +43,7 @@ fn unix_ms(universal: i64) -> i64 {
 }
 
 /// The texts and pictures of the history; the pictures themselves are read by `picture`.
-fn history() -> Result<Vec<Clip>> {
+pub fn history() -> Result<Vec<Clip>> {
     let (text, bitmap) = (StandardDataFormats::Text()?, StandardDataFormats::Bitmap()?);
     Ok(items()?
         .into_iter()
@@ -70,7 +70,7 @@ fn fit((w, h): (u32, u32), side: u32) -> (u32, u32) {
     (scale(w), scale(h))
 }
 
-fn picture(id: &str, side: u32) -> Result<Image> {
+pub fn picture(id: &str, side: u32) -> Result<Image> {
     let stream = find(id)?.Content()?.GetBitmapAsync()?.join()?.OpenReadAsync()?.join()?;
     let size = u32::try_from(stream.Size()?)?;
     let reader = DataReader::CreateDataReader(&stream.GetInputStreamAt(0)?)?;
@@ -95,6 +95,10 @@ fn picture(id: &str, side: u32) -> Result<Image> {
         let pixels = raw.as_chunks::<4>().0.iter().map(|p| u32::from_le_bytes(*p)).collect();
         Ok(Image { size: (w, h), pixels: Rc::new(pixels) })
     }
+}
+
+pub fn delete_clip(id: &str) {
+    crate::app::log_err("delete a copied entry", find(id).and_then(|item| Clipboard::DeleteItemFromHistory(&item)).map(drop));
 }
 
 /// Puts an entry of the history back on the clipboard.
@@ -134,8 +138,7 @@ impl Sys for Windows {
         picture(id, side).map_err(|e| crate::app::log_err("read a copied picture", Err::<(), _>(e))).ok()
     }
     fn delete_clip(&self, id: &str) {
-        let done = find(id).and_then(|item| Clipboard::DeleteItemFromHistory(&item));
-        crate::app::log_err("delete a copied entry", done.map(drop));
+        delete_clip(id);
         self.forget();
     }
     fn rdp_servers(&self) -> Vec<String> {

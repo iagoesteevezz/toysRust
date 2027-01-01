@@ -431,7 +431,6 @@
   "Paste as markdown": "Markdown olarak yapıştır",
   "Paste as plain text": "Düz metin olarak yapıştır",
   "Paste with AI": "Yapay zekâ ile yapıştır",
-  "Paste with AI…": "Yapay zekâ ile yapıştır…",
   "Percent": "Yüzde",
   "Perform mathematical calculations": "Matematiksel hesaplamalar yapın",
   "Performance": "Performans",
@@ -1646,5 +1645,8 @@
   "Open Power Display" : "Power Display’i aç",
   "It answers. Now choose a model." : "Yanıt veriyor. Şimdi bir model seçin.",
   "Choose from the list" : "Listeden seç",
-  "Those the service has. For translating or summarizing, a small and fast one is enough." : "Hizmette bulunanlar. Çeviri veya özet için küçük ve hızlı bir model yeterlidir."
+  "Those the service has. For translating or summarizing, a small and fast one is enough." : "Hizmette bulunanlar. Çeviri veya özet için küçük ve hızlı bir model yeterlidir.",
+  "What you ask often, with a name and a shortcut of its own. They are also in the window of Advanced Paste." : "Sık istedikleriniz, kendi adı ve kısayoluyla. Advanced Paste penceresinde de bulunurlar.",
+  "Turn Awake on or off" : "Awake'i aç veya kapat",
+  "There is nothing in the clipboard history. Win + V turns it on." : "Pano geçmişi boş. Win + V ile açılır."
 }

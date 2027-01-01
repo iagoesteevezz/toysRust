@@ -161,6 +161,15 @@ Every utility has its section in [the guide](docs/utilities.md): shortcut, optio
 3. Open the file. To keep it, choose **Install on this computer** in Settings › Updates.
 
 <details>
+<summary><b>Coming from PowerToys</b></summary>
+
+- Your settings are there from the start: ToysRust uses the same folder, `%LOCALAPPDATA%\Microsoft\PowerToys`. It changes only what you change, and keeps whatever it does not know.
+- You can uninstall PowerToys: that folder stays. Only Command Palette's settings go with it. To keep them, first copy what is in `%LOCALAPPDATA%\Packages\Microsoft.CommandPalette_8wekyb3d8bbwe\LocalState` to `%LOCALAPPDATA%\Microsoft.CmdPal`.
+- You can also go back to PowerToys whenever you want, with your settings as they are.
+
+</details>
+
+<details>
 <summary><b>Updates, silent install and uninstall</b></summary>
 
 - It installs for your user only, without administrator rights, in `%LOCALAPPDATA%\Programs\ToysRust`, with a Start menu shortcut.
@@ -286,6 +295,7 @@ Every release is built from this repository by [GitHub Actions](.github/workflow
   <a href="https://github.com/JasimAlrawie"><img src="docs/readme/contributors/JasimAlrawie.svg" width="110" alt="Jasim Alrawie"></a>
   <a href="https://github.com/crazyro6"><img src="docs/readme/contributors/crazyro6.svg" width="110" alt="crazyro6"></a>
   <a href="https://github.com/aman-2882"><img src="docs/readme/contributors/aman-2882.svg" width="110" alt="aman-2882"></a>
+  <a href="https://github.com/imissapixel"><img src="docs/readme/contributors/imissapixel.svg" width="110" alt="Fernando Pereira"></a>
 </p>
 
 ## Thanks
