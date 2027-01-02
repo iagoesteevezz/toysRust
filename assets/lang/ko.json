@@ -1517,7 +1517,7 @@
   "Another order": "다른 순서",
   "As they came": "기본 순서",
   "Asks GitHub for a new version only when you press the button.": "단추를 누를 때만 GitHub에 새 버전을 확인합니다.",
-  "Asks GitHub once a day whether there is a new version.": "하루에 한 번 GitHub에 새 버전이 있는지 확인합니다.",
+  "Asks GitHub once a day, and when this window opens, whether there is a new version." : "하루에 한 번, 그리고 이 창을 열 때 GitHub에 새 버전이 있는지 확인합니다.",
   "Back to how it came": "처음 상태로 되돌리기",
   "Checks": "확인",
   "Clear log": "로그 지우기",

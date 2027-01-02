@@ -1517,7 +1517,7 @@
   "Another order": "Andere volgorde",
   "As they came": "Zoals aangeleverd",
   "Asks GitHub for a new version only when you press the button.": "Vraagt GitHub alleen om een nieuwe versie wanneer u op de knop drukt.",
-  "Asks GitHub once a day whether there is a new version.": "Vraagt GitHub eenmaal per dag of er een nieuwe versie is.",
+  "Asks GitHub once a day, and when this window opens, whether there is a new version." : "Vraagt GitHub eenmaal per dag, en bij het openen van dit venster, of er een nieuwe versie is.",
   "Back to how it came": "Terug naar de standaard",
   "Checks": "Controles",
   "Clear log": "Logboek wissen",

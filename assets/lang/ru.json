@@ -1517,7 +1517,7 @@
   "Another order" : "Другой порядок",
   "As they came" : "Как было изначально",
   "Asks GitHub for a new version only when you press the button." : "Запрашивает новую версию у GitHub, только когда вы нажимаете кнопку.",
-  "Asks GitHub once a day whether there is a new version." : "Раз в день спрашивает у GitHub, есть ли новая версия.",
+  "Asks GitHub once a day, and when this window opens, whether there is a new version." : "Раз в день и при открытии этого окна спрашивает у GitHub, есть ли новая версия.",
   "Back to how it came" : "Вернуть как было",
   "Checks" : "Проверки",
   "Clear log" : "Очистить журнал",

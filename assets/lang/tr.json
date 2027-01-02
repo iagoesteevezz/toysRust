@@ -1517,7 +1517,7 @@
   "Another order": "Başka sıra",
   "As they came": "İlk geldiği gibi",
   "Asks GitHub for a new version only when you press the button.": "Yeni sürümü yalnızca düğmeye bastığınızda GitHub'a sorar.",
-  "Asks GitHub once a day whether there is a new version.": "Yeni sürüm olup olmadığını günde bir kez GitHub'a sorar.",
+  "Asks GitHub once a day, and when this window opens, whether there is a new version." : "Günde bir kez ve bu pencere açıldığında GitHub'a yeni sürüm olup olmadığını sorar.",
   "Back to how it came": "İlk hâline dön",
   "Checks": "Denetimler",
   "Clear log": "Günlüğü temizle",

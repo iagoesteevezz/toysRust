@@ -64,7 +64,7 @@
   <tr>
     <td width="33%" valign="top"><b>Leicht</b><br>Ein ausgeschaltetes Werkzeug existiert nicht: kein Speicher, keine Hooks, keine Fenster. Jedes Fenster gibt beim Schließen alles zurück.</td>
     <td width="33%" valign="top"><b>Direkter Ersatz</b><br>Es liest und schreibt dieselben Einstellungen wie PowerToys. Zonen, Kürzel und neu belegte Tasten sind sofort da, und bleiben es, wenn Sie zurückwechseln.</td>
-    <td width="33%" valign="top"><b>Frei und privat</b><br>Kein Konto, keine Werbung, keine Telemetrie. Die installierte Kopie fragt einmal am Tag bei GitHub nach einer neuen Version. MIT-Lizenz.</td>
+    <td width="33%" valign="top"><b>Frei und privat</b><br>Kein Konto, keine Werbung, keine Telemetrie. Die installierte Kopie fragt einmal am Tag und beim Öffnen der Einstellungen bei GitHub nach einer neuen Version. MIT-Lizenz.</td>
   </tr>
 </table>
 
@@ -175,7 +175,7 @@ Jedes Werkzeug hat einen Abschnitt in [der Anleitung](../utilities.md) (auf Engl
 <summary><b>Updates, stille Installation und Deinstallation</b></summary>
 
 - Installiert wird nur für Ihren Benutzer, ohne Administratorrechte, in `%LOCALAPPDATA%\Programs\ToysRust`, mit Verknüpfung im Startmenü.
-- Die installierte Kopie sucht einmal am Tag nach einer neuen Version und fragt vor der Installation.
+- Die installierte Kopie sucht einmal am Tag und beim Öffnen der Einstellungen nach einer neuen Version und fragt vor der Installation.
 - Für den USB-Stick nicht installieren, sondern den **Portable-Modus** unter Settings › Backup and restore einschalten: Die Einstellungen liegen dann in einem Ordner neben dem Programm.
 - Im Terminal: `toysrust.exe --install`, oder `toysrust.exe --install --quiet` ohne Fragen.
 - Entfernen: über „Installierte Apps“ in Windows oder mit `toysrust.exe --uninstall`. Ihre Einstellungen bleiben erhalten.

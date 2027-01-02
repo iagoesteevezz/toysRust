@@ -64,7 +64,7 @@
   <tr>
     <td width="33%" valign="top"><b>Light</b><br>A utility that is off does not exist: no memory, no hooks, no windows. Each window gives back everything it used when you close it.</td>
     <td width="33%" valign="top"><b>A drop-in replacement</b><br>It reads and writes the same settings as PowerToys. Your zones, shortcuts and remapped keys are there from the first minute, and still there if you go back.</td>
-    <td width="33%" valign="top"><b>Free and private</b><br>No account, no ads, no telemetry. The installed copy asks GitHub once a day for a new version. MIT licensed.</td>
+    <td width="33%" valign="top"><b>Free and private</b><br>No account, no ads, no telemetry. The installed copy asks GitHub for a new version once a day and when you open its settings. MIT licensed.</td>
   </tr>
 </table>
 
@@ -175,7 +175,7 @@ Every utility has its section in [the guide](docs/utilities.md): shortcut, optio
 <summary><b>Updates, silent install and uninstall</b></summary>
 
 - It installs for your user only, without administrator rights, in `%LOCALAPPDATA%\Programs\ToysRust`, with a Start menu shortcut.
-- The installed copy looks for a new version once a day and asks before installing it.
+- The installed copy looks for a new version once a day and when you open its settings, and asks before installing it.
 - To carry it on a USB drive, do not install it: turn on **Portable mode** in Settings › Backup and restore, and the settings go in a folder beside the program.
 - From a terminal: `toysrust.exe --install`, or `toysrust.exe --install --quiet` for no questions.
 - To remove it, use Windows' "Installed apps" or `toysrust.exe --uninstall`. Your settings are kept.

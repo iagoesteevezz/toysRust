@@ -145,7 +145,7 @@ impl Settings {
         let alone = !self.data.private && install::installed();
         let daily = match self.data.own["update_check"].as_str() {
             Some("week") if alone => tr("Asks GitHub once a week whether there is a new version.", "Pregunta una vez a la semana a GitHub si hay una versión nueva."),
-            how if alone && how != Some("never") => tr("Asks GitHub once a day whether there is a new version.", "Pregunta una vez al día a GitHub si hay una versión nueva."),
+            how if alone && how != Some("never") => tr("Asks GitHub once a day, and when this window opens, whether there is a new version.", "Pregunta a GitHub una vez al día, y al abrir esta ventana, si hay una versión nueva."),
             _ => tr("Asks GitHub for a new version only when you press the button.", "Solo pregunta a GitHub por una versión nueva cuando pulsas el botón."),
         };
         let downloads = self.data.general["download_updates_automatically"].as_bool().unwrap_or(true) && !crate::gpo::no_update_downloads();

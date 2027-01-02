@@ -64,7 +64,7 @@
   <tr>
     <td width="33%" valign="top"><b>轻量</b><br>关闭的工具等于不存在：不占内存，没有钩子，没有窗口。每个窗口关闭后都会释放它用过的一切。</td>
     <td width="33%" valign="top"><b>直接替代</b><br>读写与 PowerToys 相同的设置。你的区域、快捷键和重映射的按键从一开始就在，换回去也仍然在。</td>
-    <td width="33%" valign="top"><b>免费且私密</b><br>没有账户，没有广告，没有遥测。已安装的版本每天向 GitHub 查询一次新版本。MIT 许可证。</td>
+    <td width="33%" valign="top"><b>免费且私密</b><br>没有账户，没有广告，没有遥测。已安装的版本每天一次以及打开设置时向 GitHub 查询新版本。MIT 许可证。</td>
   </tr>
 </table>
 
@@ -175,7 +175,7 @@
 <summary><b>更新、静默安装和卸载</b></summary>
 
 - 只为当前用户安装，无需管理员权限，位于 `%LOCALAPPDATA%\Programs\ToysRust`,并在“开始”菜单中创建快捷方式。
-- 已安装的版本每天检查一次新版本，安装前会先询问。
+- 已安装的版本每天一次以及打开设置时检查新版本，安装前会先询问。
 - 要放在 U 盘上随身携带，请不要安装：在 Settings › Backup and restore 中打开**便携模式**，设置会保存在程序旁边的文件夹里。
 - 在终端中：`toysrust.exe --install`;不询问则用 `toysrust.exe --install --quiet`。
 - 卸载：使用 Windows 的“已安装的应用”或 `toysrust.exe --uninstall`。你的设置会保留。

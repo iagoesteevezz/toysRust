@@ -1517,7 +1517,7 @@
   "Another order": "Inna kolejność",
   "As they came": "Jak na początku",
   "Asks GitHub for a new version only when you press the button.": "Pyta GitHub o nową wersję tylko po naciśnięciu przycisku.",
-  "Asks GitHub once a day whether there is a new version.": "Raz dziennie pyta GitHub, czy jest nowa wersja.",
+  "Asks GitHub once a day, and when this window opens, whether there is a new version." : "Raz dziennie i przy otwieraniu tego okna pyta GitHub, czy jest nowa wersja.",
   "Back to how it came": "Przywrócono stan początkowy",
   "Checks": "Kontrole",
   "Clear log": "Wyczyść dziennik",

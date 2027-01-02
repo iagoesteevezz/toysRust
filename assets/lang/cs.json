@@ -1517,7 +1517,7 @@
   "Another order" : "Jiné pořadí",
   "As they came" : "Výchozí",
   "Asks GitHub for a new version only when you press the button." : "Ptá se GitHubu na novou verzi jen po stisknutí tlačítka.",
-  "Asks GitHub once a day whether there is a new version." : "Ptá se GitHubu jednou denně, jestli je k dispozici nová verze.",
+  "Asks GitHub once a day, and when this window opens, whether there is a new version." : "Ptá se GitHubu jednou denně a při otevření tohoto okna, jestli je k dispozici nová verze.",
   "Back to how it came" : "Vráceno do výchozího stavu",
   "Checks" : "Kontroly",
   "Clear log" : "Vymazat protokol",

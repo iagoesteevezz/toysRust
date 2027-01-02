@@ -1517,7 +1517,7 @@
   "Another order" : "別の順序",
   "As they came" : "初期状態",
   "Asks GitHub for a new version only when you press the button." : "ボタンを押したときだけ、GitHub に新しいバージョンを問い合わせます。",
-  "Asks GitHub once a day whether there is a new version." : "1 日に 1 回、新しいバージョンがあるか GitHub に問い合わせます。",
+  "Asks GitHub once a day, and when this window opens, whether there is a new version." : "1 日に 1 回と、このウィンドウを開いたときに、新しいバージョンがあるか GitHub に問い合わせます。",
   "Back to how it came" : "初期状態に戻しました",
   "Checks" : "チェック",
   "Clear log" : "ログを消去",

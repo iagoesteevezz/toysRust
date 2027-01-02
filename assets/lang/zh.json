@@ -1517,7 +1517,7 @@
   "Another order" : "顺序已更改",
   "As they came" : "保持初始状态",
   "Asks GitHub for a new version only when you press the button." : "仅在你按下按钮时向 GitHub 查询新版本。",
-  "Asks GitHub once a day whether there is a new version." : "每天向 GitHub 查询一次是否有新版本。",
+  "Asks GitHub once a day, and when this window opens, whether there is a new version." : "每天一次，以及打开此窗口时，向 GitHub 查询是否有新版本。",
   "Back to how it came" : "已恢复为初始值",
   "Checks" : "检查项",
   "Clear log" : "清除日志",

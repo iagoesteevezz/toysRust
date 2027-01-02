@@ -374,7 +374,9 @@ impl App {
         std::thread::spawn(move || {
             let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
             let state = update::check(&dir, fetch, true);
-            if toast && update::announce(&state.version, &before.version, &skipped) {
+            // One only seen by the settings was not announced; now it is ready.
+            let known = if before.status == update::Status::Available && state.status == update::Status::Ready { "" } else { &before.version };
+            if toast && update::announce(&state.version, known, &skipped) {
                 ask(HWND(window as _), &dir, &root, &state);
             }
             unsafe { CoUninitialize() };
