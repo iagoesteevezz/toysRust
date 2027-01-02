@@ -4,7 +4,7 @@ use super::{
     highlight::{self, Language, State},
     host::Player,
     kind::{self, size_text},
-    load::{self, Found},
+    load::{self, Found, Part},
     markdown::{Block, Rich},
     shell::Entry,
 };
@@ -15,6 +15,8 @@ use windows::Data::Pdf::PdfDocument;
 pub enum Shown {
     Loading,
     Card { icon: Option<Rc<Picture>>, note: String, used: Option<f32> },
+    /// Its parts, the largest first, and whether some of it could not be opened.
+    Folder { icon: Option<Rc<Picture>>, note: String, parts: Vec<Part>, closed: bool },
     /// Drawn by the web view over this area.
     Web { url: String, folder: String },
     Image { frames: Vec<(Rc<Picture>, u32)>, size: (u32, u32), at: usize, next: f64 },
@@ -176,6 +178,10 @@ pub struct Env<'a> {
     pub player: Option<&'a Player>,
     /// A link was clicked.
     pub follow: Option<String>,
+    /// A part of the folder was chosen.
+    pub into: Option<String>,
+    /// One of them has the focus.
+    pub on_part: bool,
 }
 
 /// Dragging moves the picture or text; returns the press that started on the content.
@@ -293,6 +299,53 @@ pub fn show(ui: &mut Ui, shown: &mut Shown, env: &mut Env, handle: Id, card: &[S
                 ui.fill(bar, 8., ui.th.control_line);
                 ui.fill(rect(bar.x, bar.y, (w * used).max(16.), 16.), 8., ui.th.accent);
             }
+        }
+        Shown::Folder { icon, note, parts, closed } => {
+            const PART: f32 = 34.;
+            let lines: Vec<&str> = card.iter().map(String::as_str).filter(|_| note.is_empty()).chain(note.lines()).collect();
+            let mut y = area.y + 12.;
+            if let Some(p) = icon {
+                let (w, h) = kind::fit((p.pixels.width as f32, p.pixels.height as f32), (72., 72.));
+                draw::picture(ui, rect(area.x + 20. + (72. - w) / 2., y + 4. + (72. - h) / 2., w, h), p);
+            }
+            for (i, line) in lines.iter().enumerate() {
+                let (style, c) = if i == 0 { (STRONG, ink) } else { (CAPTION, ink2) };
+                ui.say(line, style, area.x + 112., y + 10., area.w - 128., c);
+                y += if i == 0 { 22. } else { 18. };
+            }
+            y = y.max(area.y + 92.) + 8.;
+            if *closed {
+                let text = tr("What Windows does not let you open is not counted.", "No se cuenta lo que Windows no te deja abrir.");
+                y += ui.paragraph(text, CAPTION, area.x + 20., y, area.w - 40., ink2) + 8.;
+            }
+            let list = rect(area.x, y, area.w, (area.bottom() - y).max(0.));
+            let most = parts.first().map_or(1, |p| p.bytes.max(1)) as f32;
+            let group = id_of(env.id, "parts");
+            ui.scroll_area(group, list, |ui, top| {
+                let first = ((list.y - top) / PART).max(0.) as usize;
+                for (i, p) in parts.iter().enumerate().skip(first.saturating_sub(1)).take((list.h / PART) as usize + 3) {
+                    let r = rect(list.x + 12., top + i as f32 * PART, list.w - 28., PART);
+                    let size = format!("{}{}", size_text(p.bytes), if p.done { "" } else { "…" });
+                    let id = id_of(group, &p.name);
+                    let st = ui.node(id, r, Role::ListItem(false), &format!("{}, {size}", p.name), true, group);
+                    env.on_part |= st.focus;
+                    let back = r.inset(0., 1.);
+                    // How much it takes next to the largest one.
+                    ui.fill(rect(back.x, back.y, back.w * p.bytes as f32 / most, back.h), 5., ui.th.accent.alpha(0.18));
+                    if st.hover || st.press {
+                        ui.fill(back, 5., if st.press { ui.th.press } else { ui.th.hover });
+                    }
+                    ui.icon(if p.folder { '\u{E8B7}' } else { '\u{E8A5}' }, 16., r.x + 20., r.cy(), if p.folder { Argb::rgb(0xE8B44C) } else { ui.th.ink2 });
+                    let w = ui.measure(&size, BODY);
+                    ui.say(&p.name, BODY, r.x + 40., r.cy(), (r.w - w - 64.).max(20.), ui.th.ink);
+                    ui.say(&size, BODY, r.right() - 12. - w, r.cy(), w + 1., ui.th.ink2);
+                    ui.ring(st, back.inset(3., 3.), 3.);
+                    if ui.clicked(id) {
+                        env.into = Some(p.name.clone());
+                    }
+                }
+                parts.len() as f32 * PART + 8.
+            });
         }
         Shown::Image { frames, size, at, next } => {
             if frames.len() > 1 {

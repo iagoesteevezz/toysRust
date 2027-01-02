@@ -17,6 +17,8 @@ pub enum Dialog {
     /// A saved prompt: its id, if it already existed.
     Prompt { id: Option<i64>, name: String, text: String },
     DeletePrompt(i64, String),
+    /// Erasing the texts Advanced Paste keeps.
+    ForgetClipboard,
 }
 
 pub(super) fn owner() -> Id {

@@ -240,6 +240,10 @@ impl Settings {
                 self.location(ui, c, i, page, enabled);
                 return None;
             }
+            Kind::KeptClipboard => {
+                self.kept_clipboard(ui, c, title, desc, enabled);
+                return None;
+            }
             Kind::Model => {
                 self.ai_model(ui, c, i, f, enabled);
                 return None;
@@ -352,7 +356,12 @@ impl Settings {
         let new = match &f.kind {
             Kind::Switch(default) => {
                 let v = p.bool(f.key, *default);
-                cards::switch(ui, id, at, v, enabled).then(|| json!(!v))
+                let hit = cards::switch(ui, id, at, v, enabled);
+                // Turned off, it offers to erase what it kept.
+                if hit && v && f.key == crate::modules::advanced_paste::keep::KEY && crate::modules::advanced_paste::keep::path(&self.data.store.root).exists() {
+                    self.show(ui, special::Dialog::ForgetClipboard);
+                }
+                hit.then(|| json!(!v))
             }
             Kind::Number { default, min, max } => {
                 // Two cards may write one property: `key#card`.

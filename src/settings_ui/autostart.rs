@@ -1,6 +1,6 @@
 //! Start with Windows: a value under the user's `Run` key. PowerToys' own `startup` setting is left
 //! alone, since it would make PowerToys register itself too.
-use crate::sys;
+use crate::{store, sys};
 use std::{ffi::c_void, io, path::Path};
 use windows::{
     Win32::{Foundation::*, System::Registry::*},
@@ -53,10 +53,16 @@ fn delete(key: &str) -> io::Result<()> {
 }
 
 pub fn enabled() -> bool {
+    if store::packaged() {
+        return store::starts_with_windows();
+    }
     std::env::current_exe().is_ok_and(|exe| enabled_at("Software", &exe))
 }
 
 pub fn set(on: bool) -> io::Result<()> {
+    if store::packaged() {
+        return store::start_with_windows(on);
+    }
     set_at("Software", &std::env::current_exe()?, on)
 }
 
@@ -91,6 +97,9 @@ pub fn elsewhere() -> bool {
 
 /// Gives the entry of an earlier version its flag.
 pub fn renew() -> io::Result<()> {
+    if store::packaged() {
+        return Ok(());
+    }
     let exe = std::env::current_exe()?;
     if enabled_at("Software", &exe) && is_old(&value(&format!("Software\\{RUN}")), &exe) { set(true) } else { Ok(()) }
 }

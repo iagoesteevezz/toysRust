@@ -50,6 +50,8 @@ pub enum Event {
     Tray(u32),
     TaskbarCreated,
     TestNotification,
+    /// Something was copied. Only while a module listens for it.
+    ClipboardChange,
     ZoomItTray(u32),
     AwakeTray(u32),
     Quit,
@@ -620,6 +622,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
         WM_ZOOMIT_TRAY => push(Event::ZoomItTray(lp.0 as u32)),
         WM_AWAKE_TRAY => push(Event::AwakeTray(lp.0 as u32)),
         WM_TEST_NOTIFICATION => push(Event::TestNotification),
+        WM_CLIPBOARDUPDATE => push(Event::ClipboardChange),
         WM_WTSSESSION_CHANGE => match wp.0 as u32 {
             WTS_SESSION_LOCK => push(Event::SessionLock(true)),
             WTS_SESSION_UNLOCK => push(Event::SessionLock(false)),
@@ -928,7 +931,7 @@ pub fn quoted(arg: &str) -> String {
 
 /// Starts this program again as administrator. False if the user refused.
 pub fn run_as_administrator(args: &[String]) -> bool {
-    let Ok(exe) = std::env::current_exe() else { return false };
+    let Ok(exe) = crate::store::lasting_exe() else { return false };
     let args: Vec<String> = args.iter().map(|a| quoted(a)).collect();
     let (exe, args) = (wide(&exe.to_string_lossy()), wide(&args.join(" ")));
     let started = unsafe { windows::Win32::UI::Shell::ShellExecuteW(None, windows::core::w!("runas"), PCWSTR(exe.as_ptr()), PCWSTR(args.as_ptr()), None, SW_SHOWNORMAL) };

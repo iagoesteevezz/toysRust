@@ -76,23 +76,32 @@ fn files(name: &str) -> (PathBuf, Vec<PathBuf>) {
     (root, paths)
 }
 
+/// Bytes, files and folders.
+type Size = (u64, u64, u64);
+
 /// What the loader sends for one file.
-fn load_one(path: &Path) -> (load::Details, Content, Option<(u64, u64, u64)>) {
+fn load_one(path: &Path) -> (load::Details, Content, Option<Size>) {
+    let (details, content, size, _) = load_all(path);
+    (details, content, size)
+}
+
+fn load_all(path: &Path) -> (load::Details, Content, Option<Size>, Vec<load::Part>) {
     let (mail, inbox, _) = mailbox();
     let job = load::Job { mail, latest: Default::default(), id: 0 };
     let limits = load::Limits { text_bytes: 1 << 20, format_json: true, web: false, wrap: false, font: 14. };
     let path = path.to_path_buf();
     std::thread::spawn(move || load::load(job, Some(path), None, "name".into(), limits)).join().unwrap();
-    let (mut details, mut content, mut size) = (Default::default(), None, None);
+    let (mut details, mut content, mut size, mut parts) = (Default::default(), None, None, vec![]);
     for (_, found) in inbox.try_iter() {
         match found {
             Found::Details(d) => details = d,
             Found::Content(c) => content = Some(c),
             Found::FolderSize(bytes, files, folders, true) => size = Some((bytes, files, folders)),
+            Found::Parts(p, _) => parts = p,
             _ => {}
         }
     }
-    (details, content.unwrap(), size)
+    (details, content.unwrap(), size, parts)
 }
 
 #[test]
@@ -124,9 +133,55 @@ fn each_kind_of_file_gets_its_preview() {
     let listed: Vec<_> = entries.iter().map(|e| (e.name.as_str(), e.depth, e.folder)).collect();
     assert_eq!(listed, [("folder", 0, true), ("inner", 1, true), ("a.txt", 2, false), ("main.rs", 0, false)]);
     assert_eq!(entries[2].size, 5);
-    assert!(matches!(folder.1, Content::Card { .. }));
+    assert!(matches!(folder.1, Content::Folder { .. }));
     assert_eq!(folder.2, Some((5, 1, 1)));
     fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn a_folder_lists_what_fills_it_and_opens_what_is_chosen() {
+    let root = std::env::temp_dir().join(format!("toysrust-peek-sizes-{}", std::process::id()));
+    for (name, size) in [("small.txt", 10), ("big/one/a.bin", 3000), ("big/two/b.bin", 2000), ("big/c.bin", 1), ("middle/d.bin", 400), ("empty/", 0)] {
+        let path = root.join(name);
+        fs::create_dir_all(if size == 0 { &path } else { path.parent().unwrap() }).unwrap();
+        if size > 0 {
+            fs::write(path, vec![0; size]).unwrap();
+        }
+    }
+    let (_, _, size, parts) = load_all(&root);
+    assert_eq!(size, Some((5411, 5, 5)));
+    let listed: Vec<_> = parts.iter().map(|p| (p.name.as_str(), p.bytes, p.folder, p.done)).collect();
+    assert_eq!(listed, [("big", 5001, true, true), ("middle", 400, true, true), ("small.txt", 10, false, true), ("empty", 0, true, true)]);
+
+    let mut view = sample_peek(root.clone(), std::slice::from_ref(&root));
+    let mut ui = Ui::new(Theme::plain(true, Argb::rgb(0x005FB8))).unwrap();
+    (ui.size, ui.active_window) = ((600., 640.), true);
+    let wait = |ui: &mut Ui, view: &mut Peek, name: &str| {
+        for _ in 0..200 {
+            ui.pass(view);
+            if let Some(n) = ui.nodes.iter().find(|n| n.name.starts_with(name)) {
+                return n.id;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        panic!("{name} is not in the list");
+    };
+    let big = wait(&mut ui, &mut view, "big, ");
+    ui.click(&mut view, big);
+    wait(&mut ui, &mut view, "one, ");
+    assert!(view.back(&mut ui));
+    wait(&mut ui, &mut view, "middle, ");
+    assert!(!view.back(&mut ui), "nowhere else to go back to");
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+#[ignore = "reads the desktop's folder from Explorer"]
+fn a_view_knows_its_folder() {
+    let _ = unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED) };
+    let desktop = unsafe { GetShellWindow() };
+    let folder = shell::Folder::of(desktop).unwrap().itself().unwrap();
+    assert!(shell::path_of(&folder).unwrap().is_dir());
 }
 
 #[test]
@@ -213,6 +268,15 @@ fn capture() {
         list.rotate_left(i);
         let root = root.clone();
         shot(&name, (800., 600.), false, move || Box::new(Watched(sample(root, &list), None)));
+    }
+    let sizes = root.join("Projects");
+    for (i, name) in ["Videos/holiday.mp4", "Photos/2026/beach.jpg", "backup.zip", "Music/song.flac", "Documents/thesis.docx", "notes.txt"].iter().enumerate() {
+        fs::create_dir_all(sizes.join(name).parent().unwrap()).unwrap();
+        fs::write(sizes.join(name), vec![0; 6_000_000 >> (i * 2)]).unwrap();
+    }
+    for name in ["peek-sizes", "peek-sizes-light"] {
+        let (root, sizes) = (root.clone(), sizes.clone());
+        shot(name, (600., 640.), false, move || Box::new(Watched(sample(root, &[sizes]), name.ends_with("light").then(|| Theme::plain(false, Argb::rgb(0x005FB8))))));
     }
     // With the light theme the colours of code change.
     let r = root.clone();

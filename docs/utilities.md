@@ -205,8 +205,9 @@ Shows a cropped part of a window in a small window of its own.
 Pastes the clipboard as plain text, Markdown, JSON or a file.
 
 - Shortcuts: `Win+Shift+V` opens the window, `Win+Ctrl+Alt+V` pastes as plain text.
-- The window does not take the focus: menus and dialogs of your program stay open while you choose with the arrows and `Enter`, or `Ctrl+1` to `Ctrl+9`. Any other key goes to your program. With Paste with AI on, it does take the focus while there is text, to type in its box.
+- The window does not take the focus: menus and dialogs of your program stay open while you choose with the arrows and `Enter`, or `Ctrl+1` to `Ctrl+9`. Any other key goes to your program. Above its number, each action shows its own shortcut, which works without the window. With Paste with AI on, it does take the focus while there is text, to type in its box.
 - The clock beside the preview opens the clipboard history, pictures included: choose an entry to work with it, or delete it. Windows keeps that history; `Win+V` turns it on.
+- Windows forgets its history when the computer restarts. "Keep the clipboard history after a restart" (off until you turn it on) makes ToysRust keep the texts you copy, the last 200 of 30 days, in an encrypted file that only your Windows user can read. What programs mark as private, such as passwords, is not kept.
 - Options: shortcuts for each format, closing on losing focus.
 - Paste with AI (off until you turn it on): write what to do with the copied text ("translate to English") in the box over the actions and see the answer before pasting it. It works with Ollama or LM Studio on this computer, or with Google Gemini, OpenAI, OpenRouter or any compatible service with your own key, which Windows keeps in its Credential Manager. "Choose from the list" shows the models the service has.
 - Custom actions: what you ask the AI often, saved with a name and a shortcut of its own. Press it and the copied text is changed and pasted; if you have gone to another window meanwhile, the answer is shown instead. They are read from and saved where PowerToys keeps them.
@@ -259,7 +260,7 @@ A launcher for applications, commands, calculations, bookmarks, windows and exte
 - Shortcut: `Win+Alt+Space`.
 - Options: the shortcut, theme and material, position, providers with their options and aliases, dock.
 - Drag it by any empty part of its top or bottom, and resize it by its edges. It remembers its size, and also its place if "Show on" is "Last position".
-- The dock also shows the bands of extensions, up to date. Pin them from the "More" menu of any command of the extension. A right click on one shows its own commands.
+- The dock also shows the bands of extensions, up to date. Pin them from the "More" menu of any command of the extension. A right click on one shows its own commands. What opens a page opens it right there, beside the dock, and a second click closes it. The right click also hides the title or the subtitle of each thing and unpins it; the compact size, theme, material and background (a color or a picture) are in the settings, as well as hiding it until the pointer touches its edge. `Win+Alt+J` takes the keyboard to the dock and then goes from item to item; `Enter` opens one and `Escape` leaves. With several screens, each can have its dock, with its own edge and its own items.
 - `Alt+1` to `Alt+9` open one of the results in view; their numbers are shown while `Alt` is held.
 - **Files** searches by name in Windows' index, or with [Everything](https://www.voidtools.com) while it is open, and walks folders when a path is typed.
 - **Calculator** keeps the last hundred results, to copy or edit them again.
@@ -301,7 +302,7 @@ Start a query with a plugin's keyword to ask only that plugin. The keywords can 
 ### Programs
 
 - The letters that match what you typed are shown in bold.
-- Besides the Start menu, it finds the programs and shortcuts on the desktop, and any command of your `PATH` by its exact name, such as `regedit`.
+- Besides the Start menu, it finds the programs and shortcuts on the desktop, and any command of your `PATH` by its exact name, such as `regedit`. An option of the Program plugin, and of Installed apps in Command Palette, lists them all, portable programs included.
 - Arguments can be typed after the name: `code -- C:\work`, or directly when they start with `-` or `/`, as in `notepad /p notes.txt`.
 
 ### Plugins
@@ -320,6 +321,7 @@ The [plugins the community makes](https://github.com/microsoft/PowerToys/blob/ma
 Previews the file selected in Explorer.
 
 - Shortcut: `Space`.
+- On a folder or a disk it lists what is inside with its size, the largest first. With nothing selected it shows the folder you are in. Click a folder to go in, or a file to see it; `Backspace` goes back.
 - Options: the shortcut, closing on losing focus, source code preview.
 - HTML, Markdown, PDF and SVG are shown with the WebView2 runtime.
 

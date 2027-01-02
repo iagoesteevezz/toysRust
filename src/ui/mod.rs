@@ -172,6 +172,10 @@ pub struct Ui {
     pub alt: bool,
     /// A material other than the one chosen for all windows.
     pub material: Option<crate::material::Kind>,
+    /// The color over that material, instead of the window's own. Seen through, there may be nothing behind.
+    pub under: Option<Argb>,
+    /// Called when the mouse moves anywhere, if Windows was asked to tell this window.
+    pub moved: Option<fn()>,
     /// Which theme the view wants; the window loads it again when Windows changes its colors.
     pub mode: Mode,
     /// `prefs::look` when the theme was made.
@@ -276,6 +280,8 @@ impl Ui {
             sizing: false,
             alt: false,
             material: None,
+            under: None,
+            moved: None,
             mode: Mode::System,
             look: crate::prefs::look(),
             size: (0., 0.),
@@ -946,18 +952,26 @@ impl Ui {
         rect(x, y, w, h)
     }
 
+    /// Whether the pointer has been on `id` long enough to explain it.
+    pub fn rested(&mut self, id: Id) -> bool {
+        const DELAY: f64 = 500.;
+        if self.hot != id || self.active != 0 {
+            return false;
+        }
+        let rested = self.now - self.hot_since >= DELAY;
+        if !rested {
+            self.wake_at(self.hot_since + DELAY);
+        }
+        rested
+    }
     /// Shows an explanation when the pointer rests on `id`.
     pub fn tip(&mut self, id: Id, text: &str) {
         self.tip_by(id, text, None);
     }
     /// The same under `by`, for what the pointer would leave covered.
     pub fn tip_by(&mut self, id: Id, text: &str, by: Option<Rect>) {
-        const DELAY: f64 = 500.;
-        if self.hot != id || self.active != 0 || text.is_empty() {
+        if text.is_empty() || !self.rested(id) {
             return;
-        }
-        if self.now - self.hot_since < DELAY {
-            return self.wake_at(self.hot_since + DELAY);
         }
         let l = self.text.layout(text, CAPTION.wrap(Wrap::Words), 300.);
         let (mx, my) = self.mouse;

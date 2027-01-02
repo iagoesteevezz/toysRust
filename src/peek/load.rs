@@ -50,6 +50,8 @@ pub struct Details {
 pub enum Content {
     /// Icon and details; `note` says why there is nothing better.
     Card { icon: Option<Pixels>, note: String, used: Option<f32> },
+    /// The same for a folder or drive, whose parts come later.
+    Folder { icon: Option<Pixels>, note: String },
     /// Frames with how long each one stays, and the size of the original.
     Image { frames: Vec<(Pixels, u32)>, size: (u32, u32) },
     Svg { data: Vec<u8>, size: (f32, f32) },
@@ -71,6 +73,8 @@ pub enum Found {
     Content(Content),
     /// Bytes, files and folders counted so far, and whether that is all.
     FolderSize(u64, u64, u64, bool),
+    /// What the folder holds, the largest first, and whether some of it could not be opened.
+    Parts(Vec<Part>, bool),
     Page(usize, Option<Pixels>),
 }
 
@@ -261,33 +265,68 @@ pub fn handler(ext: &str) -> Option<GUID> {
     unsafe { windows::Win32::System::Com::CLSIDFromString(PCWSTR(out.as_ptr())) }.ok()
 }
 
+/// What a folder holds, each with all that is inside it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Part {
+    pub name: String,
+    pub bytes: u64,
+    pub folder: bool,
+    /// Whether that is all.
+    pub done: bool,
+}
+
+/// The largest first, and those of the same size by name.
+fn largest(parts: &[Part]) -> Vec<Part> {
+    let mut sorted: Vec<&Part> = parts.iter().collect();
+    sorted.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    sorted.into_iter().take(ENTRIES).cloned().collect()
+}
+
 fn folder_size(job: &Job, path: &Path) {
-    let (mut bytes, mut files, mut folders) = (0, 0, 0);
-    let mut waiting = vec![path.to_path_buf()];
+    let (mut bytes, mut files, mut folders, mut closed) = (0, 0, 0, false);
+    let mut parts: Vec<Part> = vec![];
+    // With the part each one is in; the folder itself is in none.
+    let mut waiting = vec![(path.to_path_buf(), None)];
     let mut told = std::time::Instant::now();
-    while let Some(dir) = waiting.pop() {
+    while let Some((dir, part)) = waiting.pop() {
         if job.stale() {
             return;
         }
-        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let read = std::fs::read_dir(dir);
+        closed |= read.is_err();
+        for entry in read.into_iter().flatten().flatten() {
             let Ok(data) = entry.metadata() else { continue };
-            // Links could go round for ever.
+            let at = part.unwrap_or_else(|| {
+                parts.push(Part { name: entry.file_name().to_string_lossy().into_owned(), bytes: 0, folder: data.is_dir(), done: !data.is_dir() });
+                parts.len() - 1
+            });
+            // Links are not followed: they could go round for ever. To the standard library they are no folders.
             if data.is_dir() {
                 folders += 1;
-                if !data.is_symlink() {
-                    waiting.push(entry.path());
-                }
+                waiting.push((entry.path(), Some(at)));
             } else {
                 files += 1;
                 bytes += data.len();
+                parts[at].bytes += data.len();
             }
         }
-        if told.elapsed().as_millis() > 200 {
+        if let Some(at) = part {
+            // What is left of a part is always on top.
+            parts[at].done = waiting.last().is_none_or(|w| w.1 != part);
+        }
+        if told.elapsed().as_millis() > 200 || part.is_none() {
             job.send(Found::FolderSize(bytes, files, folders, false));
+            job.send(Found::Parts(largest(&parts), closed));
             told = std::time::Instant::now();
         }
     }
     job.send(Found::FolderSize(bytes, files, folders, true));
+    job.send(Found::Parts(largest(&parts), closed));
+}
+
+fn drive_kind(path: &Path) -> u32 {
+    let wide = sys::wide(&path.to_string_lossy());
+    unsafe { GetDriveTypeW(PCWSTR(wide.as_ptr())) }
 }
 
 /// What Peek says of a drive, and how full it is.
@@ -299,7 +338,7 @@ fn drive(path: &Path, label: &str) -> Option<(String, f32)> {
     let mut system = [0u16; 32];
     let _ = unsafe { GetVolumeInformationW(root, None, None, None, None, Some(&mut system)) };
     let system = String::from_utf16_lossy(&system);
-    let kind = match unsafe { GetDriveTypeW(root) } {
+    let kind = match drive_kind(path) {
         2 => tr("Removable drive", "Unidad extraíble"),
         3 => tr("Local disk", "Disco local"),
         4 => tr("Network drive", "Unidad de red"),
@@ -426,13 +465,18 @@ pub fn load(job: Job, path: Option<PathBuf>, parsing: Option<String>, label: Str
     job.send(Found::Details(details));
     match size {
         _ if path.is_dir() => {
+            let icon = shell::item(&path).ok().and_then(|i| shell::thumbnail(&i, 256));
             if path.parent().is_none()
                 && let Some((note, used)) = drive(&path, &label)
             {
-                let item = shell::item(&path).ok();
-                return job.send(Found::Content(Content::Card { icon: item.and_then(|i| shell::thumbnail(&i, 256)), note, used: Some(used) }));
+                // Only the disks of this computer: reading a whole network drive would take for ever.
+                if !matches!(drive_kind(&path), 2 | 3) {
+                    return job.send(Found::Content(Content::Card { icon, note, used: Some(used) }));
+                }
+                job.send(Found::Content(Content::Folder { icon, note }));
+            } else {
+                job.send(Found::Content(Content::Folder { icon, note: String::new() }));
             }
-            job.send(Found::Content(card(Some(&path), String::new())));
             folder_size(&job, &path);
         }
         None => job.send(Found::Content(card(None, tr("The file cannot be opened.", "No se puede abrir el archivo.").into()))),

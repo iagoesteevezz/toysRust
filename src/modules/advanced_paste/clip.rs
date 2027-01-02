@@ -82,15 +82,20 @@ fn image_file() -> Option<PathBuf> {
     }
 }
 
+/// The text of the clipboard, once it is open.
+pub(crate) fn text() -> Option<String> {
+    bytes(CF_UNICODETEXT).map(|b| {
+        let wide: Vec<u16> = b.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).take_while(|&c| c != 0).collect();
+        String::from_utf16_lossy(&wide)
+    })
+}
+
 /// Only reads.
 pub fn read(owner: HWND) -> Option<Clip> {
     if !sys::open_clipboard(owner) {
         return None;
     }
-    let text = bytes(CF_UNICODETEXT).map(|b| {
-        let wide: Vec<u16> = b.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).take_while(|&c| c != 0).collect();
-        String::from_utf16_lossy(&wide)
-    });
+    let text = text();
     let file = image_file();
     let png = unsafe { RegisterClipboardFormatW(w!("PNG")) };
     let image = bytes(png).or_else(|| bytes(CF_DIBV5).or_else(|| bytes(CF_DIB)).map(|d| bmp_file(&d)));
