@@ -105,11 +105,11 @@ pub(crate) fn option(ui: &mut Ui, c: &mut Col, spec: &Spec, p: &PluginCfg, o: &O
 }
 
 /// The choice of the console, the same for PowerToys Run and Command Palette. Returns the word of a new one.
-pub(crate) fn console_card(ui: &mut Ui, c: &mut Col, own: &Value, enabled: bool) -> Option<&'static str> {
+pub(crate) fn console_card(ui: &mut Ui, c: &mut Col, art: Art, own: &Value, enabled: bool) -> Option<&'static str> {
     let names = run::CONSOLES.map(|x| text(x.1));
     let control = ui.dropdown_width(&names).max(WIDE);
     let desc = tr("For PowerToys Run and Command Palette. If it is not installed, Command Prompt opens.", "Para PowerToys Run y la Paleta de comandos. Si no está instalada, se abre el Símbolo del sistema.");
-    let at = cards::card(ui, c, &Card { art: Art::Glyph('\u{E756}'), desc, control, enabled, ..Card::new(tr("Console for \"Open in console\"", "Consola para \"Abrir en la consola\"")) });
+    let at = cards::card(ui, c, &Card { art, desc, control, enabled, ..Card::new(tr("Console for \"Open in console\"", "Consola para \"Abrir en la consola\"")) });
     ui.dropdown(id_of(4, run::CONSOLE), at, &names, Some(run::console_of(own)), enabled).map(|k| run::CONSOLES[k].0)
 }
 
@@ -118,7 +118,7 @@ impl Settings {
         let enabled = self.data.enabled(i);
         let cfg = Config::with(&self.data.docs[i], self.data.others.clone());
         cards::group(ui, c, res("PowerLauncher_Plugins.Header"));
-        if let Some(word) = console_card(ui, c, &self.data.own, enabled) {
+        if let Some(word) = console_card(ui, c, Art::Glyph('\u{E756}'), &self.data.own, enabled) {
             self.data.save_own(run::CONSOLE, json!(word));
         }
         ui.label = Default::default();

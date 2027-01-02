@@ -265,7 +265,7 @@ impl SettingsView {
             tr("Where it was", "Donde estaba"),
             tr("Last position", "Última posición"),
         ], cfg.summon_on);
-        if let Some(word) = run_plugins::console_card(ui, c, &self.own, true) {
+        if let Some(word) = run_plugins::console_card(ui, c, Art::None, &self.own, true) {
             log_err("save the console", crate::prefs::update(&self.root, |d| d[crate::run::CONSOLE] = json!(word)));
             self.read();
         }
