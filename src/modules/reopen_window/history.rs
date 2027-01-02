@@ -24,6 +24,8 @@ pub struct Closed {
     pub folder: String,
     pub class: String,
     pub admin: bool,
+    /// Its process had other windows, so the documents it was started with may be those of another.
+    pub shared: bool,
     pub place: Place,
     /// Seconds since 1970.
     pub at: i64,
@@ -76,9 +78,13 @@ pub fn allowed(c: &Closed, rules: &Rules) -> bool {
 }
 
 /// Newest first. The same folder, or the same window of a program, is there once.
-pub fn push(stack: &mut Vec<Closed>, c: Closed, rules: &Rules) {
+pub fn push(stack: &mut Vec<Closed>, mut c: Closed, rules: &Rules) {
     if !allowed(&c, rules) {
         return;
+    }
+    // Not every private window can be told, so of a page only the name of the browser is kept.
+    if c.aumid.is_empty() && BROWSERS.contains(&stem(&c.exe).as_str()) {
+        c.title = [" - ", " \u{2014} ", " \u{2013} "].iter().filter_map(|s| c.title.rfind(s).map(|i| (i, &c.title[i + s.len()..]))).max_by_key(|f| f.0).map_or_else(|| stem(&c.exe), |f| f.1.to_string());
     }
     stack.retain(|e| if c.folder.is_empty() { !(e.folder.is_empty() && e.exe == c.exe && e.aumid == c.aumid && e.line == c.line && e.title == c.title) } else { e.folder != c.folder });
     stack.insert(0, c);
@@ -108,7 +114,8 @@ pub fn command(c: &Closed, args: &[String], home: &str, exists: impl Fn(&str) ->
         let folder = if c.folder.starts_with("::") { format!("shell:{}", c.folder) } else { c.folder.clone() };
         return (folder, String::new(), String::new());
     }
-    let args = arguments(&c.exe, args, exists);
+    let named = |a: &str| !c.shared || c.title.to_lowercase().contains(&stem(a.trim_end_matches('\\')).rsplit_once('.').map_or_else(|| stem(a.trim_end_matches('\\')), |n| n.0.to_string()));
+    let args = arguments(&c.exe, args, |a| named(a) && exists(a));
     if !c.aumid.is_empty() {
         return (format!(r"shell:AppsFolder\{}", c.aumid), args, String::new());
     }
@@ -158,6 +165,23 @@ mod tests {
         push(&mut s, folder(r"C:\a"), &r);
         push(&mut s, Closed { title: "other".into(), ..folder(r"C:\a") }, &r);
         assert_eq!(titles(&s), ["other"], "the same folder is there once");
+    }
+
+    #[test]
+    fn pages_are_not_shown() {
+        let mut s = vec![];
+        for (exe, title) in [("chrome", "My bank - Google Chrome"), ("firefox", "A - b \u{2014} Mozilla Firefox"), ("opera", "page")] {
+            push(&mut s, app(&format!(r"C:\x\{exe}.exe"), title), &rules());
+        }
+        assert_eq!(titles(&s), ["opera", "Mozilla Firefox", "Google Chrome"]);
+    }
+
+    #[test]
+    fn a_document_of_another_window_is_not_opened() {
+        let args = ["word.exe", r"C:\d\Letter.v2.docx"].map(String::from);
+        let c = |title: &str, shared| command(&Closed { shared, ..app(r"C:\p\word.exe", title) }, &args, "", |_| true).1;
+        assert!(c("Other - Word", true).is_empty());
+        assert!(!c("letter.v2 - Word", true).is_empty() && !c("Other - Word", false).is_empty());
     }
 
     #[test]

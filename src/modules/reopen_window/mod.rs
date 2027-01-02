@@ -147,6 +147,9 @@ impl ReopenWindow {
     /// Its title or place may have changed.
     fn refresh(&mut self, w: HWND) {
         let Some(seen) = self.open.get_mut(&(w.0 as isize)) else { return self.meet(w, sys::now()) };
+        if unsafe { IsWindowVisible(w) }.as_bool() {
+            seen.hidden = None;
+        }
         let title = sys::window_text(w);
         let renamed = !title.is_empty() && title != seen.what.title;
         if renamed {
@@ -182,7 +185,8 @@ impl ReopenWindow {
             return;
         }
         self.last_id += 1;
-        let closed = Closed { id: self.last_id, at: crate::workspaces::editor::now(), ..seen.what };
+        let shared = self.open.values().any(|o| o.what.exe == seen.what.exe && o.what.line == seen.what.line);
+        let closed = Closed { id: self.last_id, at: crate::workspaces::editor::now(), shared, ..seen.what };
         history::push(&mut self.closed, closed, &self.rules);
     }
 
@@ -387,7 +391,7 @@ fn look(w: HWND, own: &str) -> Option<Closed> {
             aumid = own_id;
         }
         let folder = String::new();
-        Some(Closed { title: sys::window_text(w), exe, line, aumid, folder, class, admin, place: place_of(w).unwrap_or_default(), id: 0, at: 0 })
+        Some(Closed { title: sys::window_text(w), exe, line, aumid, folder, class, admin, shared: false, place: place_of(w).unwrap_or_default(), id: 0, at: 0 })
     }
 }
 
