@@ -19,7 +19,7 @@
 
 <table align="center">
   <tr>
-    <td align="center" width="25%"><h3>3.6 MB</h3>15 個のユーティリティ有効時のメモリ<br><sub>PowerToys: 255 MB</sub></td>
+    <td align="center" width="25%"><h3>3.6 MB</h3>15 個のユーティリティ有効時のメモリ<br><sub>PowerToys: 254 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>バックグラウンドのプロセス<br><sub>PowerToys: 測定時 4</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>ディスク使用量<br><sub>PowerToys: 1,062 MB</sub></td>
     <td align="center" width="25%"><h3>42</h3>ユーティリティ<br><sub>17 言語に対応</sub></td>
@@ -77,28 +77,30 @@
 
 ## どれだけ軽いか
 
-<img alt="アイドル時のメモリ: ToysRust 全体 3.6 MB、PowerToys Awake 14.1 MB、Always On Top 18.4 MB、本体 92.4 MB、Color Picker 130.2 MB" src="compare-memory.webp" width="100%">
+<img alt="同じ 3 個のユーティリティでのアイドル時のメモリ: ToysRust 2.6 MB、PowerToys 本体 5.1 MB、Awake 15.7 MB、Always On Top 18.6 MB、Color Picker 100.9 MB、Quick Access 113.2 MB" src="compare-memory.webp" width="100%">
 
-ToysRust は **15 個のユーティリティを有効にして 3.6 MB のプライベートメモリ**を使います。PowerToys では Color Picker、Always On Top、Awake だけで 162.7 MB(それぞれ別プロセス)、さらに本体が 92.4 MB です。CPU 時間には実質的な差はなく、アイドル時はどちらもほぼゼロです。
+同じ 3 個のユーティリティを有効にすると、ToysRust は **2.6 MB のプライベートメモリ**、PowerToys は 5 つのプロセスで 253.5 MB を使います。15 個を有効にした ToysRust は 3.6 MB です。CPU 時間には実質的な差はなく、アイドル時はどちらもほぼゼロです。
 
 <img alt="ディスク使用量: ToysRust 9 MB、PowerToys 1,062 MB" src="compare-disk.webp" width="100%">
 
 <details>
 <summary><b>すべての測定結果と測定方法</b></summary>
 
-PC: AMD Ryzen 5 7600X、メモリ 32 GB、Windows 11 Pro。2026 年 12 月。
+PC: AMD Ryzen 5 7600X、メモリ 32 GB、Windows 11 Pro。2027 年 1 月。
 
 | プロセス | プライベートメモリ | スレッド |
 |---|---:|---:|
-| **ToysRust 0.3.1**(15 個有効) | **3.6 MB** | **5** |
-| PowerToys 0.103 本体 | 92.4 MB | 49 |
-| PowerToys.AlwaysOnTop | 18.4 MB | 3 |
-| PowerToys.Awake | 14.1 MB | 14 |
-| PowerToys.ColorPickerUI | 130.2 MB | 42 |
+| **ToysRust 0.8.2**、この 3 個 | **2.6 MB** | **1** |
+| PowerToys 0.103 本体 | 5.1 MB | 11 |
+| PowerToys.AlwaysOnTop | 18.6 MB | 6 |
+| PowerToys.Awake | 15.7 MB | 17 |
+| PowerToys.ColorPickerUI | 100.9 MB | 50 |
+| PowerToys.QuickAccess | 113.2 MB | 53 |
+| ToysRust 0.3.1(15 個有効) | 3.6 MB | 5 |
 
-- ToysRust: 日常的に使っているインストール版を 60 秒アイドルで測定し、CPU 時間は 0 ms。他のプログラムと共有するメモリも含むワーキングセットは 28.9 MB でした。設定を開いている間は、そのウィンドウが閉じるまで別に 56.3 MB を使います。
-- PowerToys: 前日に同じ PC で 50 秒アイドルで測定。各プロセスの CPU 時間は 20 ms 未満でした。
-- 厳密な比較ではありません。有効なユーティリティは両者で同じではなく、PowerToys の本体は複数のユーティリティを担当しています。
+- どちらも Always On Top、Awake、Color Picker だけを有効にし、同じ PC で順番に、起動の 1 分後に測定。PowerToys の 5 つのプロセスは合計 253.5 MB です。
+- Color Picker を一度開いて閉じた 1 分後: ToysRust 2.8 MB、PowerToys 281.6 MB。
+- ToysRust 0.3.1: 日常的に使っているインストール版を 60 秒アイドルで測定し、CPU 時間は 0 ms。他のプログラムと共有するメモリも含むワーキングセットは 28.9 MB でした。設定を開いている間は、そのウィンドウが閉じるまで別に 56.3 MB を使います。
 - ディスク: その PC の PowerToys フォルダーには 2,929 個のファイルがありました。
 
 </details>
@@ -107,7 +109,7 @@ PC: AMD Ryzen 5 7600X、メモリ 32 GB、Windows 11 Pro。2026 年 12 月。
 
 |  | ToysRust | PowerToys |
 |---|---|---|
-| アイドル時のメモリ | **3.6 MB** | 255 MB |
+| アイドル時のメモリ | **2.6 MB** | 254 MB |
 | バックグラウンドのプロセス | **1** | 有効な機能に応じて複数 |
 | ディスク使用量 | **9 MB** | 1,062 MB |
 | 設定ファイル | 同じ | 同じ |

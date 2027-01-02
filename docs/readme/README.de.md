@@ -19,7 +19,7 @@
 
 <table align="center">
   <tr>
-    <td align="center" width="25%"><h3>3,6 MB</h3>Speicher mit 15 aktiven Werkzeugen<br><sub>PowerToys: 255 MB</sub></td>
+    <td align="center" width="25%"><h3>3,6 MB</h3>Speicher mit 15 aktiven Werkzeugen<br><sub>PowerToys: 254 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>Prozess im Hintergrund<br><sub>PowerToys: 4 bei der Messung</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>auf der Festplatte<br><sub>PowerToys: 1.062 MB</sub></td>
     <td align="center" width="25%"><h3>42</h3>Werkzeuge<br><sub>in 17 Sprachen</sub></td>
@@ -77,28 +77,30 @@
 
 ## Wie leicht
 
-<img alt="Speicher im Leerlauf: ToysRust komplett 3,6 MB; PowerToys Awake 14,1 MB, Always On Top 18,4 MB, Hauptprogramm 92,4 MB, Color Picker 130,2 MB" src="compare-memory.webp" width="100%">
+<img alt="Speicher im Leerlauf mit denselben drei Werkzeugen: ToysRust 2,6 MB; PowerToys Hauptprogramm 5,1 MB, Awake 15,7 MB, Always On Top 18,6 MB, Color Picker 100,9 MB, Quick Access 113,2 MB" src="compare-memory.webp" width="100%">
 
-ToysRust braucht **3,6 MB privaten Speicher mit 15 aktiven Werkzeugen**. Bei PowerToys belegen allein Color Picker, Always On Top und Awake 162,7 MB, jedes in einem eigenen Prozess, das Hauptprogramm weitere 92,4 MB. Bei der Prozessorzeit gibt es keinen echten Unterschied: Im Leerlauf liegen beide praktisch bei null.
+Mit denselben drei aktiven Werkzeugen braucht ToysRust **2,6 MB privaten Speicher** und PowerToys 253,5 MB, in fünf Prozessen. Mit 15 aktiven Werkzeugen sind es bei ToysRust 3,6 MB. Bei der Prozessorzeit gibt es keinen echten Unterschied: Im Leerlauf liegen beide praktisch bei null.
 
 <img alt="Größe auf der Festplatte: ToysRust 9 MB, PowerToys 1.062 MB" src="compare-disk.webp" width="100%">
 
 <details>
 <summary><b>Alle Messungen und wie sie entstanden</b></summary>
 
-PC: AMD Ryzen 5 7600X, 32 GB Speicher, Windows 11 Pro. Dezember 2026.
+PC: AMD Ryzen 5 7600X, 32 GB Speicher, Windows 11 Pro. Januar 2027.
 
 | Prozess | Privater Speicher | Threads |
 |---|---:|---:|
-| **ToysRust 0.3.1**, 15 Werkzeuge aktiv | **3,6 MB** | **5** |
-| PowerToys 0.103, Hauptprogramm | 92,4 MB | 49 |
-| PowerToys.AlwaysOnTop | 18,4 MB | 3 |
-| PowerToys.Awake | 14,1 MB | 14 |
-| PowerToys.ColorPickerUI | 130,2 MB | 42 |
+| **ToysRust 0.8.2**, diese drei Werkzeuge | **2,6 MB** | **1** |
+| PowerToys 0.103, Hauptprogramm | 5,1 MB | 11 |
+| PowerToys.AlwaysOnTop | 18,6 MB | 6 |
+| PowerToys.Awake | 15,7 MB | 17 |
+| PowerToys.ColorPickerUI | 100,9 MB | 50 |
+| PowerToys.QuickAccess | 113,2 MB | 53 |
+| ToysRust 0.3.1, 15 Werkzeuge aktiv | 3,6 MB | 5 |
 
-- ToysRust: die installierte Kopie im täglichen Gebrauch, 60 s im Leerlauf: 0 ms Prozessorzeit. Der Arbeitssatz, der auch mit anderen Programmen geteilten Speicher zählt, lag bei 28,9 MB. Offene Einstellungen belegten bis zum Schließen weitere 56,3 MB.
-- PowerToys: 50 s im Leerlauf, am Vortag, auf demselben PC. Jeder Prozess brauchte unter 20 ms Prozessorzeit.
-- Der Vergleich ist nicht exakt: Es waren nicht dieselben Werkzeuge aktiv, und das Hauptprogramm von PowerToys bedient mehrere davon.
+- Beide nur mit Always On Top, Awake und Color Picker, nacheinander auf demselben PC, eine Minute nach dem Start. Die fünf Prozesse von PowerToys belegen zusammen 253,5 MB.
+- Eine Minute, nachdem Color Picker einmal geöffnet und geschlossen wurde: 2,8 MB bei ToysRust, 281,6 MB bei PowerToys.
+- ToysRust 0.3.1: die installierte Kopie im täglichen Gebrauch, 60 s im Leerlauf: 0 ms Prozessorzeit. Der Arbeitssatz, der auch mit anderen Programmen geteilten Speicher zählt, lag bei 28,9 MB. Offene Einstellungen belegten bis zum Schließen weitere 56,3 MB.
 - Festplatte: Der PowerToys-Ordner auf diesem PC hatte 2.929 Dateien.
 
 </details>
@@ -107,7 +109,7 @@ PC: AMD Ryzen 5 7600X, 32 GB Speicher, Windows 11 Pro. Dezember 2026.
 
 |  | ToysRust | PowerToys |
 |---|---|---|
-| Speicher im Leerlauf | **3,6 MB** | 255 MB |
+| Speicher im Leerlauf | **2,6 MB** | 254 MB |
 | Hintergrundprozesse | **1** | Mehrere, je nach aktiven Werkzeugen |
 | Größe auf der Festplatte | **9 MB** | 1.062 MB |
 | Einstellungsdateien | Dieselben | Dieselben |

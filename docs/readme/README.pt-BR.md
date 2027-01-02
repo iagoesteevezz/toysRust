@@ -19,7 +19,7 @@
 
 <table align="center">
   <tr>
-    <td align="center" width="25%"><h3>3,6 MB</h3>de memória com 15 utilitários ativos<br><sub>PowerToys: 255 MB</sub></td>
+    <td align="center" width="25%"><h3>3,6 MB</h3>de memória com 15 utilitários ativos<br><sub>PowerToys: 254 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>processo em segundo plano<br><sub>PowerToys: 4 na medição</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>em disco<br><sub>PowerToys: 1.062 MB</sub></td>
     <td align="center" width="25%"><h3>42</h3>utilitários<br><sub>em 17 idiomas</sub></td>
@@ -77,28 +77,30 @@
 
 ## O quanto é leve
 
-<img alt="Memória em repouso: ToysRust completo 3,6 MB; PowerToys Awake 14,1 MB, Always On Top 18,4 MB, programa principal 92,4 MB, Color Picker 130,2 MB" src="compare-memory.webp" width="100%">
+<img alt="Memória em repouso com os mesmos três utilitários: ToysRust 2,6 MB; PowerToys programa principal 5,1 MB, Awake 15,7 MB, Always On Top 18,6 MB, Color Picker 100,9 MB, Quick Access 113,2 MB" src="compare-memory.webp" width="100%">
 
-O ToysRust usa **3,6 MB de memória privada com 15 utilitários ativos**. No PowerToys, só o Color Picker, o Always On Top e o Awake ocupam 162,7 MB, cada um em seu próprio processo, e o programa principal mais 92,4 MB. No processador não há diferença real: em repouso, os dois ficam praticamente em zero.
+Com os mesmos três utilitários ativos, o ToysRust usa **2,6 MB de memória privada** e o PowerToys 253,5 MB, em cinco processos. Com 15 utilitários ativos, o ToysRust usa 3,6 MB. No processador não há diferença real: em repouso, os dois ficam praticamente em zero.
 
 <img alt="Tamanho em disco: ToysRust 9 MB, PowerToys 1.062 MB" src="compare-disk.webp" width="100%">
 
 <details>
 <summary><b>Todas as medições e como foram feitas</b></summary>
 
-PC: AMD Ryzen 5 7600X, 32 GB de memória, Windows 11 Pro. Dezembro de 2026.
+PC: AMD Ryzen 5 7600X, 32 GB de memória, Windows 11 Pro. Janeiro de 2027.
 
 | Processo | Memória privada | Threads |
 |---|---:|---:|
-| **ToysRust 0.3.1**, 15 utilitários ativos | **3,6 MB** | **5** |
-| PowerToys 0.103, programa principal | 92,4 MB | 49 |
-| PowerToys.AlwaysOnTop | 18,4 MB | 3 |
-| PowerToys.Awake | 14,1 MB | 14 |
-| PowerToys.ColorPickerUI | 130,2 MB | 42 |
+| **ToysRust 0.8.2**, esses três utilitários | **2,6 MB** | **1** |
+| PowerToys 0.103, programa principal | 5,1 MB | 11 |
+| PowerToys.AlwaysOnTop | 18,6 MB | 6 |
+| PowerToys.Awake | 15,7 MB | 17 |
+| PowerToys.ColorPickerUI | 100,9 MB | 50 |
+| PowerToys.QuickAccess | 113,2 MB | 53 |
+| ToysRust 0.3.1, 15 utilitários ativos | 3,6 MB | 5 |
 
-- ToysRust: a cópia instalada, em uso diário, 60 s em repouso: 0 ms de processador. Seu conjunto de trabalho, que conta memória compartilhada com outros programas, era de 28,9 MB. Com as configurações abertas, essa janela ocupava mais 56,3 MB até ser fechada.
-- PowerToys: 50 s em repouso, no dia anterior, no mesmo PC. Cada processo usou menos de 20 ms de processador.
-- A comparação não é exata: os dois programas não tinham os mesmos utilitários ativos, e o principal do PowerToys atende vários deles.
+- Os dois só com Always On Top, Awake e Color Picker ativos, um depois do outro no mesmo PC, um minuto após iniciar. Os cinco processos do PowerToys ocupam 253,5 MB no total.
+- Um minuto depois de abrir e fechar o Color Picker: 2,8 MB no ToysRust e 281,6 MB no PowerToys.
+- ToysRust 0.3.1: a cópia instalada, em uso diário, 60 s em repouso: 0 ms de processador. Seu conjunto de trabalho, que conta memória compartilhada com outros programas, era de 28,9 MB. Com as configurações abertas, essa janela ocupava mais 56,3 MB até ser fechada.
 - Disco: a pasta do PowerToys nesse PC tinha 2.929 arquivos.
 
 </details>
@@ -107,7 +109,7 @@ PC: AMD Ryzen 5 7600X, 32 GB de memória, Windows 11 Pro. Dezembro de 2026.
 
 |  | ToysRust | PowerToys |
 |---|---|---|
-| Memória em repouso | **3,6 MB** | 255 MB |
+| Memória em repouso | **2,6 MB** | 254 MB |
 | Processos em segundo plano | **1** | Vários, conforme o que está ativo |
 | Tamanho em disco | **9 MB** | 1.062 MB |
 | Arquivos de configuração | Os mesmos | Os mesmos |
