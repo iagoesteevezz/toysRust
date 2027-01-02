@@ -1,6 +1,9 @@
 //! Measures whether Windows tells in time which keyboard a key comes from, for issue #28: the hook can hold a key
 //! back but does not know the keyboard; raw input knows it but cannot hold the key. Keys are counted, never kept.
 //!
+//! Result with two real keyboards, Windows 11 (2027-01-02): it cannot be done this way. Of 284 events only 2 had raw
+//! input in time, and for a key that is held back it never comes, not even late: the hook goes first.
+//!
 //!     cargo run --release --example two_keyboards
 #![windows_subsystem = "windows"]
 use std::{cell::RefCell, collections::{BTreeMap, VecDeque}, time::{Duration, Instant}};
