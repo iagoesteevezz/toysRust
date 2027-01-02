@@ -4,6 +4,7 @@ use super::{ext, os, pages::{Art, Ctx, Do, Item, Sys}, settings::{self, Band, Co
 use crate::{
     app::{log_err, tr},
     run::{self, Icon, plugins::Host},
+    settings::Store,
     sys,
     ui::{gfx::*, theme::{Mode, Theme}, window as frame, *},
     workspaces::desktop,
@@ -23,11 +24,17 @@ use windows::{
 
 /// Thickness in device-independent pixels, for a horizontal and a vertical dock.
 const HIGH: f32 = 40.;
+const COMPACT: f32 = 24.;
 const WIDE: f32 = 120.;
 /// A space for programs, but not for Unicode: extensions keep room for a picture with a title made of them.
 const BLANK: char = '\u{2800}';
 /// Followed by the place, from 1, of what was chosen in the menu of a tile.
 const MENU: &str = "menu:";
+/// From here on, the dock's own commands in that menu.
+const TITLES: usize = 1001;
+const SUBTITLES: usize = 1002;
+const UNPIN: usize = 1003;
+const SETTINGS: usize = 1004;
 
 fn class(private: bool) -> PCWSTR {
     if private { w!("ToysRust.CmdPalDock-private") } else { w!("ToysRust.CmdPalDock") }
@@ -54,7 +61,7 @@ pub enum Tile {
     /// A command: (id, title, picture, what it does).
     Command(String, String, Art, Do),
     /// Something of a third-party extension, with the id that the palette finds it by.
-    Extension { item: ext::Entry, id: String, art: Option<Art>, titles: bool, subtitles: bool },
+    Extension { item: ext::Entry, id: String, art: Option<Art> },
 }
 
 /// Whether a pin is of a third-party extension: those are named as the application they are in.
@@ -62,11 +69,11 @@ fn third(pin: &Pin) -> bool {
     pin.0.contains('!')
 }
 
-/// The tiles of one part of the dock. Bands of things we do not have are left out.
-pub fn tiles(bands: &[Band], commands: &[Item], extensions: &[ext::Shown]) -> Vec<Tile> {
+/// The tiles of one part of the dock, each with its band. Bands of things we do not have are left out.
+pub fn tiles(bands: &[Band], commands: &[Item], extensions: &[ext::Shown]) -> Vec<(Tile, Band)> {
     let extension = |band: &Band, e: &ext::Entry| {
         let id = if e.id.is_empty() { &band.pin.1 } else { &e.id };
-        Tile::Extension { item: e.clone(), id: id.clone(), art: (!e.icon.is_empty()).then(|| window::extension_art(e)), titles: band.titles, subtitles: band.subtitles }
+        Tile::Extension { item: e.clone(), id: id.clone(), art: (!e.icon.is_empty()).then(|| window::extension_art(e)) }
     };
     let own = |id: &str| match id {
         "com.microsoft.cmdpal.home" => Some(Tile::Home),
@@ -80,7 +87,7 @@ pub fn tiles(bands: &[Band], commands: &[Item], extensions: &[ext::Shown]) -> Ve
         .flat_map(|band| match extensions.iter().find(|e| e.pin == band.pin) {
             Some(found) => found.items.iter().map(|e| extension(band, e)).collect(),
             None => Vec::from_iter(own(&band.pin.1)),
-        })
+        }.into_iter().map(|t| (t, band.clone())))
         .collect()
 }
 
@@ -138,9 +145,9 @@ struct DockView {
     private: bool,
     cfg: Config,
     host: Rc<os::Windows>,
-    start: Vec<Tile>,
-    center: Vec<Tile>,
-    end: Vec<Tile>,
+    start: Vec<(Tile, Band)>,
+    center: Vec<(Tile, Band)>,
+    end: Vec<(Tile, Band)>,
     readings: Readings,
     next: f64,
     placed: bool,
@@ -150,7 +157,7 @@ struct DockView {
     extensions: Option<(mpsc::Sender<ext::Request>, mpsc::Receiver<ext::Reply>)>,
     shown: Vec<ext::Shown>,
     /// The tile whose menu is open.
-    menu: Option<(Id, Tile)>,
+    menu: Option<(Id, Tile, Band)>,
     /// The tile explained, where it is and what is said of it.
     hint: Option<(Rect, String)>,
     /// The window that says it.
@@ -223,11 +230,15 @@ impl DockView {
 
     /// Does what was chosen in the menu, `n` from 1.
     fn chosen(&mut self, ui: &mut Ui, n: usize) {
-        let Some((at, Tile::Extension { item: old, id: old_id, .. })) = self.menu.take() else { return };
+        let Some((at, tile, band)) = self.menu.take() else { return };
+        if n >= TITLES {
+            return self.change(&band, n);
+        }
+        let Tile::Extension { item: old, id: old_id, .. } = tile else { return };
         // Signals wait while a menu is open. An item read again meanwhile has other handles.
         self.replies(ui);
         let parts = [&self.start, &self.center, &self.end];
-        let tile = parts.iter().enumerate().find_map(|(part, tiles)| tiles.iter().enumerate().find(|(n, _)| id_of(1, (part, *n)) == at)).map(|t| t.1);
+        let tile = parts.iter().enumerate().find_map(|(part, tiles)| tiles.iter().enumerate().find(|(n, _)| id_of(1, (part, *n)) == at)).map(|t| &t.1.0);
         let Some(Tile::Extension { item, id, .. }) = tile else { return };
         let (Some(was), Some(now)) = (old.more.get(n.wrapping_sub(1)), item.more.get(n.wrapping_sub(1))) else { return };
         // Another item may have taken its place.
@@ -235,6 +246,21 @@ impl DockView {
             return;
         }
         if now.page { window::command(&self.root, self.private, &now.id) } else { self.run(now.handle) }
+    }
+
+    /// One of the dock's own commands. The dock starts again with what it changes.
+    fn change(&self, band: &Band, n: usize) {
+        let command = band.pin.1.as_str();
+        let change = |d: &mut Value| match n {
+            TITLES => settings::set_label(d, command, "ShowTitles", !band.titles),
+            SUBTITLES => settings::set_label(d, command, "ShowSubtitles", !band.subtitles),
+            _ => settings::pin_to_dock(d, &band.pin.0, command, false),
+        };
+        if n == SETTINGS {
+            return window::outside(&Do::Settings, &self.root, self.private);
+        }
+        log_err("save the settings", Store::update(&settings::path(&settings::folder(&self.root, self.private)), change));
+        super::settings_window::poke(&self.root);
     }
 
     fn read(&mut self) {
@@ -250,10 +276,15 @@ impl DockView {
         matches!(self.cfg.dock.side, 0 | 2)
     }
 
-    /// The lines a tile shows.
-    fn text(&self, tile: &Tile) -> Vec<String> {
+    fn high(&self) -> f32 {
+        if self.cfg.dock.compact { COMPACT } else { HIGH }
+    }
+
+    /// The lines a tile shows: its title and its subtitle.
+    fn text(&self, tile: &Tile, band: &Band) -> Vec<String> {
         let r = &self.readings;
-        match tile {
+        let first = |text: &str| text.lines().next().unwrap_or("").to_string();
+        let lines = match tile {
             Tile::Home => vec![],
             Tile::Clock => {
                 let now = self.host.now();
@@ -261,48 +292,55 @@ impl DockView {
             }
             Tile::Performance => vec![format!("CPU {}%", r.cpu), format!("RAM {}%", r.memory)],
             Tile::Network => vec![format!("\u{2193} {}/s", crate::peek::kind::size_text(r.down)), format!("\u{2191} {}/s", crate::peek::kind::size_text(r.up))],
-            Tile::Command(_, title, ..) => {
-                if self.cfg.dock.labels { vec![title.clone()] } else { vec![] }
-            }
-            Tile::Extension { item, titles, subtitles, .. } => {
-                let line = |on: bool, text: &str| text.lines().next().filter(|l| on && !l.is_empty()).map(String::from);
-                line(*titles, &item.title).into_iter().chain(line(*subtitles, &item.sub)).collect()
-            }
+            Tile::Command(_, title, ..) => vec![title.clone()],
+            Tile::Extension { item, .. } => vec![first(&item.title), first(&item.sub)],
+        };
+        let shown = [band.titles, band.subtitles && !self.cfg.dock.compact];
+        lines.into_iter().zip(shown).filter(|(l, on)| *on && !l.is_empty()).map(|l| l.0).collect()
+    }
+
+    /// The sign of a tile; of some, only when they have no text.
+    fn glyph(tile: &Tile, bare: bool) -> Option<char> {
+        match tile {
+            Tile::Home => Some('\u{E721}'),
+            Tile::Clock if bare => Some('\u{E823}'),
+            Tile::Performance if bare => Some('\u{E9D9}'),
+            Tile::Network if bare => Some('\u{E968}'),
+            Tile::Command(_, _, Art::Glyph(g), _) | Tile::Extension { art: Some(Art::Glyph(g)), .. } => Some(*g),
+            _ => None,
         }
     }
 
     /// The tile's room along the dock.
-    fn length(&self, ui: &mut Ui, tile: &Tile) -> f32 {
+    fn length(&self, ui: &mut Ui, (tile, band): &(Tile, Band)) -> f32 {
         if self.vertical() {
             return HIGH;
         }
-        let text = self.text(tile).iter().map(|l| ui.measure(l, CAPTION).min(180.)).fold(0., f32::max);
-        let art = if matches!(tile, Tile::Home | Tile::Command(..) | Tile::Extension { art: Some(_), .. }) { 24. } else { 0. };
+        let text = self.text(tile, band).iter().map(|l| ui.measure(l, CAPTION).min(180.)).fold(0., f32::max);
+        let art = if Self::glyph(tile, false).is_some() || matches!(tile, Tile::Command(..) | Tile::Extension { art: Some(_), .. }) { 24. } else { 0. };
         if text > 0. { art + text + 20. } else { 36. }
     }
 
-    fn tile(&mut self, ui: &mut Ui, id: Id, tile: &Tile, r: Rect) {
-        let lines = self.text(tile);
+    fn tile(&mut self, ui: &mut Ui, id: Id, (tile, band): &(Tile, Band), r: Rect) {
+        let lines = self.text(tile, band);
         let name = match tile {
             Tile::Home => "Command Palette".to_string(),
             Tile::Command(_, title, ..) => title.clone(),
             Tile::Extension { item, .. } => format!("{}\n{}", item.title, item.sub).trim_matches(|c: char| c.is_whitespace() || c == BLANK).to_string(),
-            _ => lines.join(", "),
+            // All of it, whatever is shown.
+            _ => self.text(tile, &Band { titles: true, subtitles: true, ..band.clone() }).join(", "),
         };
         let st = ui.node(id, r, Role::Button, &name, true, 0);
         if st.hover {
             ui.fill(r, 4., ui.th.hover);
         }
+        let (x, y) = ui.flip((r.cx(), r.y));
+        let at = rect(x - r.w / 2., y, r.w, r.h);
         if ui.rested(id) && self.menu.is_none() && !name.is_empty() {
-            let (x, y) = ui.flip((r.cx(), r.y));
-            self.hint = Some((rect(x - r.w / 2., y, r.w, r.h), name));
+            self.hint = Some((at, name));
         }
         let mut x = r.x + 10.;
-        let glyph = match tile {
-            Tile::Home => Some('\u{E721}'),
-            Tile::Command(_, _, Art::Glyph(g), _) | Tile::Extension { art: Some(Art::Glyph(g)), .. } => Some(*g),
-            _ => None,
-        };
+        let glyph = Self::glyph(tile, lines.is_empty());
         // Alone, a picture goes in the middle.
         let centre = |x: f32| if lines.is_empty() { r.x + r.w / 2. } else { x + 8. };
         if let Some(glyph) = glyph {
@@ -329,49 +367,84 @@ impl DockView {
             ui.say(line, CAPTION, x, top + n as f32 * step, r.right() - x - 4., if n == 0 { ui.th.ink } else { ui.th.ink2 });
         }
         if ui.clicked(id) {
-            self.act(tile);
+            self.act(tile, at);
         }
-        if let Tile::Extension { item, .. } = tile
-            && ui.right_clicked(id)
-            && !item.more.is_empty()
-        {
-            self.menu = Some((id, tile.clone()));
-            let (more, dark, tip) = (item.more.clone(), ui.th.dark, self.tip.clone());
+        if ui.right_clicked(id) {
+            self.menu = Some((id, tile.clone(), band.clone()));
+            let more = if let Tile::Extension { item, .. } = tile { item.more.clone() } else { vec![] };
+            let own = own_commands(tile, band, self.cfg.dock.compact);
+            let (dark, tip) = (ui.th.dark, self.tip.clone());
             ui.after.push(Box::new(move || {
                 let _ = unsafe { DestroyWindow(tip.take()) };
-                let chosen = show_menu(&more, dark);
+                let chosen = show_menu(&more, &own, dark);
                 window::send(sys::host(), &format!("{MENU}{chosen}"));
             }));
         }
     }
 
-    fn act(&mut self, tile: &Tile) {
+    /// `at` is where the tile is on the bar.
+    fn act(&mut self, tile: &Tile, at: Rect) {
+        // Pages drop from the tile.
+        let page = |id: &str| window::page(&self.root, self.private, id, window::Beside(self.cfg.dock.side, on_screen(sys::host(), rect(at.x - 8., at.y - 8., at.w + 16., at.h + 16.))));
         match tile {
             Tile::Home => window::toggle(&self.root, self.private),
-            Tile::Clock => window::command(&self.root, self.private, "com.microsoft.cmdpal.timedate"),
+            Tile::Clock => page("com.microsoft.cmdpal.timedate"),
+            Tile::Command(id, _, _, Do::Go(_)) => page(id),
             // What needs no page or question of the palette is done from here.
             Tile::Command(_, _, _, does @ (Do::Act(run::Action::Open { .. }) | Do::Signal(_) | Do::Own(_))) => window::outside(does, &self.root, self.private),
             Tile::Command(id, ..) => window::command(&self.root, self.private, id),
-            Tile::Extension { item, id, .. } if item.page => window::command(&self.root, self.private, id),
+            Tile::Extension { item, id, .. } if item.page => page(id),
             Tile::Extension { item, .. } => self.run(item.handle),
             Tile::Performance | Tile::Network => log_err("open Task Manager", std::process::Command::new("taskmgr").spawn().map(drop)),
         }
     }
 }
 
-/// The commands of an item's menu, and the place from 1 of the one chosen, or 0. The bar has no room for a menu of ours.
-fn show_menu(more: &[ext::More], dark: bool) -> usize {
+/// The dock's own commands for a tile: number, name and whether it is ticked.
+fn own_commands(tile: &Tile, band: &Band, compact: bool) -> Vec<(usize, &'static str, bool)> {
+    let mut own = vec![];
+    if !matches!(tile, Tile::Home) {
+        own.push((TITLES, tr("Show title", "Mostrar el título"), band.titles));
+        // A compact dock has one line, and a command of the palette only its title.
+        if !compact && !matches!(tile, Tile::Command(..)) {
+            own.push((SUBTITLES, tr("Show subtitle", "Mostrar el subtítulo"), band.subtitles));
+        }
+    }
+    own.extend([(UNPIN, tr("Unpin from dock", "Desanclar del dock"), false), (SETTINGS, tr("Dock settings", "Ajustes del dock"), false)]);
+    own
+}
+
+/// Where a part of a window's inside is on the screen.
+fn on_screen(w: HWND, r: Rect) -> RECT {
+    let mut at = POINT::default();
+    let scale = unsafe {
+        let _ = ClientToScreen(w, &mut at);
+        GetDpiForWindow(w).max(96) as f32 / 96.
+    };
+    let px = |v: f32| (v * scale) as i32;
+    RECT { left: at.x + px(r.x), top: at.y + px(r.y), right: at.x + px(r.right()), bottom: at.y + px(r.bottom()) }
+}
+
+/// The commands of an item's menu and the dock's own, and the place from 1 or the number of the one chosen, or 0. The
+/// bar has no room for a menu of ours.
+fn show_menu(more: &[ext::More], own: &[(usize, &str, bool)], dark: bool) -> usize {
     let Ok(menu) = (unsafe { CreatePopupMenu() }) else { return 0 };
     for (n, command) in more.iter().enumerate() {
         // The palette opens pages by their id.
         let state = if command.page && command.id.is_empty() { MF_GRAYED } else { MF_ENABLED };
         let _ = unsafe { AppendMenuW(menu, MF_STRING | state, n + 1, &HSTRING::from(command.name.replace('&', "&&"))) };
     }
+    if !more.is_empty() {
+        let _ = unsafe { AppendMenuW(menu, MF_SEPARATOR, 0, None) };
+    }
+    for (n, name, ticked) in own {
+        let _ = unsafe { AppendMenuW(menu, MF_STRING | if *ticked { MF_CHECKED } else { MF_UNCHECKED }, *n, &HSTRING::from(*name)) };
+    }
     sys::show_menu(menu, sys::cursor(), sys::host(), dark)
 }
 
-/// Where a tip of this size goes: on the inner side of the tile of a bar at `side`, without leaving the screen.
-fn beside(tile: RECT, (w, h): (i32, i32), screen: RECT, side: i64) -> (i32, i32) {
+/// Where a tip or a page of this size goes: on the inner side of the tile of a bar at `side`, without leaving the screen.
+pub(super) fn beside(tile: RECT, (w, h): (i32, i32), screen: RECT, side: i64) -> (i32, i32) {
     let (x, y) = ((tile.left + tile.right - w) / 2, (tile.top + tile.bottom - h) / 2);
     let (x, y) = match side {
         0 => (tile.right, y),
@@ -397,16 +470,14 @@ fn show_tip(owner: HWND, r: Rect, text: &str, side: i64, dark: bool) -> Result<H
         // Lines are broken only if there is a width to keep.
         ask(TTM_SETMAXTIPWIDTH, 0, (360. * scale) as isize);
         ask(TTM_ADDTOOLW, 0, about);
-        let (mut at, mut size) = Default::default();
-        let _ = ClientToScreen(owner, &mut at);
+        let mut size = Default::default();
+        let tile = on_screen(owner, rect(r.x - 8., r.y - 8., r.w + 16., r.h + 16.));
         let place = |x: i32, y: i32| ask(TTM_TRACKPOSITION, 0, (y << 16 | x & 0xFFFF) as isize);
         // It has a size only once shown.
-        place(at.x, at.y);
+        place(tile.left, tile.top);
         ask(TTM_TRACKACTIVATE, 1, about);
         GetWindowRect(tip, &mut size)?;
-        let px = |v: f32| (v * scale) as i32;
-        let tile = RECT { left: at.x + px(r.x - 8.), top: at.y + px(r.y - 8.), right: at.x + px(r.right() + 8.), bottom: at.y + px(r.bottom() + 8.) };
-        let (x, y) = beside(tile, (size.right - size.left, size.bottom - size.top), sys::Monitor::at(at).area, side);
+        let (x, y) = beside(tile, (size.right - size.left, size.bottom - size.top), sys::Monitor::at(POINT { x: tile.left, y: tile.top }).area, side);
         place(x, y);
         Ok(tip)
     }
@@ -418,7 +489,7 @@ fn confirmed(question: &str) -> bool {
 }
 
 /// Makes the window a bar of the screen's edge and asks Windows to keep others off it.
-fn dock(hwnd: HWND, side: i64, on_top: bool) {
+fn dock(hwnd: HWND, side: i64, high: f32, on_top: bool) {
     unsafe {
         SetWindowLongPtrW(hwnd, GWL_STYLE, (WS_POPUP | WS_VISIBLE).0 as isize);
         let mut data = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, hWnd: hwnd, uCallbackMessage: frame::APPBAR, ..Default::default() };
@@ -428,7 +499,7 @@ fn dock(hwnd: HWND, side: i64, on_top: bool) {
         data.rc = mi.rcMonitor;
         data.uEdge = [ABE_LEFT, ABE_TOP, ABE_RIGHT, ABE_BOTTOM][side as usize];
         let scale = GetDpiForWindow(hwnd).max(96) as f32 / 96.;
-        let thick = (if matches!(side, 0 | 2) { WIDE } else { HIGH } * scale) as i32;
+        let thick = (if matches!(side, 0 | 2) { WIDE } else { high } * scale) as i32;
         let clip = |data: &mut APPBARDATA| match side {
             0 => data.rc.right = data.rc.left + thick,
             1 => data.rc.bottom = data.rc.top + thick,
@@ -453,10 +524,12 @@ fn undock(hwnd: HWND) {
 
 impl View for DockView {
     fn view(&mut self, ui: &mut Ui) {
+        ui.set_mode([Mode::System, Mode::Light, Mode::Dark][self.cfg.dock.theme.clamp(0, 2) as usize]);
+        ui.material = window::own_material(self.cfg.dock.backdrop);
         if !self.placed {
             self.placed = true;
-            let (side, top) = (self.cfg.dock.side, self.cfg.dock.always_on_top);
-            ui.after.push(Box::new(move || dock(sys::host(), side, top)));
+            let (side, high, top) = (self.cfg.dock.side, self.high(), self.cfg.dock.always_on_top);
+            ui.after.push(Box::new(move || dock(sys::host(), side, high, top)));
         }
         if ui.now >= self.next {
             self.readings.take(ui.now);
@@ -479,7 +552,8 @@ impl View for DockView {
             };
             for (n, tile) in tiles.iter().enumerate() {
                 let l = lengths[part][n];
-                let r = if vertical { rect(4., at, w - 8., l) } else { rect(at, 4., l, h - 8.) };
+                let gap = if self.cfg.dock.compact { 1. } else { 4. };
+                let r = if vertical { rect(4., at, w - 8., l) } else { rect(at, gap, l, h - 2. * gap) };
                 self.tile(ui, id_of(1, (part, n)), tile, r);
                 at += l + 4.;
             }
@@ -535,8 +609,8 @@ pub fn run(root: PathBuf, private: bool, icon: HICON) -> Result<()> {
     if unsafe { FindWindowW(class(private), None) }.is_ok() {
         return Ok(());
     }
-    let size = (640., HIGH);
     let mut view = DockView::new(root, private);
+    let size = (640., view.high());
     let pins = view.pins();
     let (apps, extensions) = (pins.iter().any(|p| p.0 == "AllApps"), pins.iter().any(third));
     let signal = if apps || extensions { Some(unsafe { CreateEventW(None, false, false, None) }?) } else { None };
@@ -561,8 +635,9 @@ mod tests {
     fn reads_and_pins_the_bands_as_command_palette_does() {
         let cfg = Config::read(&Value::Null);
         assert!(!cfg.enable_dock);
-        assert_eq!(tiles(&cfg.dock.start, &[], &[]), [Tile::Home]);
-        assert_eq!(tiles(&cfg.dock.end, &[], &[]), [Tile::Performance, Tile::Network, Tile::Clock]);
+        let only = |bands: &[Band]| tiles(bands, &[], &[]).into_iter().map(|t| t.0).collect::<Vec<_>>();
+        assert_eq!(only(&cfg.dock.start), [Tile::Home]);
+        assert_eq!(only(&cfg.dock.end), [Tile::Performance, Tile::Network, Tile::Clock]);
         let mut doc = serde_json::json!({"EnableDock": true, "DockSettings": {"Side": "Bottom"}});
         settings::pin_to_dock(&mut doc, "Bookmarks", "b1", true);
         let cfg = Config::read(&doc);
@@ -570,6 +645,33 @@ mod tests {
         assert!(cfg.dock.has("b1") && cfg.dock.has("com.microsoft.cmdpal.timedate.dockBand"));
         settings::pin_to_dock(&mut doc, "Bookmarks", "b1", false);
         assert!(!Config::read(&doc).dock.has("b1"));
+    }
+
+    #[test]
+    fn the_menu_of_a_tile_changes_its_texts_and_the_bar() {
+        let root = std::env::temp_dir().join(format!("toysrust-dock-menu-{}", std::process::id()));
+        let path = settings::path(&settings::folder(&root, true));
+        let view = |doc: Value| {
+            Store::write(&path, &doc).unwrap();
+            DockView::new(root.clone(), true)
+        };
+        let dock = view(serde_json::json!({"DockSettings": {"DockSize": "Compact", "Backdrop": "Mica", "Theme": "Dark"}}));
+        assert_eq!((dock.high(), dock.cfg.dock.backdrop, dock.cfg.dock.theme), (COMPACT, 1, 2));
+        // One line, and along the sides there is no compact size.
+        assert_eq!(dock.text(&dock.end[0].0, &dock.end[0].1), ["CPU 0%"]);
+        assert_eq!(view(serde_json::json!({"DockSettings": {"DockSize": "Compact", "Side": "Left"}})).high(), HIGH);
+        let dock = view(Value::Null);
+        let (tile, band) = dock.end[0].clone();
+        assert_eq!(dock.text(&tile, &band).len(), 2);
+        assert_eq!(own_commands(&tile, &band, true).iter().map(|c| c.0).collect::<Vec<_>>(), [TITLES, UNPIN, SETTINGS]);
+        assert_eq!(own_commands(&Tile::Home, &band, false).len(), 2);
+        dock.change(&band, SUBTITLES);
+        let dock = DockView::new(root.clone(), true);
+        assert_eq!(dock.text(&tile, &dock.end[0].1), ["CPU 0%"]);
+        assert_eq!(dock.end.len(), 3);
+        dock.change(&band, UNPIN);
+        assert_eq!(DockView::new(root.clone(), true).end.len(), 2);
+        let _ = std::fs::remove_dir_all(root);
     }
 
     fn band(items: &[(&str, &str, &str)]) -> Vec<ext::Shown> {
@@ -583,11 +685,11 @@ mod tests {
         let cfg = Config::read(&doc(serde_json::json!({"ProviderId": "a!b", "CommandId": "a.band", "ShowSubtitles": false})));
         let found = tiles(&cfg.dock.start, &[], &band(&[("one", "Claude", "5h"), ("", "Codex", "")]));
         // One without an id is found by that of its band.
-        let ids: Vec<_> = found.iter().map(|t| if let Tile::Extension { id, art: Some(Art::Font(..)), titles: true, subtitles: false, .. } = t { id.as_str() } else { panic!("{t:?}") }).collect();
+        let ids: Vec<_> = found.iter().map(|t| if let (Tile::Extension { id, art: Some(Art::Font(..)), .. }, Band { titles: true, subtitles: false, .. }) = t { id.as_str() } else { panic!("{t:?}") }).collect();
         assert_eq!(ids, ["one", "a.band"]);
         // What the pin does not say is what the dock says.
         let cfg = Config::read(&doc(serde_json::json!({"ProviderId": "a!b", "CommandId": "a.band"})));
-        assert!(matches!(tiles(&cfg.dock.start, &[], &band(&[("one", "Claude", "5h")]))[..], [Tile::Extension { titles: true, subtitles: true, .. }]));
+        assert!(matches!(tiles(&cfg.dock.start, &[], &band(&[("one", "Claude", "5h")]))[..], [(Tile::Extension { .. }, Band { titles: true, subtitles: true, .. })]));
     }
 
     #[test]
@@ -624,9 +726,7 @@ mod tests {
             replies.send(menu(10, "Refresh")).unwrap();
             view.notice(&mut ui, Notice::Signal);
             ui.pass(&mut view);
-            let (first, second) = (ui.nodes[0].rect, ui.nodes[1].rect);
-            ui.right_click(&mut view, (first.x + 1., first.cy()));
-            assert!(ui.after.is_empty() && view.menu.is_none());
+            let second = ui.nodes[1].rect;
             ui.right_click(&mut view, (second.x + 1., second.cy()));
             assert_eq!(std::mem::take(&mut ui.after).len(), 1);
             replies.send(menu(20, now)).unwrap();
@@ -668,7 +768,7 @@ mod tests {
         assert_eq!(show(&mut view, &mut ui, "5h: 90%\nWeekly: 40%", 500.), (Some("5h: 90%\nWeekly: 40%".into()), 0));
         assert_eq!(show(&mut view, &mut ui, "5h: 89%", 500.), (Some("5h: 89%".into()), 1));
         // It does not cover the menu, nor stays when the pointer leaves.
-        view.menu = Some((0, Tile::Home));
+        view.menu = Some((0, Tile::Home, Band::default()));
         assert_eq!(show(&mut view, &mut ui, "5h: 89%", 0.), (None, 1));
         view.menu = None;
         assert_eq!(show(&mut view, &mut ui, "5h: 89%", 0.).1, 1);
@@ -704,5 +804,23 @@ mod tests {
             Box::new(view)
         });
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// `cargo test capture_bars -- --ignored`: the two sizes, without labels too.
+    #[test]
+    #[ignore = "needs a desktop"]
+    fn capture_bars() {
+        for (name, size, labels) in [("bar", "Default", true), ("bar-compact", "Compact", true), ("bar-bare", "Default", false), ("bar-light", "Compact", true)] {
+            let root = std::env::temp_dir().join(format!("toysrust-dock-{name}-{}", std::process::id()));
+            let doc = serde_json::json!({"DockSettings": {"DockSize": size, "ShowLabels": labels}});
+            Store::write(&settings::path(&settings::folder(&root, true)), &doc).unwrap();
+            let at = root.clone();
+            crate::settings_ui::tests::capture::shot(name, (700., if size == "Compact" { COMPACT } else { HIGH }), true, move || {
+                let mut view = DockView::new(at, true);
+                view.placed = true;
+                Box::new(view)
+            });
+            let _ = std::fs::remove_dir_all(root);
+        }
     }
 }

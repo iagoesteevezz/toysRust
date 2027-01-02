@@ -9,6 +9,7 @@ The "What's new" window shows this file. Newest first, each release headed `## v
 
 - **Advanced Paste** can keep the clipboard history after a restart: the texts you copy, encrypted, next to Windows' own. Off until you turn it on.
 - **Peek** shows what fills a folder or a disk: everything in it, the largest first. Press `Space` on a folder, or with nothing selected to see the one you are in; click a folder to go in, `Backspace` to go back.
+- **Command Palette's dock** opens its pages right under what you click, can be compact, and has its theme, material, labels and whether it stays on top in the settings. Right-click anything on it to hide its texts or unpin it (#33).
 
 ### Fixes
 

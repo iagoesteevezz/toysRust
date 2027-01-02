@@ -116,12 +116,18 @@ pub struct Dock {
     pub side: i64,
     pub always_on_top: bool,
     pub labels: bool,
+    /// Lower, with one line of text. Only along the top or the bottom, as in PowerToys.
+    pub compact: bool,
+    /// Positions in `THEME_NAMES` and `BACKDROP_NAMES`.
+    pub theme: i64,
+    pub backdrop: i64,
     pub start: Vec<Band>,
     pub center: Vec<Band>,
     pub end: Vec<Band>,
 }
 
 pub const SIDE_NAMES: &[&str] = &["Left", "Top", "Right", "Bottom"];
+pub const SIZE_NAMES: &[&str] = &["Default", "Compact"];
 
 /// The bands Command Palette's dock starts with.
 const START: &[[&str; 2]] = &[["com.microsoft.cmdpal.builtin.core", "com.microsoft.cmdpal.home"]];
@@ -140,8 +146,12 @@ impl Dock {
             Some(all) => all.iter().map(|b| band(b, b["ProviderId"].as_str().unwrap_or(""), b["CommandId"].as_str().unwrap_or(""))).collect(),
             None => default.iter().map(|[p, c]| band(&Value::Null, p, c)).collect(),
         };
+        let side = choice(&v["Side"], SIDE_NAMES, 1).clamp(0, 3);
         Dock {
-            side: choice(&v["Side"], SIDE_NAMES, 1).clamp(0, 3),
+            side,
+            compact: matches!(side, 1 | 3) && choice(&v["DockSize"], SIZE_NAMES, 0) == 1,
+            theme: choice(&v["Theme"], THEME_NAMES, 0),
+            backdrop: choice(&v["Backdrop"], BACKDROP_NAMES, 0),
             always_on_top: v["AlwaysOnTop"].as_bool().unwrap_or(true),
             labels,
             start: bands("StartBands", START),
@@ -155,8 +165,8 @@ impl Dock {
     }
 }
 
-/// Adds a command at the end of the dock's start, or takes it off the dock.
-pub fn pin_to_dock(doc: &mut Value, provider: &str, command: &str, on: bool) {
+/// Changes each of the three lists of the dock.
+fn change_bands(doc: &mut Value, mut change: impl FnMut(&str, &mut Vec<Value>)) {
     // The lists not yet written hold the defaults.
     let now = Dock::read(&doc["DockSettings"]);
     if !doc["DockSettings"].is_object() {
@@ -164,13 +174,25 @@ pub fn pin_to_dock(doc: &mut Value, provider: &str, command: &str, on: bool) {
     }
     for (key, bands) in [("StartBands", now.start), ("CenterBands", now.center), ("EndBands", now.end)] {
         let mut all = doc["DockSettings"][key].as_array().cloned().unwrap_or_else(|| bands.iter().map(|b| json!({"ProviderId": b.pin.0, "CommandId": b.pin.1})).collect());
+        change(key, &mut all);
+        doc["DockSettings"][key] = Value::Array(all);
+    }
+}
+
+/// Adds a command at the end of the dock's start, or takes it off the dock.
+pub fn pin_to_dock(doc: &mut Value, provider: &str, command: &str, on: bool) {
+    change_bands(doc, |key, all| {
         all.retain(|b| b["CommandId"] != command);
         if on && key == "StartBands" {
             // Only its title, as the dock shows the commands that are not of extensions.
             all.push(json!({"ProviderId": provider, "CommandId": command, "ShowSubtitles": false}));
         }
-        doc["DockSettings"][key] = Value::Array(all);
-    }
+    });
+}
+
+/// Shows or hides the titles (`ShowTitles`) or the subtitles (`ShowSubtitles`) of a band.
+pub fn set_label(doc: &mut Value, command: &str, which: &str, on: bool) {
+    change_bands(doc, |_, all| all.iter_mut().filter(|b| b["CommandId"] == command).for_each(|b| b[which] = json!(on)));
 }
 
 fn hotkey(v: &Value) -> Option<Hotkey> {

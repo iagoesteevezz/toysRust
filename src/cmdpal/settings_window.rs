@@ -70,6 +70,23 @@ impl SettingsView {
         }
     }
 
+    /// An option of the dock, which starts again with it.
+    fn dock_flag(&mut self, ui: &mut Ui, c: &mut Col, key: &'static str, title: &str, on: bool) {
+        if cards::switch_card(ui, id_of(1, ("dock", key)), c, Card::new(title), on, false) {
+            self.change(|d| d["DockSettings"][key] = json!(!on));
+            self.poke();
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn dock_choice(&mut self, ui: &mut Ui, c: &mut Col, key: &'static str, title: &str, names: &'static [&str], options: &[&str], chosen: i64) {
+        let at = cards::card(ui, c, &Card { control: 240., ..Card::new(title) });
+        if let Some(i) = ui.dropdown(id_of(1, ("dock", key)), at, options, Some(chosen.max(0) as usize), true) {
+            self.change(|d| d["DockSettings"][key] = json!(names[i]));
+            self.poke();
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn choice(&mut self, ui: &mut Ui, c: &mut Col, key: &'static str, title: &str, names: &'static [&str], options: &[&str], chosen: i64) {
         let at = cards::card(ui, c, &Card { control: 240., ..Card::new(title) });
@@ -119,8 +136,10 @@ impl SettingsView {
             tr("Last position", "Última posición"),
         ], cfg.summon_on);
         cards::group(ui, c, tr("Appearance", "Aspecto"));
-        self.choice(ui, c, "Theme", res("ColorModeHeader.Header"), settings::THEME_NAMES, &[res("Radio_Theme_Default.Content"), res("Radio_Theme_Light.Content"), res("Radio_Theme_Dark.Content")], cfg.theme);
-        self.choice(ui, c, "BackdropStyle", tr("Background material", "Material del fondo"), settings::BACKDROP_NAMES, &[tr("The same as ToysRust", "El mismo que ToysRust"), "Mica", "Mica Alt"], cfg.backdrop);
+        let themes = [res("Radio_Theme_Default.Content"), res("Radio_Theme_Light.Content"), res("Radio_Theme_Dark.Content")];
+        let materials = [tr("The same as ToysRust", "El mismo que ToysRust"), "Mica", "Mica Alt"];
+        self.choice(ui, c, "Theme", res("ColorModeHeader.Header"), settings::THEME_NAMES, &themes, cfg.theme);
+        self.choice(ui, c, "BackdropStyle", tr("Background material", "Material del fondo"), settings::BACKDROP_NAMES, &materials, cfg.backdrop);
         cards::group(ui, c, "Dock");
         let was = cfg.enable_dock;
         self.flag(ui, c, "EnableDock", tr("Show the dock", "Mostrar el dock"), was);
@@ -128,12 +147,17 @@ impl SettingsView {
             self.poke();
         }
         if self.cfg.enable_dock {
-            let at = cards::card(ui, c, &Card { control: 240., ..Card::new(tr("Screen edge", "Borde de la pantalla")) });
+            let dock = &cfg.dock;
             let sides = [tr("Left", "Izquierda"), tr("Top", "Arriba"), tr("Right", "Derecha"), tr("Bottom", "Abajo")];
-            if let Some(i) = ui.dropdown(id_of(1, "side"), at, &sides, Some(cfg.dock.side as usize), true) {
-                self.change(|d| d["DockSettings"]["Side"] = json!(settings::SIDE_NAMES[i]));
-                self.poke();
+            self.dock_choice(ui, c, "Side", tr("Screen edge", "Borde de la pantalla"), settings::SIDE_NAMES, &sides, dock.side);
+            if matches!(dock.side, 1 | 3) {
+                let sizes = [tr("Normal", "Normal"), tr("Compact", "Compacto")];
+                self.dock_choice(ui, c, "DockSize", tr("Size", "Tamaño"), settings::SIZE_NAMES, &sizes, dock.compact as i64);
             }
+            self.dock_choice(ui, c, "Theme", res("ColorModeHeader.Header"), settings::THEME_NAMES, &themes, dock.theme);
+            self.dock_choice(ui, c, "Backdrop", tr("Background material", "Material del fondo"), settings::BACKDROP_NAMES, &materials, dock.backdrop);
+            self.dock_flag(ui, c, "ShowLabels", tr("Show labels", "Mostrar etiquetas"), dock.labels);
+            self.dock_flag(ui, c, "AlwaysOnTop", tr("Always on top", "Siempre visible"), dock.always_on_top);
         }
     }
 
