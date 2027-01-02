@@ -72,6 +72,17 @@ Picks the color under the pointer and copies it in the format you choose.
 - Shortcut: `Win+Shift+C`.
 - Options: what the shortcut opens, copied format, custom formats, color name.
 
+## Drop Shelf
+
+A small shelf that holds what you drag while you look for where it goes. Only in ToysRust.
+
+- Shake the mouse while dragging, or press `Win+Shift+B`. Drop files, folders, text, links or pictures on it, and drag them out one by one or all at once.
+- Double click opens an item. The shelf stays over the other windows and never takes the focus.
+- Your files are never moved, changed or deleted: dragging from the shelf copies or links them. Text, links and pictures that are not files are kept as `.txt`, `.url` and `.png` files of its own, which it deletes.
+- What is on the shelf is kept until ToysRust closes.
+- Options: shortcut, shaking and its sensitivity, keep items after dragging them out, close when empty, excluded apps.
+- Windows does not allow dragging between it and programs run as administrator.
+
 ## FancyZones
 
 Snaps windows into zones of a layout.

@@ -69,7 +69,7 @@ pub enum Launch {
 
 /// (module, how, its shortcut), in the order of `QuickAccessViewModel.cs`. Those of utilities we do
 /// not have are skipped, and those only we have go at the end.
-const QUICK: [(&str, Launch, &str); 20] = [
+const QUICK: [(&str, Launch, &str); 21] = [
     ("ColorPicker", Launch::Signal(0), "ActivationShortcut"),
     ("CmdPal", Launch::Signal(0), "Hotkey"),
     ("EnvironmentVariables", Launch::Window(Window::Editor(Editor::Environment)), ""),
@@ -90,6 +90,7 @@ const QUICK: [(&str, Launch, &str); 20] = [
     ("KeysOnScreen", Launch::Signal(0), "activation_shortcut"),
     ("AudioSwitch", Launch::Signal(0), "playback_shortcut"),
     ("ReopenWindow", Launch::Signal(1), "list_shortcut"),
+    ("DropShelf", Launch::Signal(0), "activation_shortcut"),
 ];
 
 pub struct Quick {
