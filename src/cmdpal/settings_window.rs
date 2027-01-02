@@ -29,6 +29,8 @@ pub struct SettingsView {
     /// Where Command Palette keeps its own.
     dir: PathBuf,
     doc: Value,
+    /// ToysRust's own options.
+    own: Value,
     cfg: Config,
     /// The options of the extensions, as Run's settings.
     options: crate::run::Config,
@@ -49,7 +51,7 @@ pub struct SettingsView {
 impl SettingsView {
     pub fn new(root: PathBuf, private: bool) -> Self {
         let dir = settings::folder(&root, private);
-        let mut me = Self { root, dir, doc: Value::Null, cfg: Config::default(), options: crate::run::Config::read(&Value::Null), tab: 0, opened: None, third: vec![], screens: screens::all(), screen: None, picking: None, untold: false };
+        let mut me = Self { root, dir, doc: Value::Null, own: Value::Null, cfg: Config::default(), options: crate::run::Config::read(&Value::Null), tab: 0, opened: None, third: vec![], screens: screens::all(), screen: None, picking: None, untold: false };
         me.read();
         if !private {
             me.third = ext::installed().unwrap_or_default();
@@ -67,6 +69,7 @@ impl SettingsView {
     fn read(&mut self) {
         self.doc = Store::read(&settings::path(&self.dir)).unwrap_or_default();
         self.cfg = Config::read(&self.doc);
+        self.own = Store::read(&crate::prefs::path(&self.root)).unwrap_or_default();
         self.options = crate::run::Config::read(&options::load(&self.dir));
     }
 
@@ -262,6 +265,10 @@ impl SettingsView {
             tr("Where it was", "Donde estaba"),
             tr("Last position", "Última posición"),
         ], cfg.summon_on);
+        if let Some(word) = run_plugins::console_card(ui, c, &self.own, true) {
+            log_err("save the console", crate::prefs::update(&self.root, |d| d[crate::run::CONSOLE] = json!(word)));
+            self.read();
+        }
         cards::group(ui, c, tr("Appearance", "Aspecto"));
         let themes = [res("Radio_Theme_Default.Content"), res("Radio_Theme_Light.Content"), res("Radio_Theme_Dark.Content")];
         let materials = [tr("The same as ToysRust", "El mismo que ToysRust"), "Mica", "Mica Alt"];

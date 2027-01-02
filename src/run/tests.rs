@@ -261,3 +261,12 @@ fn network_folders_are_asked_on_a_thread() {
     }
     assert_eq!(system.picture(far, |_| None).flatten().map(|i| i.pixels.to_vec()), Some(vec![7]));
 }
+
+#[test]
+fn the_console_is_the_one_chosen() {
+    assert!(matches!(&plugins::console(r"C:\x").action, Action::Console(d) if d == r"C:\x"));
+    let chosen = |v: serde_json::Value| CONSOLES[console_of(&v)].2;
+    assert_eq!(chosen(serde_json::Value::Null), "cmd.exe");
+    assert_eq!(chosen(serde_json::json!({ CONSOLE: "pwsh" })), "pwsh.exe");
+    assert_eq!(chosen(serde_json::json!({ CONSOLE: "other" })), "cmd.exe");
+}

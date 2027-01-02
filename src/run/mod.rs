@@ -78,6 +78,8 @@ pub enum Power {
 pub enum Action {
     None,
     Open { file: String, args: String, dir: String, verb: Verb, hidden: bool },
+    /// Opens the console the user chose, in this folder.
+    Console(String),
     Copy(String),
     /// Replaces the query; the window stays.
     Query(String),
@@ -212,6 +214,23 @@ pub struct Spec {
     pub global: bool,
     pub icon: &'static str,
     pub options: &'static [Opt],
+}
+
+/// The consoles that "Open in console" can open: (word saved as `CONSOLE`, name, program, arguments). The first is the
+/// one unless another is chosen.
+pub const CONSOLES: [(&str, Text, &str, &str); 4] = [
+    ("cmd", ("Command Prompt", "Símbolo del sistema"), "cmd.exe", ""),
+    ("powershell", ("Windows PowerShell", "Windows PowerShell"), "powershell.exe", ""),
+    ("pwsh", ("PowerShell 7", "PowerShell 7"), "pwsh.exe", ""),
+    // Its own folder would be the one of its profile.
+    ("terminal", ("Windows Terminal", "Terminal de Windows"), "wt.exe", "-d ."),
+];
+/// In ToysRust's own options: it counts for PowerToys Run and for Command Palette.
+pub const CONSOLE: &str = "open_in_console";
+
+/// Which of `CONSOLES` is chosen.
+pub fn console_of(own: &Value) -> usize {
+    CONSOLES.iter().position(|c| own[CONSOLE] == c.0).unwrap_or(0)
 }
 
 const fn switch(key: &'static str, default: bool, en: &'static str, es: &'static str) -> Opt {

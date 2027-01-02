@@ -3,13 +3,14 @@
 The "What's new" window shows this file. Newest first, each release headed `## version - yyyy-mm-dd`;
 `###` headings, `-` lists and `**bold**` are understood.
 
-## 0.8.3 - unreleased
+## 0.9.0 - unreleased
 
 ### New
 
 - **Reopen Window**: `Win+Ctrl+Shift+Z` brings back the window you closed last, in its place: a folder, or a program started again. `Win+Ctrl+Shift+H` lists the last ones to choose from, and the first shortcut can show that list too. The list is only in memory. Off until you turn it on.
 - **Drop Shelf**: shake the mouse while you drag, or press `Win+Shift+B`, and leave files, text, links or pictures on a small shelf to drag them out later. Your files are never moved or deleted. Off until you turn it on. Idea by DrM7md, of Samtix, like Reopen Window.
-- The home page shows a button when there is a new version.
+- The home page shows a button when there is a new version, which is now looked for when you open the settings too.
+- **Command Palette** and **PowerToys Run**: choose what "Open in console" opens: Command Prompt, Windows PowerShell, PowerShell 7 or Windows Terminal (#40, by pheotry).
 
 ### Fixed
 
