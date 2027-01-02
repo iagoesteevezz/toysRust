@@ -1,4 +1,5 @@
 {
+  "What Windows does not let you open is not counted." : "Ce que Windows ne vous laisse pas ouvrir n’est pas compté.",
   "Keep the clipboard history after a restart" : "Conserver l’historique du presse-papiers après un redémarrage",
   "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "Windows l’oublie au redémarrage de l’ordinateur. ToysRust garde les textes que vous copiez, les 200 derniers sur 30 jours, et les affiche avec ceux de Windows. Ce que les programmes marquent comme privé, comme les mots de passe, n’est jamais gardé.",
   "Advanced Paste's clipboard history" : "Historique du presse-papiers d’Advanced Paste",
