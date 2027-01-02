@@ -37,7 +37,7 @@ pub enum Target {
 
 impl Target {
     /// Every key it presses.
-    fn codes(&self) -> Vec<u32> {
+    pub fn codes(&self) -> Vec<u32> {
         match self {
             Self::Key(k) => vec![real(*k)],
             Self::Shortcut(s) => s.codes().collect(),

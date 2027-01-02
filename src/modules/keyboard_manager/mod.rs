@@ -1,12 +1,12 @@
 //! Keyboard Manager: keys and shortcuts that do something else. The editor is a window of its own
 //! (`editor.rs`) that writes the same files as PowerToys' one.
 use super::{Cx, Module};
-use crate::{app::log_err, settings::{Hotkey, Props, Store}, settings_ui::{self, Window}, sys::{self, Event, HookKey, KeyRemap, wide}};
+use crate::{app::log_err, settings::{Hotkey, Props, Store, is_enabled}, settings_ui::{self, Window}, sys::{self, Event, HookKey, KeyRemap, wide}};
 use engine::{Engine, Input, Press};
-use keys::{Key, with_origin};
+use keys::Key;
 use launch::Launch;
 use serde_json::Value;
-use std::{cell::{Cell, RefCell}, rc::Rc, sync::Arc};
+use std::{cell::{Cell, RefCell}, collections::HashMap, path::Path, rc::Rc, sync::Arc};
 use windows::{
     Win32::{
         Foundation::*,
@@ -33,9 +33,23 @@ mod editor_tests;
 mod tests;
 
 pub use editor::Editor;
+pub use keys::with_origin;
 
 pub const KEY: &str = "Keyboard Manager";
 pub const EDITOR_SHORTCUT: Hotkey = Hotkey { win: true, ctrl: false, shift: true, alt: false, key: b'Q' };
+
+/// The keys that send others while it is on, by `with_origin`. Those that do nothing or write text are not here.
+pub fn remapped_keys(root: &Path) -> HashMap<u32, Vec<u8>> {
+    let read = |path: std::path::PathBuf| Store::read(&path).unwrap_or_default();
+    if !is_enabled(&read(root.join("settings.json")), KEY, super::ALL.iter().any(|m| m.key == KEY && m.default_on)) {
+        return HashMap::new();
+    }
+    let options = read(root.join(KEY).join("settings.json"));
+    let name = Props(&options).str("activeConfiguration").unwrap_or("default").to_string();
+    let config = config::parse(&read(root.join(KEY).join(format!("{name}.json"))), &mut Default::default());
+    let sent = |to: &engine::Target| to.codes().iter().filter_map(|k| u8::try_from(k & !keys::NUMPAD).ok()).collect::<Vec<_>>();
+    config.keys.iter().map(|(from, to)| (*from, sent(to))).filter(|(_, to)| !to.is_empty()).collect()
+}
 
 /// While this event is set, the engine leaves the keys alone.
 fn editor_event(private: bool) -> String {

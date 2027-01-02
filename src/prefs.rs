@@ -54,6 +54,11 @@ pub fn refresh() {
     }
 }
 
+/// The settings folder, once something has been read.
+pub fn root() -> Option<&'static Path> {
+    ROOT.get().map(PathBuf::as_path)
+}
+
 pub fn path(root: &Path) -> PathBuf {
     root.join("ToysRust").join("settings.json")
 }

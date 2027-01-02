@@ -3,6 +3,12 @@
 The "What's new" window shows this file. Newest first, each release headed `## version - yyyy-mm-dd`;
 `###` headings, `-` lists and `**bold**` are understood.
 
+## 0.9.1 - unreleased
+
+### Fixed
+
+- When you choose a shortcut, the keys you have changed in Keyboard Manager count as what they now are; before, a shortcut chosen with one of them never answered (#41, by Spaddassin).
+
 ## 0.9.0 - 2027-01-02
 
 ### New
