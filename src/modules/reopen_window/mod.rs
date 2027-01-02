@@ -26,8 +26,6 @@ const T_FOLDER: usize = 1;
 const T_LIST: usize = 2;
 /// A window that lives less is a splash screen or something that flashed by.
 const SHORTEST: u64 = 1500;
-/// A window hidden longer than this when it goes was put away before, not closed now.
-const PUT_AWAY: u64 = 2000;
 /// How long a program has to show its window before we stop waiting to put it back.
 const PATIENCE: u32 = 10_000;
 
@@ -36,7 +34,8 @@ struct Seen {
     what: Closed,
     /// When it appeared; 0 if it was already there.
     since: u64,
-    hidden: Option<u64>,
+    /// Hidden, as programs that stay next to the clock do with a closed window: its number in the list, or 0.
+    away: Option<u32>,
 }
 
 /// A program just started, whose window is to be put back.
@@ -75,7 +74,7 @@ pub struct ReopenWindow {
     /// Newest first.
     closed: Vec<Closed>,
     last_id: u32,
-    /// Ourselves, whose windows are not remembered.
+    /// Ourselves, of whose windows only some are remembered.
     own: String,
     front: isize,
     /// Names and moves of the windows of the thread in front, which are the ones the user changes.
@@ -97,7 +96,7 @@ impl ReopenWindow {
 
     /// Hooks and the windows there already are.
     fn start(&mut self) {
-        self.hooks = [EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE].iter().filter_map(|e| WinEventHook::new(*e, 0)).collect();
+        self.hooks = [EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_DESTROY].iter().filter_map(|e| WinEventHook::new(*e, 0)).collect();
         for w in win::visible_windows() {
             self.meet(w, 0);
         }
@@ -138,7 +137,7 @@ impl ReopenWindow {
         let Some(what) = look(w, &self.own) else { return };
         let explorer = what.class == EXPLORER;
         self.arrived(w, &what);
-        self.open.insert(key, Seen { what, since, hidden: None });
+        self.open.insert(key, Seen { what, since, away: None });
         if explorer {
             self.ask_folder(w);
         }
@@ -147,9 +146,6 @@ impl ReopenWindow {
     /// Its title or place may have changed.
     fn refresh(&mut self, w: HWND) {
         let Some(seen) = self.open.get_mut(&(w.0 as isize)) else { return self.meet(w, sys::now()) };
-        if unsafe { IsWindowVisible(w) }.as_bool() {
-            seen.hidden = None;
-        }
         let title = sys::window_text(w);
         let renamed = !title.is_empty() && title != seen.what.title;
         if renamed {
@@ -170,6 +166,7 @@ impl ReopenWindow {
             self.refresh(HWND(before as _));
         }
         self.refresh(w);
+        self.sweep();
         let thread = win::thread_and_process(w).0;
         self.near.clear();
         // Also for one not known yet: some are shown or named only after coming to the front.
@@ -179,15 +176,55 @@ impl ReopenWindow {
     }
 
     fn gone(&mut self, w: isize) {
-        let Some(seen) = self.open.remove(&w) else { return };
-        let now = sys::now();
-        if (seen.since != 0 && now.saturating_sub(seen.since) < SHORTEST) || seen.hidden.is_some_and(|h| now.saturating_sub(h) > PUT_AWAY) {
-            return;
+        // One that was hidden before was dealt with then.
+        if let Some(seen) = self.open.remove(&w) && seen.away.is_none() {
+            self.remember(seen.what, seen.since);
+        }
+    }
+
+    /// Adds it to the list, unless it flashed by, and gives its number there.
+    fn remember(&mut self, what: Closed, since: u64) -> u32 {
+        if since != 0 && sys::now().saturating_sub(since) < SHORTEST {
+            return 0;
         }
         self.last_id += 1;
-        let shared = self.open.values().any(|o| o.what.exe == seen.what.exe && o.what.line == seen.what.line);
-        let closed = Closed { id: self.last_id, at: crate::workspaces::editor::now(), shared, ..seen.what };
+        let shared = self.open.values().any(|o| o.away.is_none() && o.what.exe == what.exe && o.what.line == what.line);
+        let closed = Closed { id: self.last_id, at: crate::workspaces::editor::now(), shared, ..what };
         history::push(&mut self.closed, closed, &self.rules);
+        self.last_id
+    }
+
+    /// Finds the windows that went without a word: closed ones Windows did not tell us of, and those whose
+    /// program only hides them and goes on next to the clock. One that is back leaves the list.
+    fn sweep(&mut self) {
+        for w in self.open.keys().copied().collect::<Vec<_>>() {
+            let hwnd = HWND(w as _);
+            if !unsafe { IsWindow(Some(hwnd)) }.as_bool() {
+                self.gone(w);
+                continue;
+            }
+            let visible = unsafe { IsWindowVisible(hwnd) }.as_bool();
+            let Some(seen) = self.open.get(&w) else { continue };
+            let away = match (visible, seen.away) {
+                (true, Some(id)) => {
+                    self.closed.retain(|c| c.id != id);
+                    None
+                }
+                (false, None) => {
+                    let (what, since) = (seen.what.clone(), seen.since);
+                    // A program that changes one window for another, as after signing in, was not closed.
+                    let another = self.open.iter().any(|(k, o)| *k != w && o.what.exe == what.exe && unsafe { IsWindowVisible(HWND(*k as _)) }.as_bool());
+                    Some(if another { 0 } else { self.remember(what, since) })
+                }
+                _ => continue,
+            };
+            if let Some(seen) = self.open.get_mut(&w) {
+                seen.away = away;
+                if away.is_none() {
+                    seen.since = sys::now();
+                }
+            }
+        }
     }
 
     fn ask_folder(&mut self, w: HWND) {
@@ -304,18 +341,15 @@ impl Module for ReopenWindow {
     }
     fn event(&mut self, ev: &Event) {
         match *ev {
-            Event::Hotkey { id: 0, .. } => self.reopen(0),
-            Event::Hotkey { .. } => self.show_list(),
+            Event::Hotkey { id, .. } => {
+                self.sweep();
+                if id == 0 { self.reopen(0) } else { self.show_list() }
+            }
             Event::Win { event, hwnd, object, child } if object == OBJID_WINDOW.0 && child == 0 => match event {
                 EVENT_SYSTEM_FOREGROUND => self.follow(hwnd),
                 EVENT_OBJECT_NAMECHANGE => self.refresh(hwnd),
                 EVENT_OBJECT_LOCATIONCHANGE if hwnd.0 as isize == self.front => self.refresh(hwnd),
                 EVENT_OBJECT_SHOW if !self.waiting.is_empty() => self.meet(hwnd, sys::now()),
-                EVENT_OBJECT_HIDE => {
-                    if let Some(seen) = self.open.get_mut(&(hwnd.0 as isize)) {
-                        seen.hidden = Some(sys::now());
-                    }
-                }
                 // Only one that is really gone; a hidden one is not.
                 EVENT_OBJECT_DESTROY if !unsafe { IsWindow(Some(hwnd)) }.as_bool() => self.gone(hwnd.0 as isize),
                 _ => {}
@@ -360,7 +394,7 @@ fn look(w: HWND, own: &str) -> Option<Closed> {
             return None;
         }
         let exe = sys::process_path(w);
-        if exe.is_empty() || exe.eq_ignore_ascii_case(own) || (class != EXPLORER && history::stem(&exe) == "explorer") {
+        if exe.is_empty() || (class != EXPLORER && history::stem(&exe) == "explorer") {
             return None;
         }
         let pid = win::thread_and_process(w).1;
@@ -379,8 +413,13 @@ fn look(w: HWND, own: &str) -> Option<Closed> {
             }
             let _ = CloseHandle(p);
         }
+        let ours = exe.eq_ignore_ascii_case(own);
+        if ours && !split(&line).iter().any(|a| history::OURS.contains(&a.as_str())) {
+            return None;
+        }
         // Store apps live in a frame of Windows, and sites installed as apps in the browser: both say who they are.
         let own_id = desktop::window_aumid(w);
+        let mut menu = String::new();
         if class == "ApplicationFrameWindow" {
             // The command line is that of the frame's host or of no use to start it.
             (line, aumid, admin) = (String::new(), own_id, false);
@@ -389,9 +428,11 @@ fn look(w: HWND, own: &str) -> Option<Closed> {
             }
         } else if own_id.contains("_crx_") || own_id.ends_with("!App") {
             aumid = own_id;
+        } else {
+            menu = own_id;
         }
         let folder = String::new();
-        Some(Closed { title: sys::window_text(w), exe, line, aumid, folder, class, admin, shared: false, place: place_of(w).unwrap_or_default(), id: 0, at: 0 })
+        Some(Closed { title: sys::window_text(w), exe, line, aumid, menu, ours, folder, class, admin, shared: false, place: place_of(w).unwrap_or_default(), id: 0, at: 0 })
     }
 }
 
@@ -470,6 +511,9 @@ fn split(line: &str) -> Vec<String> {
 fn start(c: &Closed) {
     let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) }.is_ok();
     let home = std::env::var("USERPROFILE").unwrap_or_default();
+    // A window of a part of the program, which is not what the user opens: the Start menu knows what is.
+    let by_menu = !c.menu.is_empty() && c.folder.is_empty() && desktop::menu_target(&c.menu).is_some_and(|t| !t.eq_ignore_ascii_case(&c.exe));
+    let c = &if by_menu { Closed { aumid: c.menu.clone(), admin: false, ..c.clone() } } else { c.clone() };
     let (file, args, dir) = history::command(c, &split(&c.line), &home, |p| Path::new(p).exists());
     let admin = c.admin && c.folder.is_empty();
     let result = if sys::elevated() && !admin {
