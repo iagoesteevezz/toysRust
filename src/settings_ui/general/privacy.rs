@@ -294,6 +294,7 @@ const INPUT: &[(&str, Sees)] = &[
     ("HotCorners", Some(("Mouse movement and buttons, if a corner does something.", "Movimiento y botones del ratón, si alguna esquina hace algo."))),
     ("MicMute", None),
     ("AudioSwitch", None),
+    ("DropShelf", Some(("Mouse movement and buttons, if shaking the mouse opens the shelf.", "Movimiento y botones del ratón, si agitar el ratón abre la bandeja."))),
     ("ActiveWindow", None),
     ("KeysOnScreen", Some(("Every key press, while it is showing them on the screen.", "Todas las pulsaciones, mientras las muestra en pantalla."))),
     ("ZoomIt", Some(("Mouse and keys, while you zoom, draw or record.", "Ratón y teclas, mientras amplías, dibujas o grabas."))),

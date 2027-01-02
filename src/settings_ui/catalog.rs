@@ -62,6 +62,7 @@ const ENTRIES: &[Entry] = &[
     entry!("AudioSwitch", || tr("Audio Switch", "Cambiar audio"), || tr("Change the speakers or the microphone in use with a shortcut, without opening Windows' settings.", "Cambia de altavoces o de micrófono con un atajo, sin abrir la configuración de Windows."), "AudioSwitch", "AudioSwitch", "audio-switch", None),
     entry!("ActiveWindow", || tr("Active Window", "Ventana activa"), || tr("Put a border around the window you are using, and darken the rest if you like.", "Pon un borde a la ventana que estás usando y, si quieres, oscurece el resto."), "ActiveWindow", "ActiveWindow", "active-window", None),
     entry!("KeysOnScreen", || tr("Keys On Screen", "Teclas en pantalla"), || tr("Shows the shortcuts you press, large, for a presentation, a class or a recording.", "Muestra en grande los atajos que pulsas, para una presentación, una clase o una grabación."), "KeysOnScreen", "KeysOnScreen", "keys-on-screen", None),
+    entry!("DropShelf", || tr("Drop Shelf", "Bandeja"), || tr("Shake the mouse while you drag to get a small shelf, leave things on it and drag them out wherever you need them.", "Agita el ratón mientras arrastras para sacar una pequeña bandeja, deja cosas en ella y sácalas donde las necesites."), "DropShelf", "DropShelf", "drop-shelf", None),
     entry!("PowerRename", || res("Shell_PowerRename.Content"), || res("PowerRename.ModuleDescription"), "PowerRename", "PowerRename", "powerrename", Some(|| res("LearnMore_PowerRename.Text"))),
     entry!("Image Resizer", || res("Shell_ImageResizer.Content"), || res("ImageResizer.ModuleDescription"), "ImageResizer", "ImageResizer", "image-resizer", Some(|| res("LearnMore_ImageResizer.Text"))),
     entry!("File Explorer", || res("FileExplorerPreview.ModuleTitle"), || res("FileExplorerPreview.ModuleDescription"), "FileExplorerPreview", "FileExplorerPreview", "file-explorer-add-ons", Some(|| res("LearnMore_PowerPreview.Text"))),
@@ -78,7 +79,7 @@ pub fn entry(i: usize) -> &'static Entry {
 }
 
 /// The utilities of our own, which PowerToys does not have; their icons have the same names.
-pub const NEW: [&str; 5] = ["HotCorners", "MicMute", "AudioSwitch", "ActiveWindow", "KeysOnScreen"];
+pub const NEW: [&str; 6] = ["HotCorners", "MicMute", "AudioSwitch", "ActiveWindow", "KeysOnScreen", "DropShelf"];
 
 pub fn is_new(key: &str) -> bool {
     NEW.contains(&key)
@@ -185,7 +186,7 @@ pub const GROUPS: [(Res, &str, &[Item]); 5] = {
         (|| res("Shell_TopLevelSystemTools.Content"), "SystemTools", &[M("AdvancedPaste"), M("Awake"), M("CmdPal"), M("ColorPicker"), M("LightSwitch"), M("PowerToys Run"), M("Measure Tool"), M("Shortcut Guide"), M("TextExtractor"), M("ZoomIt")]),
         (|| res("Shell_TopLevelWindowsAndLayouts.Content"), "WindowingAndLayouts", &[M("ActiveWindow"), M("AlwaysOnTop"), M("CropAndLock"), M("FancyZones"), M("GrabAndMove"), M("AltWindowCycle"), M("Workspaces")]),
         (|| res("Shell_TopLevelInputOutput.Content"), "InputOutput", &[M("AudioSwitch"), M("HotCorners"), M("Keyboard Manager"), M("KeysOnScreen"), Mouse, M("MouseWithoutBorders"), M("MicMute"), M("PowerDisplay"), M("QuickAccent")]),
-        (|| res("Shell_TopLevelFileManagement.Content"), "FileManagement", &[M("File Explorer"), M("File Locksmith"), M("Image Resizer"), M("NewPlus"), M("Peek"), M("PowerRename")]),
+        (|| res("Shell_TopLevelFileManagement.Content"), "FileManagement", &[M("DropShelf"), M("File Explorer"), M("File Locksmith"), M("Image Resizer"), M("NewPlus"), M("Peek"), M("PowerRename")]),
         (|| res("Shell_TopLevelAdvanced.Content"), "Advanced", &[M("CmdNotFound"), M("EnvironmentVariables"), M("Hosts"), M("RegistryPreview")]),
     ]
 };

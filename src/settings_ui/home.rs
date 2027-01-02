@@ -111,7 +111,7 @@ impl Data {
             .into_iter()
             .flatten()
             .collect(),
-            "ActiveWindow" | "KeysOnScreen" | "MicMute" => one(catalog::name(i), "activation_shortcut").into_iter().collect(),
+            "ActiveWindow" | "DropShelf" | "KeysOnScreen" | "MicMute" => one(catalog::name(i), "activation_shortcut").into_iter().collect(),
             _ => Vec::new(),
         }
     }

@@ -465,6 +465,21 @@ const SCENES: &[(&str, Scene)] = &[
         }
         p.glyph('\u{E8AB}', 16., 80., 52., p.ink.alpha(0.7));
     }),
+    ("DropShelf", |p| {
+        p.window(10., 12., 76., 56.);
+        p.text(18., 32., &[52., 38., 46.], p.ink.alpha(0.25));
+        // The shelf, with what was left on it.
+        p.fill(94., 20., 54., 66., 7., p.face);
+        p.stroke(94., 20., 54., 66., 7., BLUE, 2.);
+        for (y, glyph, c) in [(30., '\u{E8A5}', BLUE), (48., '\u{EB9F}', GREEN), (66., '\u{E71B}', RED)] {
+            p.fill(101., y, 40., 14., 3., c.alpha(0.22));
+            p.glyph(glyph, 10., 108., y + 7., p.ink);
+            p.fill(117., y + 5., 20., 4., 2., p.ink.alpha(0.4));
+        }
+        // The way a shake goes.
+        p.line((44., 82.), (78., 82.), p.ink.alpha(0.7), 2.);
+        p.glyph('\u{E8AB}', 16., 30., 82., p.ink);
+    }),
     ("ActiveWindow", |p| {
         p.window(12., 12., 66., 44.);
         p.window(86., 50., 62., 40.);

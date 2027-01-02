@@ -9,8 +9,8 @@ const MOUSE: &str = "Mouse";
 
 /// The pages after "Getting started", in the order of `OobeWindow.xaml`: (module, picture).
 /// Those of utilities we do not have are left out; our own go first.
-const PAGES: [[&str; 2]; 36] = [
-    ["HotCorners", "HotCorners"], ["MicMute", "MicMute"], ["AudioSwitch", "AudioSwitch"], ["ActiveWindow", "ActiveWindow"], ["KeysOnScreen", "KeysOnScreen"],
+const PAGES: [[&str; 2]; 37] = [
+    ["HotCorners", "HotCorners"], ["MicMute", "MicMute"], ["AudioSwitch", "AudioSwitch"], ["ActiveWindow", "ActiveWindow"], ["KeysOnScreen", "KeysOnScreen"], ["DropShelf", "DropShelf"],
     ["AdvancedPaste", "AdvancedPaste"], ["AlwaysOnTop", "AlwaysOnTop"], ["Awake", "Awake"], ["ColorPicker", "ColorPicker"], ["CmdPal", "CmdPal"],
     ["CmdNotFound", "CmdNotFound"], ["CropAndLock", "CropAndLock"], ["EnvironmentVariables", "EnvironmentVariables"], ["FancyZones", "FancyZones"],
     ["File Locksmith", "FileLocksmith"], ["File Explorer", "FileExplorer"], ["GrabAndMove", "GrabAndMove"], ["Hosts", "HostsFileEditor"],
@@ -151,6 +151,15 @@ fn guide(key: &str) -> Guide {
                 tips(),
                 Text(tr("Hold **Ctrl+Alt** and press the key again to go through the devices. In its settings you choose which ones take part.",
                     "Mantén **Ctrl+Alt** y vuelve a pulsar la tecla para ir pasando por los dispositivos. En su configuración eliges cuáles participan."))]),
+        "DropShelf" => g(tr("Drop Shelf", "Bandeja"),
+            tr("A place to leave what you are dragging while you look for where it goes: files, folders, text, links and pictures.",
+                "Un sitio donde dejar lo que arrastras mientras buscas adónde va: archivos, carpetas, texto, enlaces e imágenes."),
+            vec![how(),
+                Text(tr("Start dragging something and shake the mouse: the shelf appears beside the pointer.", "Empieza a arrastrar algo y agita el ratón: la bandeja aparece junto al puntero.")),
+                Keys("activation_shortcut", tr("to show or hide the shelf.", "para mostrar u ocultar la bandeja.")),
+                tips(),
+                Text(tr("What is on the shelf is kept until ToysRust closes. Your files stay where they are: dragging from the shelf copies or links them, and never moves them.",
+                    "Lo que hay en la bandeja se conserva hasta que ToysRust se cierra. Tus archivos se quedan donde están: al arrastrarlos desde la bandeja se copian o se enlazan, nunca se mueven."))]),
         "ActiveWindow" => g(tr("Active Window", "Ventana activa"),
             tr("A border around the window you are using, so you never lose sight of it. It can darken everything else, too.",
                 "Un borde alrededor de la ventana que estás usando, para no perderla de vista. También puede oscurecer todo lo demás."),
