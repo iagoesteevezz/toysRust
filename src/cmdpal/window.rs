@@ -35,8 +35,33 @@ pub(super) const SHOW: &str = "show";
 const EXIT: &str = "exit";
 /// Followed by the id of a command to run, for its own shortcut.
 const COMMAND: &str = "command:";
-/// The same, for a palette that is only just starting.
+/// Followed by where it is and the id of a page to open there, as `Beside` writes them.
+const PAGE: &str = "page:";
+/// What follows `COMMAND` or `PAGE`, for a palette that is only just starting.
 const COMMAND_ENV: &str = "TOYSRUST_CMDPAL_COMMAND";
+
+/// The size of the palette under a tile of the dock.
+const DROP: (f32, f32) = (MIN.0, 420.);
+/// On the palette's window: when it hid from beside the dock.
+const HID: PCWSTR = w!("ToysRust.Hid");
+
+/// A tile of the dock that opened the palette: the dock's side and the tile on the screen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Beside(pub i64, pub RECT);
+
+impl Beside {
+    fn write(&self, id: &str) -> String {
+        let r = self.1;
+        format!("{},{},{},{},{};{id}", self.0, r.left, r.top, r.right, r.bottom)
+    }
+    /// The tile, and the id of what it opens.
+    fn read(text: &str) -> Option<(Self, &str)> {
+        let (at, id) = text.split_once(';')?;
+        let n: Vec<i32> = at.split(',').map(|n| n.parse().ok()).collect::<Option<_>>()?;
+        let [side, left, top, right, bottom] = n[..] else { return None };
+        Some((Self(side as i64, RECT { left, top, right, bottom }), id))
+    }
+}
 
 pub fn class(private: bool) -> PCWSTR {
     if private { w!("ToysRust.CmdPal-private") } else { w!("ToysRust.CmdPal") }
@@ -71,6 +96,10 @@ pub struct Palette {
     /// Name and address of the bookmark being added.
     pub form: (String, String),
     put: Option<String>,
+    /// The tile of the dock it is under, until it is shown in its place again.
+    beside: Option<Beside>,
+    /// It has been beside the dock: "where it was" is where it was before.
+    astray: bool,
     icons: HashMap<(Icon, bool), Option<Image>>,
     /// What the last command asked; tests read it.
     pub done: Option<Do>,
@@ -199,7 +228,7 @@ impl Palette {
         let dir = settings::folder(&root, private);
         let mut me = Self {
             root, private, dir, sys, cfg: Config::default(), state: Value::Null, page: Page::Home, stack: vec![], query: String::new(), items: vec![], selected: 0, first: 0,
-            menu: None, confirm: None, form: Default::default(), put: None, icons: HashMap::new(), done: None, quit: false, loading: None, reload: None, forget: None, extensions: Default::default(), size: (WIDTH, HEIGHT), clips: HashMap::new(),
+            menu: None, confirm: None, form: Default::default(), put: None, beside: None, astray: false, icons: HashMap::new(), done: None, quit: false, loading: None, reload: None, forget: None, extensions: Default::default(), size: (WIDTH, HEIGHT), clips: HashMap::new(),
         };
         me.read();
         me.refresh();
@@ -365,8 +394,18 @@ impl Palette {
         self.ctx().top_level().into_iter().chain(self.ctx().items(Page::System, "", unix_now())).find(|i| i.id == id)
     }
 
+    /// Where the next page opens: under a tile of the dock, or in its own place.
+    fn put_beside(&mut self, tile: Option<Beside>) {
+        self.beside = tile;
+        if tile.is_some() {
+            self.size = DROP;
+            self.astray = true;
+        }
+    }
+
     /// Shown again after having been hidden.
     fn shown(&mut self) {
+        self.beside = None;
         if let Some((_, system)) = &self.loading {
             system.far.forget();
             system.later.forget();
@@ -393,7 +432,11 @@ impl Palette {
     fn hide(&mut self, ui: &mut Ui) {
         self.menu = None;
         self.confirm = None;
-        ui.after.push(Box::new(|| unsafe {
+        let beside = self.beside.is_some();
+        ui.after.push(Box::new(move || unsafe {
+            if beside {
+                let _ = SetPropW(sys::host(), HID, Some(HANDLE(windows::Win32::System::SystemInformation::GetTickCount() as usize as *mut _)));
+            }
             let _ = ShowWindow(sys::host(), SW_HIDE);
         }));
     }
@@ -472,7 +515,7 @@ impl Palette {
             }
             Do::PinDock(provider, command, on) => {
                 let path = settings::path(&self.dir);
-                self.save("save the dock", path, |doc| settings::pin_to_dock(doc, &provider, &command, on));
+                self.save("save the dock", path, |doc| settings::pin_to_dock(doc, settings::Which::All, &provider, &command, on));
                 super::settings_window::poke(&self.root);
                 self.read();
                 self.refresh_in_place();
@@ -563,6 +606,8 @@ impl Palette {
         let form = self.page == Page::AddBookmark;
         match key {
             VK_ESCAPE => match self.cfg.escape {
+                // Under the dock there is only the page that was opened.
+                0 | 1 if self.beside.is_some() && self.stack.len() < 2 && (self.query.is_empty() || self.cfg.escape == 1) => self.hide(ui),
                 0 if !self.query.is_empty() => self.set_query(""),
                 0 | 1 if self.page != Page::Home => self.back(),
                 2 => {
@@ -653,7 +698,7 @@ impl Palette {
     }
 
     pub fn height(&self) -> f32 {
-        if self.cfg.compact && self.page == Page::Home && self.query.is_empty() && self.confirm.is_none() { TOP } else { self.size.1 }
+        if self.beside.is_none() && self.cfg.compact && self.page == Page::Home && self.query.is_empty() && self.confirm.is_none() { TOP } else { self.size.1 }
     }
 
     fn list(&mut self, ui: &mut Ui, width: f32) {
@@ -998,7 +1043,7 @@ pub(super) fn spawn(args: &[&str], root: &Path, private: bool) {
 impl View for Palette {
     fn view(&mut self, ui: &mut Ui) {
         ui.set_mode(self.mode());
-        ui.material = [None, Some(material::Kind::Mica), Some(material::Kind::MicaAlt)][self.cfg.backdrop.clamp(0, 2) as usize];
+        ui.material = own_material(self.cfg.backdrop);
         ui.strips = Some((TOP, BAR));
         if ui.sizing {
             self.size.0 = ui.size.0.max(MIN.0);
@@ -1084,9 +1129,14 @@ impl View for Palette {
                 self.quit = true;
                 ui.close = true;
             }
-            Notice::Message(m) if m.starts_with(COMMAND) => {
-                let id = &m[COMMAND.len()..];
+            Notice::Message(m) if m.starts_with(COMMAND) || m.starts_with(PAGE) => {
+                let (tile, id) = match m.strip_prefix(PAGE).map(Beside::read) {
+                    Some(Some((tile, id))) => (Some(tile), id),
+                    Some(None) => return,
+                    None => (None, &m[COMMAND.len()..]),
+                };
                 self.read();
+                self.put_beside(tile);
                 self.home();
                 if let Some(item) = self.command_item(id) {
                     self.move_to_place(ui);
@@ -1096,7 +1146,8 @@ impl View for Palette {
                     self.extensions.ask(ext::Request::Find(id.into()));
                 }
             }
-            Notice::Placed => {
+            // Under the dock it has no place of its own to remember.
+            Notice::Placed if self.beside.is_none() => {
                 let last = self.left_at();
                 let path = settings::path(&self.dir);
                 self.save("save the position", path, |doc| last.0.write(doc, last.1));
@@ -1130,6 +1181,11 @@ impl View for Palette {
     }
 }
 
+/// The material of a place in `BACKDROP_NAMES`; none is the one chosen for all of ToysRust.
+pub(super) fn own_material(backdrop: i64) -> Option<material::Kind> {
+    [None, Some(material::Kind::Mica), Some(material::Kind::MicaAlt)][backdrop.clamp(0, 2) as usize]
+}
+
 fn work_area(monitor: HMONITOR) -> RECT {
     let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
     let _ = unsafe { GetMonitorInfoW(monitor, &mut info) };
@@ -1145,7 +1201,15 @@ impl Palette {
     /// Where it goes: (left, top, width, height) in pixels. In the last position, or centered on the
     /// screen chosen in the settings.
     fn place(&self) -> (i32, i32, i32, i32) {
-        let last = self.cfg.last.filter(|_| self.cfg.summon_on == 4);
+        if let Some(Beside(side, tile)) = self.beside {
+            let monitor = unsafe { MonitorFromRect(&tile, MONITOR_DEFAULTTONEAREST) };
+            let (mut dx, mut dy) = (96, 96);
+            let _ = unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dx, &mut dy) };
+            let (w, h) = ((self.size.0 * dx as f32 / 96.) as i32, (self.size.1 * dx as f32 / 96.) as i32);
+            let (x, y) = super::dock::beside(tile, (w, h), work_area(monitor), side);
+            return (x, y, w, h);
+        }
+        let last = self.cfg.last.filter(|_| matches!(self.cfg.summon_on, 3 | 4));
         unsafe {
             let monitor = match (last, self.cfg.summon_on) {
                 (Some(l), _) => MonitorFromRect(&RECT { left: l.x, top: l.y, right: l.x + l.w, bottom: l.y + l.h }, MONITOR_DEFAULTTONEAREST),
@@ -1164,11 +1228,12 @@ impl Palette {
         }
     }
 
-    fn move_to_place(&self, ui: &mut Ui) {
+    fn move_to_place(&mut self, ui: &mut Ui) {
         // In place, it stays where it was left.
-        if self.cfg.summon_on == 3 {
+        if self.cfg.summon_on == 3 && !self.astray {
             return;
         }
+        self.astray = self.beside.is_some();
         let (x, y, w, h) = self.place();
         // Later, because a monitor with another scale makes Windows send messages that change `ui`.
         ui.after.push(Box::new(move || unsafe {
@@ -1202,6 +1267,11 @@ fn running(private: bool) -> Option<HWND> {
     unsafe { FindWindowW(class(private), None) }.ok()
 }
 
+/// Whether the palette is being seen.
+pub(super) fn visible(private: bool) -> bool {
+    running(private).is_some_and(|w| unsafe { IsWindowVisible(w) }.as_bool())
+}
+
 /// Shows the palette, or hides it if it is in front. Starts its process the first time.
 pub fn toggle(root: &Path, private: bool) {
     let Some(w) = running(private) else {
@@ -1227,6 +1297,27 @@ fn reveal(w: HWND) {
     }
 }
 
+/// Opens the page of a command under a tile of the dock, or closes it if that is what the click has just done.
+pub(super) fn page(root: &Path, private: bool, id: &str, tile: Beside) {
+    let text = format!("{PAGE}{}", tile.write(id));
+    let Some(w) = running(private) else { return start_with(root, private, &text) };
+    // The click took the focus from it, so it is already hidden.
+    let hid = unsafe { RemovePropW(w, HID) }.map_or(0, |h| h.0 as usize as u32);
+    if hid != 0 && unsafe { windows::Win32::System::SystemInformation::GetTickCount() }.wrapping_sub(hid) < 400 {
+        return;
+    }
+    // First it goes there, so that it is not seen moving.
+    send(w, &text);
+    reveal(w);
+}
+
+/// Inherited by the process about to be started.
+fn start_with(root: &Path, private: bool, text: &str) {
+    unsafe { std::env::set_var(COMMAND_ENV, text) };
+    toggle(root, private);
+    unsafe { std::env::remove_var(COMMAND_ENV) };
+}
+
 /// Runs a top-level command, for a command's own shortcut.
 pub fn command(root: &Path, private: bool, id: &str) {
     match running(private) {
@@ -1234,12 +1325,7 @@ pub fn command(root: &Path, private: bool, id: &str) {
             reveal(w);
             send(w, &format!("{COMMAND}{id}"));
         }
-        None => {
-            // Inherited by the process about to be started.
-            unsafe { std::env::set_var(COMMAND_ENV, id) };
-            toggle(root, private);
-            unsafe { std::env::remove_var(COMMAND_ENV) };
-        }
+        None => start_with(root, private, id),
     }
 }
 
@@ -1306,7 +1392,11 @@ pub fn run(root: PathBuf, private: bool, icon: HICON) -> Result<()> {
         }, wake);
     }
     view.loading = Some((receiver, system));
-    if let Ok(id) = std::env::var(COMMAND_ENV) {
+    if let Ok(mut id) = std::env::var(COMMAND_ENV) {
+        if let Some((tile, page)) = id.strip_prefix(PAGE).and_then(Beside::read) {
+            view.put_beside(Some(tile));
+            id = page.into();
+        }
         // Only its page is opened: nothing runs before the window is there to ask.
         match view.command_item(&id) {
             Some(Item { primary: Cmd { does: Do::Go(page), .. }, .. }) => view.go(page),

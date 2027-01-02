@@ -2,24 +2,44 @@
 //! which runs on its own.
 use super::{Cx, Module};
 use crate::{cmdpal::{dock, settings::{self, Config}, window}, settings::{Hotkey, Props}, sys::{self, Event}};
+use windows::Win32::Foundation::RECT;
 
 /// PowerToys' two events come first, then the shortcut, then those of single commands.
 pub(crate) const SHORTCUT: u8 = 2;
 /// The id of its OS hotkey in the host window (WM_HOTKEY): unlike the module index, any number.
 pub(crate) const OS_HOTKEY: i32 = 0x7A01;
+/// The shortcut of the dock, after those of up to 200 commands.
+const DOCK: u8 = 250;
+const T_SCREENS: usize = 0;
 
 pub struct CmdPal {
     cx: Cx,
     cfg: Config,
     /// The settings the dock was started with, if it was.
-    dock: Option<settings::Dock>,
+    dock: Option<DockLook>,
     /// The activation shortcut, while Windows holds it as an OS hotkey (PowerToys' low-level hook off).
     os_hotkey: Option<Hotkey>,
 }
 
+/// What the dock has to be started again for: its settings and options, and the screens it may be on.
+#[derive(PartialEq)]
+struct DockLook(settings::Dock, [bool; 2], Option<Hotkey>, Vec<(RECT, [u16; 32], f32)>);
+
 impl CmdPal {
     pub fn new(cx: Cx) -> Self {
         Self { cx, cfg: Config::default(), dock: None, os_hotkey: None }
+    }
+
+    fn restart_dock(&mut self) {
+        let screens = || sys::Monitor::all().iter().map(|m| (m.area, m.device, m.scale)).collect();
+        let dock = self.cfg.enable_dock.then(|| DockLook(self.cfg.dock.clone(), [self.cfg.dock_across, self.cfg.dock_remember], self.cfg.dock_hotkey, screens()));
+        if dock != self.dock {
+            dock::close(self.cx.private);
+            if dock.is_some() {
+                dock::start(&self.cx.store.root, self.cx.private);
+            }
+            self.dock = dock;
+        }
     }
 }
 
@@ -33,15 +53,7 @@ impl Module for CmdPal {
     /// Its options are in Command Palette's own file; PowerToys' only says that they changed.
     fn configure(&mut self, _: &Props) {
         self.cfg = Config::load(&settings::folder(&self.cx.store.root, self.cx.private));
-        // Started again when its settings change.
-        let dock = self.cfg.enable_dock.then(|| self.cfg.dock.clone());
-        if dock != self.dock {
-            dock::close(self.cx.private);
-            if dock.is_some() {
-                dock::start(&self.cx.store.root, self.cx.private);
-            }
-            self.dock = dock;
-        }
+        self.restart_dock();
     }
 
     /// PowerToys' "Use low-level keyboard hook", off by default: the shortcut is an OS hotkey,
@@ -62,16 +74,27 @@ impl Module for CmdPal {
         // While Windows holds it as an OS hotkey the hook must not answer to it too.
         let own = if self.os_hotkey.is_some() { None } else { self.cfg.hotkey.map(|h| (SHORTCUT, h, false)) };
         let commands = self.cfg.command_hotkeys.iter().take(200).enumerate().map(|(i, h)| (SHORTCUT + 1 + i as u8, h.0, false));
-        own.into_iter().chain(commands).collect()
+        let dock = self.cfg.dock_hotkey.filter(|_| self.cfg.enable_dock).map(|h| (DOCK, h, false));
+        own.into_iter().chain(commands).chain(dock).collect()
     }
 
     fn event(&mut self, ev: &Event) {
-        let Event::Hotkey { id, .. } = *ev else { return };
+        let id = match *ev {
+            Event::Hotkey { id, .. } => id,
+            // Several arrive together, also when a dock takes its place, and the screens need a moment to settle.
+            Event::DisplayChange if self.dock.is_some() => return sys::set_timer(self.cx.timer(T_SCREENS), 700),
+            Event::Timer(t) if t == self.cx.timer(T_SCREENS) => {
+                sys::kill_timer(t);
+                return self.restart_dock();
+            }
+            _ => return,
+        };
         match id {
             0 => window::toggle(&self.cx.store.root, self.cx.private),
             1 => window::close(self.cx.private),
             _ if self.cfg.ignore_full_screen && crate::sys::full_screen() => {}
             SHORTCUT => window::toggle(&self.cx.store.root, self.cx.private),
+            DOCK => dock::focus(self.cx.private, self.cfg.dock_primary_first),
             n => {
                 if let Some((_, command)) = self.cfg.command_hotkeys.get((n - SHORTCUT - 1) as usize) {
                     window::command(&self.cx.store.root, self.cx.private, command);

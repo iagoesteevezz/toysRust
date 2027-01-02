@@ -11,7 +11,7 @@ pub struct Hotkey {
     pub key: u8,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Argb {
     pub a: u8,
     pub r: u8,

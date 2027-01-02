@@ -42,7 +42,7 @@ impl State {
     }
 }
 
-/// The system's dialog to save the settings in a file, or to choose one with that ending, on a thread of its own.
+/// The system's dialog to save the settings in a file, or to choose one with that ending (or several: `png;*.jpg`), on a thread of its own.
 pub fn pick_file(owner: isize, save: bool, kind: &str, end: &str) -> Receiver<PathBuf> {
     let (send, receive) = channel();
     let (kind, all, end) = (sys::wide(kind), sys::wide(&format!("*.{end}")), sys::wide(end));
@@ -55,8 +55,8 @@ pub fn pick_file(owner: isize, save: bool, kind: &str, end: &str) -> Receiver<Pa
                 CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?
             };
             dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(kind.as_ptr()), pszSpec: PCWSTR(all.as_ptr()) }])?;
-            dialog.SetDefaultExtension(PCWSTR(end.as_ptr()))?;
             if save {
+                dialog.SetDefaultExtension(PCWSTR(end.as_ptr()))?;
                 dialog.SetFileName(w!("ToysRust.ptb"))?;
             }
             dialog.SetOptions(dialog.GetOptions()? | FOS_FORCEFILESYSTEM)?;

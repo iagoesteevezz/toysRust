@@ -8,6 +8,7 @@ pub(crate) mod cards;
 mod catalog;
 mod cmdpal;
 mod general;
+pub(crate) use general::pick_file;
 mod home;
 mod jump_preview;
 mod light_switch;

@@ -9,6 +9,10 @@ pub mod os;
 pub mod ext;
 #[cfg(windows)]
 pub mod dock;
+#[cfg(windows)]
+mod back;
+#[cfg(windows)]
+mod screens;
 /// The extension SDK of Command Palette, generated from its `.winmd` with `windows-bindgen`.
 #[cfg(windows)]
 #[rustfmt::skip]
