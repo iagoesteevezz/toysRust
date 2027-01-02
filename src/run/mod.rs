@@ -218,6 +218,8 @@ const fn switch(key: &'static str, default: bool, en: &'static str, es: &'static
     Opt { key, label: (en, es), desc: ("", ""), kind: OptKind::Switch(default) }
 }
 
+const ON_PATH: &str = "EnablePathEnvironmentVariableSource";
+
 pub const PLUGINS: &[Spec] = &[
     Spec { id: PluginId::Calculator, guid: "CEA0FDFC6D3B4085823D60DC76F28855", file_name: "Calculator", name: ("Calculator", "Calculadora"), about: ("Perform mathematical calculations", "Hacer cálculos matemáticos"), keyword: "=", on: true, global: true, icon: "calculator", options: &[
         switch("InputUseEnglishFormat", false, "Use English (United States) number format for input", "Entrada con formato numérico inglés (EE. UU.)"),
@@ -226,7 +228,9 @@ pub const PLUGINS: &[Spec] = &[
         Opt { key: "TrigMode", label: ("Trigonometry unit", "Unidad trigonométrica"), desc: ("", ""), kind: OptKind::Choice(0, &[(0, ("Radians", "Radianes")), (1, ("Degrees", "Grados")), (2, ("Gradians", "Gradianes"))]) },
     ] },
     Spec { id: PluginId::Folder, guid: "B4D3B69656E14D44865C8D818EAE47C4", file_name: "Folder", name: ("Folder", "Carpeta"), about: ("Navigate and open folders and files", "Recorrer y abrir carpetas y archivos"), keyword: "", on: true, global: true, icon: "folder", options: &[] },
-    Spec { id: PluginId::Program, guid: "791FC278BA414111B8D1886DFE447410", file_name: "Program", name: ("Program", "Programa"), about: ("Search for installed applications", "Buscar aplicaciones instaladas"), keyword: ".", on: true, global: true, icon: "app", options: &[] },
+    Spec { id: PluginId::Program, guid: "791FC278BA414111B8D1886DFE447410", file_name: "Program", name: ("Program", "Programa"), about: ("Search for installed applications", "Buscar aplicaciones instaladas"), keyword: ".", on: true, global: true, icon: "app", options: &[
+        switch(ON_PATH, false, "Include apps anywhere on the %PATH%", "Incluir las aplicaciones de las carpetas del %PATH%"),
+    ] },
     Spec { id: PluginId::Shell, guid: "D409510CD0D2481F853690A07E6DC426", file_name: "Shell", name: ("Shell", "Comandos"), about: ("Execute command line commands", "Ejecutar comandos"), keyword: ">", on: true, global: false, icon: "shell", options: &[
         Opt { key: "ShellCommandExecution", label: ("Command execution", "Ejecución de comandos"), desc: ("", ""), kind: OptKind::Choice(2, &[(2, ("Find executable and run it", "Buscar el ejecutable y ejecutarlo")), (0, ("Command Prompt", "Símbolo del sistema")), (1, ("PowerShell", "PowerShell")), (6, ("PowerShell 7", "PowerShell 7")), (5, ("Windows Terminal (cmd)", "Terminal de Windows (cmd)")), (3, ("Windows Terminal (PowerShell)", "Terminal de Windows (PowerShell)")), (4, ("Windows Terminal (PowerShell 7)", "Terminal de Windows (PowerShell 7)"))]) },
         switch("LeaveShellOpen", false, "Keep the shell open", "Dejar la consola abierta"),
@@ -361,6 +365,10 @@ pub fn entry<'a>(doc: &'a Value, spec: &Spec) -> Option<&'a Value> {
 }
 
 impl Config {
+    /// Whether the programs in the folders of the path are listed too.
+    pub fn on_path(&self) -> bool {
+        PLUGINS.iter().zip(&self.plugins).any(|(s, p)| s.id == PluginId::Program && p.flag(s, ON_PATH))
+    }
     pub fn read(doc: &Value) -> Config {
         Self::with(doc, vec![])
     }

@@ -9,6 +9,7 @@ The "What's new" window shows this file. Newest first, each release headed `## v
 
 - **Advanced Paste** can keep the clipboard history after a restart: the texts you copy, encrypted, next to Windows' own. Off until you turn it on.
 - **Peek** shows what fills a folder or a disk: everything in it, the largest first. Press `Space` on a folder, or with nothing selected to see the one you are in; click a folder to go in, `Backspace` to go back.
+- **Command Palette** and **PowerToys Run** can also list the programs in the folders of your `PATH`, such as portable ones. Off until you turn it on: in Command Palette's settings, Extensions › Installed apps; in PowerToys Run's, the Program plugin (#32).
 
 ### Fixes
 

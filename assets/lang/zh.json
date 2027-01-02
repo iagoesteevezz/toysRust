@@ -1623,6 +1623,7 @@
   "Portable mode" : "便携模式",
   "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "将设置保存在程序旁边的文件夹中，以便用 U 盘一起携带。ToysRust 会重新启动。",
   "Another copy of ToysRust is already running. Exit it from its tray icon first." : "另一个 ToysRust 副本已在运行。请先从其托盘图标退出。",
+  "Include apps anywhere on the %PATH%" : "包含 %PATH% 文件夹中的应用",
   "Search with Everything" : "使用 Everything 搜索",
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "voidtools 的 Everything 打开时，结果来自它；否则来自 Windows 索引。",
   "Windows of every virtual desktop" : "所有虚拟桌面的窗口",

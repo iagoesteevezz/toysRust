@@ -1623,6 +1623,7 @@
   "Portable mode" : "Tryb przenośny",
   "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "Przechowuje ustawienia w folderze obok programu, aby można było nosić je razem z nim na pendrivie. ToysRust uruchomi się ponownie.",
   "Another copy of ToysRust is already running. Exit it from its tray icon first." : "Inna kopia ToysRust jest już uruchomiona. Najpierw zamknij ją z ikony w zasobniku.",
+  "Include apps anywhere on the %PATH%" : "Uwzględnij aplikacje z folderów w %PATH%",
   "Search with Everything" : "Wyszukuj za pomocą Everything",
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Wyniki pochodzą z programu Everything firmy voidtools, gdy jest otwarty. W przeciwnym razie z indeksu systemu Windows.",
   "Windows of every virtual desktop" : "Okna ze wszystkich pulpitów wirtualnych",

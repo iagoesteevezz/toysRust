@@ -302,7 +302,7 @@ Start a query with a plugin's keyword to ask only that plugin. The keywords can 
 ### Programs
 
 - The letters that match what you typed are shown in bold.
-- Besides the Start menu, it finds the programs and shortcuts on the desktop, and any command of your `PATH` by its exact name, such as `regedit`.
+- Besides the Start menu, it finds the programs and shortcuts on the desktop, and any command of your `PATH` by its exact name, such as `regedit`. An option of the Program plugin, and of Installed apps in Command Palette, lists them all, portable programs included.
 - Arguments can be typed after the name: `code -- C:\work`, or directly when they start with `-` or `/`, as in `notepad /p notes.txt`.
 
 ### Plugins
