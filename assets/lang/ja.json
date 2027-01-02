@@ -1,4 +1,5 @@
 {
+  "What Windows does not let you open is not counted." : "Windows で開くことが許可されていないものは含まれません。",
   "Keep the clipboard history after a restart" : "再起動後もクリップボードの履歴を保持する",
   "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "Windows はコンピューターを再起動すると履歴を忘れます。ToysRust はコピーしたテキストを 30 日間で最新 200 件まで保持し、Windows の履歴と一緒に表示します。パスワードなど、プログラムが非公開とするものは保持しません。",
   "Advanced Paste's clipboard history" : "Advanced Paste のクリップボード履歴",

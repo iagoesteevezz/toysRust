@@ -1,4 +1,5 @@
 {
+  "What Windows does not let you open is not counted." : "То, что Windows не даёт открыть, не учитывается.",
   "Keep the clipboard history after a restart" : "Сохранять журнал буфера обмена после перезагрузки",
   "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept." : "Windows забывает его при перезагрузке компьютера. ToysRust сохраняет скопированные тексты, последние 200 за 30 дней, и показывает их вместе с текстами Windows. То, что программы помечают как личное, например пароли, никогда не сохраняется.",
   "Advanced Paste's clipboard history" : "Журнал буфера обмена Advanced Paste",

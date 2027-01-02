@@ -1,4 +1,5 @@
 {
+  "What Windows does not let you open is not counted." : "Windows'un açmanıza izin vermediği öğeler hesaba katılmaz.",
   "Keep the clipboard history after a restart": "Pano geçmişini yeniden başlatmadan sonra koru",
   "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept.": "Windows, bilgisayar yeniden başladığında geçmişi unutur. ToysRust kopyaladığınız metinleri, 30 gün içindeki son 200 tanesini saklar ve Windows'unkilerle birlikte gösterir. Parolalar gibi programların özel olarak işaretlediği şeyler asla saklanmaz.",
   "Advanced Paste's clipboard history": "Advanced Paste'in pano geçmişi",

@@ -8,11 +8,13 @@ The "What's new" window shows this file. Newest first, each release headed `## v
 ### New
 
 - **Advanced Paste** can keep the clipboard history after a restart: the texts you copy, encrypted, next to Windows' own. Off until you turn it on.
+- **Peek** shows what fills a folder or a disk: everything in it, the largest first. Press `Space` on a folder, or with nothing selected to see the one you are in; click a folder to go in, `Backspace` to go back.
 
 ### Fixes
 
 - **Command Palette's dock** shows the whole text of an extension beside the bar when the pointer rests on it. Thanks to Fernando Pereira.
 - **Advanced Paste's window** shows the shortcut of each action, which works anywhere, above its number in the list. A number you use as a shortcut is no longer offered there.
+- **Crop And Lock** lets you move, minimize and close the cropped window of a browser, Discord and the like (#31).
 
 ## 0.8.1 - 2027-01-01
 

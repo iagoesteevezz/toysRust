@@ -1,4 +1,5 @@
 {
+  "What Windows does not let you open is not counted." : "Windows에서 열 수 없는 항목은 계산에 포함되지 않습니다.",
   "Keep the clipboard history after a restart": "다시 시작한 후에도 클립보드 기록 유지",
   "Windows forgets it when the computer restarts. ToysRust keeps the texts you copy, the last 200 of 30 days, and shows them with Windows' own. What programs mark as private, such as passwords, is never kept.": "Windows는 컴퓨터를 다시 시작하면 기록을 잊습니다. ToysRust는 복사한 텍스트를 30일 동안 최근 200개까지 보관하고 Windows 기록과 함께 표시합니다. 암호처럼 프로그램이 비공개로 표시한 것은 보관하지 않습니다.",
   "Advanced Paste's clipboard history": "Advanced Paste의 클립보드 기록",
