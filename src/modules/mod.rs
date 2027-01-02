@@ -38,7 +38,7 @@ mod workspaces;
 pub mod zoomit;
 pub mod light_switch;
 mod text_extractor;
-mod keyboard_manager;
+pub mod keyboard_manager;
 pub use keyboard_manager::processes;
 pub mod quick_accent;
 pub mod reopen_window;

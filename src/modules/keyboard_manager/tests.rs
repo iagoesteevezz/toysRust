@@ -331,3 +331,19 @@ fn reports_programs_that_cannot_start() {
     assert!(launch::run(&p, &shell).is_err() && shell.started.borrow().is_empty());
     assert_eq!(launch::resolve("%SystemRoot%\\a.exe").unwrap(), std::path::Path::new(&std::env::var("SystemRoot").unwrap()).join("a.exe"));
 }
+
+#[test]
+fn the_keys_a_shortcut_will_see() {
+    let root = std::env::temp_dir().join(format!("toysrust-remapped-{}", std::process::id()));
+    let write = |path: &str, v| crate::settings::Store::write(&root.join(path), &v).unwrap();
+    write("settings.json", json!({"enabled": {"Keyboard Manager": true}}));
+    write("Keyboard Manager/settings.json", json!({"properties": {"activeConfiguration": {"value": "mine"}}}));
+    let key = |from: &str, to: &str| json!({"originalKeys": from, "newRemapKeys": to});
+    write("Keyboard Manager/mine.json", json!({"remapKeys": {"inProcess": [key("164", "162"), key("20", "162;160;65"), key("65", "256")]}}));
+    let mut all: Vec<_> = super::remapped_keys(&root).into_iter().collect();
+    all.sort();
+    assert_eq!(all, [(20, vec![162, 160, 65]), (164, vec![162])]);
+    write("settings.json", json!({"enabled": {"Keyboard Manager": false}}));
+    assert!(super::remapped_keys(&root).is_empty());
+    std::fs::remove_dir_all(root).unwrap();
+}

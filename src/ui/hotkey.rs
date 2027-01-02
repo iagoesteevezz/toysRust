@@ -1,7 +1,7 @@
 //! Shows a key combination as key caps and records a new one.
 use super::{gfx::*, widgets::*, *};
-use crate::{app::tr, settings::Hotkey, sys};
-use std::cell::{Cell, RefCell};
+use crate::{app::tr, modules::keyboard_manager::{remapped_keys, with_origin}, settings::Hotkey, sys};
+use std::{cell::{Cell, RefCell}, collections::HashMap};
 use windows::Win32::{Foundation::*, Graphics::Gdi::InvalidateRect, UI::WindowsAndMessaging::*};
 
 #[derive(PartialEq, Debug)]
@@ -89,6 +89,8 @@ pub struct Recorder {
     held: Hotkey,
     /// Keys whose press was taken: the release must be taken too.
     taken: Vec<u8>,
+    /// What Keyboard Manager turns keys into: a shortcut is used after it has.
+    remapped: HashMap<u32, Vec<u8>>,
     pub done: Hotkey,
 }
 
@@ -124,6 +126,13 @@ impl Recorder {
         }
         true
     }
+    /// The same for a key of the keyboard, `code` being the one Keyboard Manager gives it.
+    fn physical(&mut self, code: u32, down: bool) -> bool {
+        match self.remapped.get(&code).cloned() {
+            Some(keys) => keys.into_iter().fold(false, |taken, vk| self.key(vk, down) | taken),
+            None => self.key(code as u8, down),
+        }
+    }
     /// What to show: the keys held right now or the last full combination.
     pub fn shown(&self) -> Hotkey {
         if self.taken.contains(&self.done.key) || self.held == Hotkey::default() { self.done } else { self.held }
@@ -146,8 +155,11 @@ pub fn recorder<R>(f: impl FnOnce(&mut Recorder) -> R) -> Option<R> {
 
 unsafe extern "system" fn hook_proc(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     if code >= 0 {
-        let vk = unsafe { &*(lp.0 as *const KBDLLHOOKSTRUCT) }.vkCode as u8;
-        if vk != 0xFF && recorder(|r| r.key(vk, matches!(wp.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN))) == Some(true) {
+        let k = unsafe { &*(lp.0 as *const KBDLLHOOKSTRUCT) };
+        let (vk, down) = (k.vkCode, matches!(wp.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN));
+        // One that Keyboard Manager sends is not changed again.
+        let take = |r: &mut Recorder| if k.dwExtraInfo & 1 != 0 { r.key(vk as u8, down) } else { r.physical(with_origin(vk, k.flags.contains(LLKHF_EXTENDED)), down) };
+        if vk != 0xFF && recorder(take) == Some(true) {
             if let Some((_, hwnd)) = HOOK.get() {
                 let _ = unsafe { InvalidateRect(Some(hwnd), None, false) };
             }
@@ -169,7 +181,7 @@ pub(super) fn sync_hook(hwnd: HWND, active: bool) {
         (false, Some((h, _))) => {
             let _ = unsafe { UnhookWindowsHookEx(h) };
             HOOK.set(None);
-            recorder(|r| *r = Recorder { done: r.done, ..Default::default() });
+            recorder(|r| *r = Recorder { done: r.done, remapped: std::mem::take(&mut r.remapped), ..Default::default() });
         }
         _ => {}
     }
@@ -238,7 +250,7 @@ impl Ui {
             self.tip(id, &format!("{} {who}", tr("Also used by", "También lo usa")));
         }
         if pressed {
-            RECORDER.set(Some(Recorder { done: value, ..Default::default() }));
+            RECORDER.set(Some(Recorder { done: value, remapped: crate::prefs::root().map(remapped_keys).unwrap_or_default(), ..Default::default() }));
             self.open(id, false);
         }
         if !self.is_open(id) {
@@ -325,6 +337,18 @@ mod tests {
         assert_eq!(r.done, Hotkey { alt: true, key: 0x20, ..Default::default() });
         // A key that was already down when recording started is released normally.
         assert_eq!(press(&mut Recorder::default(), &[(VK_LSHIFT, false)]), [false]);
+    }
+
+    #[test]
+    fn records_what_keyboard_manager_turns_the_keys_into() {
+        let mut r = Recorder { remapped: [(0xA4, vec![0xA2]), (0x14, vec![0xA2, 0xA0]), (0x15, vec![0x1B])].into(), ..Default::default() };
+        assert!([(0xA4, true), (0x20, true), (0x20, false), (0xA4, false)].iter().all(|(k, d)| r.physical(*k, *d)));
+        assert_eq!(r.done, Hotkey { ctrl: true, key: 0x20, ..Default::default() });
+        assert_eq!(r.held, Hotkey::default());
+        r.physical(0x14, true);
+        assert_eq!(r.shown(), Hotkey { ctrl: true, shift: true, ..Default::default() });
+        r.physical(0x14, false);
+        assert!(!r.physical(0x15, true), "turned into Esc, it still closes the dialog");
     }
 
     #[test]
