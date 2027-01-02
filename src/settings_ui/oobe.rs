@@ -9,8 +9,8 @@ const MOUSE: &str = "Mouse";
 
 /// The pages after "Getting started", in the order of `OobeWindow.xaml`: (module, picture).
 /// Those of utilities we do not have are left out; our own go first.
-const PAGES: [[&str; 2]; 36] = [
-    ["HotCorners", "HotCorners"], ["MicMute", "MicMute"], ["AudioSwitch", "AudioSwitch"], ["ActiveWindow", "ActiveWindow"], ["KeysOnScreen", "KeysOnScreen"],
+const PAGES: [[&str; 2]; 37] = [
+    ["HotCorners", "HotCorners"], ["MicMute", "MicMute"], ["AudioSwitch", "AudioSwitch"], ["ActiveWindow", "ActiveWindow"], ["KeysOnScreen", "KeysOnScreen"], ["ReopenWindow", "ReopenWindow"],
     ["AdvancedPaste", "AdvancedPaste"], ["AlwaysOnTop", "AlwaysOnTop"], ["Awake", "Awake"], ["ColorPicker", "ColorPicker"], ["CmdPal", "CmdPal"],
     ["CmdNotFound", "CmdNotFound"], ["CropAndLock", "CropAndLock"], ["EnvironmentVariables", "EnvironmentVariables"], ["FancyZones", "FancyZones"],
     ["File Locksmith", "FileLocksmith"], ["File Explorer", "FileExplorer"], ["GrabAndMove", "GrabAndMove"], ["Hosts", "HostsFileEditor"],
@@ -167,6 +167,15 @@ fn guide(key: &str) -> Guide {
                 tips(),
                 Text(tr("What you type is not shown, only shortcuts and keys such as Enter or F5. There is an option to show the letters too: then passwords are seen as well.",
                     "Lo que escribes no se muestra, solo atajos y teclas como Entrar o F5. Hay una opción para mostrar también las letras: entonces se ven las contraseñas."))]),
+        "ReopenWindow" => g(tr("Reopen Window", "Reabrir ventana"),
+            tr("Closed a window by mistake? A shortcut brings it back where it was: the same folder, or the program started again.",
+                "¿Has cerrado una ventana sin querer? Un atajo la devuelve donde estaba: la misma carpeta o el programa abierto de nuevo."),
+            vec![how(),
+                Keys("reopen_shortcut", tr("to reopen the window closed last.", "para reabrir la última ventana cerrada.")),
+                Keys("list_shortcut", tr("to choose from those closed lately.", "para elegir entre las últimas cerradas.")),
+                tips(),
+                Text(tr("What you had not saved does not come back: the program starts again. The list is only in memory and is forgotten when ToysRust closes.",
+                    "Lo que no habías guardado no vuelve: el programa empieza de nuevo. La lista solo está en la memoria y se olvida al cerrar ToysRust."))]),
         _ => g(res("Oobe_ZoomIt.Title"), res("Oobe_ZoomIt.Description"), vec![how(), Text(res("Oobe_ZoomIt_HowToUse.Text"))]),
     }
 }

@@ -111,6 +111,13 @@ impl Data {
             .into_iter()
             .flatten()
             .collect(),
+            "ReopenWindow" => [
+                one(tr("Reopen the window closed last", "Reabrir la última ventana cerrada"), "reopen_shortcut"),
+                one(tr("Show the closed windows", "Mostrar las ventanas cerradas"), "list_shortcut"),
+            ]
+            .into_iter()
+            .flatten()
+            .collect(),
             "ActiveWindow" | "KeysOnScreen" | "MicMute" => one(catalog::name(i), "activation_shortcut").into_iter().collect(),
             _ => Vec::new(),
         }

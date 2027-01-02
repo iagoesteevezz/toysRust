@@ -58,6 +58,19 @@ impl Folder {
         }
     }
 
+    /// A path, or for "This PC" and the like the name the shell knows it by.
+    pub fn name(&self) -> Option<String> {
+        unsafe {
+            let pidl = self.view.GetFolder::<IPersistFolder2>().ok()?.GetCurFolder().ok()?;
+            let name = SHGetNameFromIDList(pidl, SIGDN_DESKTOPABSOLUTEPARSING);
+            CoTaskMemFree(Some(pidl as _));
+            let name = name.ok()?;
+            let text = name.to_string().ok();
+            CoTaskMemFree(Some(name.0 as _));
+            text
+        }
+    }
+
     fn items(&self, flags: _SVGIO) -> Option<IShellItemArray> {
         unsafe { self.view.Items::<IShellItemArray>(flags) }.ok().filter(|a| unsafe { a.GetCount() }.is_ok_and(|n| n > 0))
     }

@@ -352,7 +352,7 @@ fn shell_execute(c: &Command, verb: PCWSTR) -> Result<u32> {
 }
 
 /// The desktop is a folder window of Explorer: ask it for its application object.
-fn explorer_execute(c: &Command, verb: &str) -> Result<()> {
+pub fn explorer_execute(c: &Command, verb: &str) -> Result<()> {
     unsafe {
         let windows: IShellWindows = CoCreateInstance(&ShellWindows, None, CLSCTX_LOCAL_SERVER)?;
         let mut hwnd = 0;

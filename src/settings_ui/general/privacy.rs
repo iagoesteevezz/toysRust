@@ -296,6 +296,7 @@ const INPUT: &[(&str, Sees)] = &[
     ("AudioSwitch", None),
     ("ActiveWindow", None),
     ("KeysOnScreen", Some(("Every key press, while it is showing them on the screen.", "Todas las pulsaciones, mientras las muestra en pantalla."))),
+    ("ReopenWindow", Some(("The windows you open and close, to remember the closed ones. Only in memory.", "Las ventanas que abres y cierras, para recordar las cerradas. Solo en la memoria."))),
     ("ZoomIt", Some(("Mouse and keys, while you zoom, draw or record.", "Ratón y teclas, mientras amplías, dibujas o grabas."))),
 ];
 
