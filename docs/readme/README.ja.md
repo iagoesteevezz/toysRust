@@ -13,7 +13,7 @@
 
 <p align="center">
   <b>PowerToys のユーティリティを Rust で書き直し、メモリ使用量をごくわずかに。</b><br>
-  42 のユーティリティ、同じ設定ファイル、同じショートカットを、小さな 1 つのプロセスで。<br>
+  44 のユーティリティ、同じ設定ファイル、同じショートカットを、小さな 1 つのプロセスで。<br>
   PowerToys を閉じて ToysRust を開けば、そのまま続けられます。
 </p>
 
@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3.6 MB</h3>15 個のユーティリティ有効時のメモリ<br><sub>PowerToys: 254 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>バックグラウンドのプロセス<br><sub>PowerToys: 測定時 4</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>ディスク使用量<br><sub>PowerToys: 1,062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>ユーティリティ<br><sub>17 言語に対応</sub></td>
+    <td align="center" width="25%"><h3>44</h3>ユーティリティ<br><sub>17 言語に対応</sub></td>
   </tr>
 </table>
 
@@ -115,19 +115,19 @@ PC: AMD Ryzen 5 7600X、メモリ 32 GB、Windows 11 Pro。2027 年 1 月。
 | 設定ファイル | 同じ | 同じ |
 | ガラスとアクリルのウィンドウ | **あり(調整可能)** | なし |
 | テレメトリ | **なし** | 任意 |
-| 独自の新しいユーティリティ | **5** | — |
+| 独自の新しいユーティリティ | **7** | — |
 
 ## できること
 
 各ユーティリティのショートカット、オプション、PowerToys との違いは[ガイド](../utilities.md)(英語)にあります。
 
-**ToysRust だけの機能** — PowerToys にはない 5 つのユーティリティ:画面の四隅への操作の割り当て、すべてのマイクをミュートするショートカット、スピーカーを切り替えるショートカット、使用中のウィンドウを囲む枠、押したショートカットの大きな文字表示。
+**ToysRust だけの機能** — PowerToys にはない 7 つのユーティリティ:画面の四隅への操作の割り当て、すべてのマイクをミュートするショートカット、スピーカーを切り替えるショートカット、使用中のウィンドウを囲む枠、押したショートカットの大きな文字表示、閉じたウィンドウを開き直すショートカット、ドラッグ中のものを置いておける棚。
 
-<sub><a href="../utilities.md#hot-corners">Hot Corners</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a></sub>
+<sub><a href="../utilities.md#hot-corners">Hot Corners</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a> · <a href="../utilities.md#reopen-window">Reopen Window</a> · <a href="../utilities.md#drop-shelf">Drop Shelf</a></sub>
 
 **ウィンドウ** — ゾーンに並べる、常に手前に表示する、切り抜く、作業環境をまとめて開く。
 
-<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a></sub>
+<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a> · <a href="../utilities.md#reopen-window">Reopen Window</a></sub>
 
 **ツール** — 何でも検索して起動、色の取得、画面の文字のコピー、計測、拡大、録画。
 
@@ -139,7 +139,7 @@ PC: AMD Ryzen 5 7600X、メモリ 32 GB、Windows 11 Pro。2027 年 1 月。
 
 **ファイル** — キー 1 つでプレビュー、一括での名前変更やサイズ変更、ファイルを開いているプロセスの確認。
 
-<sub><a href="../utilities.md#peek">Peek</a> · <a href="../utilities.md#powerrename">PowerRename</a> · <a href="../utilities.md#image-resizer">Image Resizer</a> · <a href="../utilities.md#file-locksmith">File Locksmith</a> · <a href="../utilities.md#new">New+</a> · <a href="../utilities.md#file-explorer-add-ons">File Explorer add-ons</a></sub>
+<sub><a href="../utilities.md#peek">Peek</a> · <a href="../utilities.md#powerrename">PowerRename</a> · <a href="../utilities.md#image-resizer">Image Resizer</a> · <a href="../utilities.md#file-locksmith">File Locksmith</a> · <a href="../utilities.md#new">New+</a> · <a href="../utilities.md#file-explorer-add-ons">File Explorer add-ons</a> · <a href="../utilities.md#drop-shelf">Drop Shelf</a></sub>
 
 **システム** — Windows の奥にある設定のためのエディター。
 
@@ -191,7 +191,7 @@ ToysRust は通知領域に常駐します。アイコンをクリックする�
 
 ## 現状
 
-42 のユーティリティはすべて揃っており、400 を超える自動テストがあります。一部は PowerToys 自体から記録した結果と照合しています。各ユーティリティの詳しい動作は[ガイド](../utilities.md)にあります。
+44 のユーティリティはすべて揃っており、400 を超える自動テストがあります。一部は PowerToys 自体から記録した結果と照合しています。各ユーティリティの詳しい動作は[ガイド](../utilities.md)にあります。
 
 問題や要望があれば[お知らせください](https://github.com/iagoesteevezz/toysRust/issues/new/choose)。自分でビルドする方法は[英語の README](../../README.md#build-from-source) を参照してください。
 

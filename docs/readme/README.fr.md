@@ -13,7 +13,7 @@
 
 <p align="center">
   <b>Les utilitaires de PowerToys, réécrits en Rust pour n’utiliser qu’une fraction de la mémoire.</b><br>
-  42 utilitaires, les mêmes fichiers de paramètres et les mêmes raccourcis, dans un seul petit processus.<br>
+  44 utilitaires, les mêmes fichiers de paramètres et les mêmes raccourcis, dans un seul petit processus.<br>
   Fermez PowerToys, ouvrez ToysRust et reprenez là où vous en étiez.
 </p>
 
@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3,6 Mo</h3>de mémoire avec 15 utilitaires actifs<br><sub>PowerToys : 254 Mo</sub></td>
     <td align="center" width="25%"><h3>1</h3>processus en arrière-plan<br><sub>PowerToys : 4 lors de la mesure</sub></td>
     <td align="center" width="25%"><h3>9 Mo</h3>sur le disque<br><sub>PowerToys : 1 062 Mo</sub></td>
-    <td align="center" width="25%"><h3>42</h3>utilitaires<br><sub>en 17 langues</sub></td>
+    <td align="center" width="25%"><h3>44</h3>utilitaires<br><sub>en 17 langues</sub></td>
   </tr>
 </table>
 
@@ -115,19 +115,19 @@ PC : AMD Ryzen 5 7600X, 32 Go de mémoire, Windows 11 Pro. Janvier 2027.
 | Fichiers de paramètres | Les mêmes | Les mêmes |
 | Fenêtres en verre et acrylique | **Oui, réglables** | Non |
 | Télémétrie | **Aucune** | Facultative |
-| Nouveaux utilitaires inédits | **5** | — |
+| Nouveaux utilitaires inédits | **7** | — |
 
 ## Ce qu’il fait
 
 Chaque utilitaire a sa section dans [le guide](../utilities.md) (en anglais) : raccourci, options et différences avec PowerToys.
 
-**Uniquement dans ToysRust** — cinq utilitaires que PowerToys n’a pas : des actions dans les coins de l’écran, un raccourci qui coupe tous les micros, un autre qui change de haut-parleurs, une bordure autour de la fenêtre que vous utilisez et vos raccourcis en grandes lettres.
+**Uniquement dans ToysRust** — sept utilitaires que PowerToys n’a pas : des actions dans les coins de l’écran, un raccourci qui coupe tous les micros, un autre qui change de haut-parleurs, une bordure autour de la fenêtre que vous utilisez, vos raccourcis en grandes lettres, un raccourci qui rouvre la fenêtre que vous avez fermée et une étagère pour ce que vous faites glisser.
 
-<sub><a href="../utilities.md#hot-corners">Hot Corners</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a></sub>
+<sub><a href="../utilities.md#hot-corners">Hot Corners</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a> · <a href="../utilities.md#reopen-window">Reopen Window</a> · <a href="../utilities.md#drop-shelf">Drop Shelf</a></sub>
 
 **Fenêtres** — ancrez-les dans des zones, gardez-en une au premier plan, rognez-les ou ouvrez tout un bureau d’un coup.
 
-<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a></sub>
+<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a> · <a href="../utilities.md#reopen-window">Reopen Window</a></sub>
 
 **Outils** — trouvez et lancez n’importe quoi, prélevez une couleur, copiez le texte à l’écran, mesurez, zoomez et enregistrez.
 
@@ -139,7 +139,7 @@ Chaque utilitaire a sa section dans [le guide](../utilities.md) (en anglais) : r
 
 **Fichiers** — aperçu d’une touche, renommage et redimensionnement en masse, et qui garde un fichier ouvert.
 
-<sub><a href="../utilities.md#peek">Peek</a> · <a href="../utilities.md#powerrename">PowerRename</a> · <a href="../utilities.md#image-resizer">Image Resizer</a> · <a href="../utilities.md#file-locksmith">File Locksmith</a> · <a href="../utilities.md#new">New+</a> · <a href="../utilities.md#file-explorer-add-ons">File Explorer add-ons</a></sub>
+<sub><a href="../utilities.md#peek">Peek</a> · <a href="../utilities.md#powerrename">PowerRename</a> · <a href="../utilities.md#image-resizer">Image Resizer</a> · <a href="../utilities.md#file-locksmith">File Locksmith</a> · <a href="../utilities.md#new">New+</a> · <a href="../utilities.md#file-explorer-add-ons">File Explorer add-ons</a> · <a href="../utilities.md#drop-shelf">Drop Shelf</a></sub>
 
 **Système** — des éditeurs pour ce que Windows cache.
 
@@ -191,7 +191,7 @@ La langue, l’anglais au départ, se change dans Settings, comme le matériau d
 
 ## État
 
-Les 42 utilitaires sont là, avec plus de 400 tests automatiques, certains par rapport à des réponses enregistrées de PowerToys lui-même. Le fonctionnement de chacun, en détail, est dans [le guide](../utilities.md).
+Les 44 utilitaires sont là, avec plus de 400 tests automatiques, certains par rapport à des réponses enregistrées de PowerToys lui-même. Le fonctionnement de chacun, en détail, est dans [le guide](../utilities.md).
 
 Un problème, une idée ? [Dites-le-nous](https://github.com/iagoesteevezz/toysRust/issues/new/choose). Pour le compiler, voyez le [README en anglais](../../README.md#build-from-source).
 

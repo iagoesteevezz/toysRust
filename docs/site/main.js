@@ -4,7 +4,7 @@ const GUIDE = "https://github.com/iagoesteevezz/toysRust/blob/main/docs/utilitie
 const GROUPS = [
   ["Windows", "Snap them into zones, keep one on top, or open a whole desk at once.", "zones", [
     ["AlwaysOnTop", "Always On Top", "Win + Ctrl + T"], ["ActiveWindow", "Active Window", "Win + Ctrl + Shift + F"], ["FancyZones", "FancyZones", "Hold Shift while dragging"], ["Workspaces", "Workspaces", "Win + Ctrl + `"],
-    ["WindowHopper", "Window Hopper", "Alt + `"], ["GrabAndMove", "Grab And Move", "Hold Alt and drag"], ["CropAndLock", "Crop And Lock", "Win + Ctrl + Shift + T"]]],
+    ["WindowHopper", "Window Hopper", "Alt + `"], ["GrabAndMove", "Grab And Move", "Hold Alt and drag"], ["CropAndLock", "Crop And Lock", "Win + Ctrl + Shift + T"], ["ReopenWindow", "Reopen Window", "Win + Ctrl + Shift + Z"]]],
   ["Tools", "Launch anything, pick a color, copy text off the screen, measure, zoom and record.", "colors", [
     ["CmdPal", "Command Palette", "Win + Alt + Space"], ["PowerToysRun", "PowerToys Run", "Alt + Space"], ["ColorPicker", "Color Picker", "Win + Shift + C"], ["TextExtractor", "Text Extractor", "Win + Shift + T"],
     ["ScreenRuler", "Screen Ruler", "Win + Ctrl + Shift + M"], ["ZoomIt", "ZoomIt", "Ctrl + 1"], ["ShortcutGuide", "Shortcut Guide", "Win + Shift + /"], ["Awake", "Awake", "From the tray icon"],
@@ -16,14 +16,14 @@ const GROUPS = [
     ["CursorHide", "Auto Hide Cursor", "Hides while you type"], ["MouseJump", "Mouse Jump", "Win + Shift + D"], ["HotCorners", "Hot Corners", "Rest in a corner"]]],
   ["Files", "Preview with one key, rename or resize in bulk, and see who has a file open.", "files", [
     ["Peek", "Peek", "Space, in Explorer"], ["PowerRename", "PowerRename", "Right-click your files"], ["ImageResizer", "Image Resizer", "Right-click your pictures"],
-    ["FileLocksmith", "File Locksmith", "Right-click a file"], ["NewPlus", "New+", "Right-click a folder"], ["FileExplorerPreview", "File Explorer add-ons", "Previews and thumbnails"]]],
+    ["FileLocksmith", "File Locksmith", "Right-click a file"], ["NewPlus", "New+", "Right-click a folder"], ["FileExplorerPreview", "File Explorer add-ons", "Previews and thumbnails"], ["DropShelf", "Drop Shelf", "Win + Shift + B"]]],
   ["System", "Editors for what Windows hides away.", "home-dark", [
     ["Hosts", "Hosts File Editor", "Open it from Settings"], ["EnvironmentVariables", "Environment Variables", "Open it from Settings"],
     ["RegistryPreview", "Registry Preview", "Open it from Settings"], ["CommandNotFound", "Command Not Found", "In PowerShell"]]],
 ];
 const TOOLS = GROUPS.flatMap(g => g[3]);
 // The ones PowerToys does not have
-const OWN = new Set(["HotCorners", "MicMute", "AudioSwitch", "ActiveWindow", "KeysOnScreen"]);
+const OWN = new Set(["HotCorners", "MicMute", "AudioSwitch", "ActiveWindow", "KeysOnScreen", "ReopenWindow", "DropShelf"]);
 const link = name => GUIDE + name.toLowerCase().replace(/[^a-z0-9 -]/g, "").replaceAll(" ", "-");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 let words = null;
@@ -31,7 +31,7 @@ let words = null;
 /* Language: the one of the link (?lang=fr), the one chosen before, the one of the system, or English */
 const picker = document.getElementById("lang"), langs = [...document.querySelectorAll("#langs button")];
 async function speak(code) {
-  try { words = code === "en" ? null : await (await fetch(`site/lang/${code}.json?v=12`)).json() } catch { code = "en"; words = null }
+  try { words = code === "en" ? null : await (await fetch(`site/lang/${code}.json?v=13`)).json() } catch { code = "en"; words = null }
   document.documentElement.lang = code;
   for (const b of langs) {
     b.hidden = b.lang === code;

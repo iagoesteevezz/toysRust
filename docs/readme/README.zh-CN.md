@@ -13,7 +13,7 @@
 
 <p align="center">
   <b>用 Rust 重写的 PowerToys 实用工具，只占用极少的内存。</b><br>
-  42 个实用工具，相同的设置文件，相同的快捷键，只用一个小巧的进程。<br>
+  44 个实用工具，相同的设置文件，相同的快捷键，只用一个小巧的进程。<br>
   关闭 PowerToys，打开 ToysRust，接着用就行。
 </p>
 
@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3.6 MB</h3>启用 15 个工具时的内存<br><sub>PowerToys:254 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>个后台进程<br><sub>PowerToys：测量时为 4 个</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>磁盘占用<br><sub>PowerToys:1,062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>个实用工具<br><sub>支持 17 种语言</sub></td>
+    <td align="center" width="25%"><h3>44</h3>个实用工具<br><sub>支持 17 种语言</sub></td>
   </tr>
 </table>
 
@@ -115,19 +115,19 @@
 | 设置文件 | 相同 | 相同 |
 | 玻璃和亚克力窗口 | **有，可调节** | 无 |
 | 遥测 | **无** | 可选 |
-| 独有的新工具 | **5** | — |
+| 独有的新工具 | **7** | — |
 
 ## 功能
 
 每个工具在[指南](../utilities.md)（英文）中都有一节：快捷键、选项以及与 PowerToys 的区别。
 
-**ToysRust 独有** —— PowerToys 没有的五个工具：屏幕四角触发操作、一键静音所有麦克风、一键切换扬声器、给正在使用的窗口加边框、用大字显示按下的快捷键。
+**ToysRust 独有** —— PowerToys 没有的七个工具：屏幕四角触发操作、一键静音所有麦克风、一键切换扬声器、给正在使用的窗口加边框、用大字显示按下的快捷键、一键恢复刚关闭的窗口、暂放拖动内容的置物架。
 
-<sub><a href="../utilities.md#hot-corners">Hot Corners</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a></sub>
+<sub><a href="../utilities.md#hot-corners">Hot Corners</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a> · <a href="../utilities.md#reopen-window">Reopen Window</a> · <a href="../utilities.md#drop-shelf">Drop Shelf</a></sub>
 
 **窗口** — 吸附到区域，置顶，裁剪，或一次打开整套工作环境。
 
-<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a></sub>
+<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a> · <a href="../utilities.md#reopen-window">Reopen Window</a></sub>
 
 **工具** — 查找并启动任何内容，取色，复制屏幕上的文字，测量，放大和录制。
 
@@ -139,7 +139,7 @@
 
 **文件** — 一键预览，批量重命名或调整大小，查看谁正在占用文件。
 
-<sub><a href="../utilities.md#peek">Peek</a> · <a href="../utilities.md#powerrename">PowerRename</a> · <a href="../utilities.md#image-resizer">Image Resizer</a> · <a href="../utilities.md#file-locksmith">File Locksmith</a> · <a href="../utilities.md#new">New+</a> · <a href="../utilities.md#file-explorer-add-ons">File Explorer add-ons</a></sub>
+<sub><a href="../utilities.md#peek">Peek</a> · <a href="../utilities.md#powerrename">PowerRename</a> · <a href="../utilities.md#image-resizer">Image Resizer</a> · <a href="../utilities.md#file-locksmith">File Locksmith</a> · <a href="../utilities.md#new">New+</a> · <a href="../utilities.md#file-explorer-add-ons">File Explorer add-ons</a> · <a href="../utilities.md#drop-shelf">Drop Shelf</a></sub>
 
 **系统** — 用于编辑 Windows 深处设置的编辑器。
 
@@ -191,7 +191,7 @@ ToysRust 位于通知区域。点击图标会打开快速访问，其中有你�
 
 ## 现状
 
-42 个工具均已具备，并有超过 400 项自动测试，其中一些与从 PowerToys 本身记录的结果进行了比对。各工具的详细说明见[指南](../utilities.md)。
+44 个工具均已具备，并有超过 400 项自动测试，其中一些与从 PowerToys 本身记录的结果进行了比对。各工具的详细说明见[指南](../utilities.md)。
 
 发现问题或有想法？[告诉我们](https://github.com/iagoesteevezz/toysRust/issues/new/choose)。如需自行编译，请参阅[英文 README](../../README.md#build-from-source)。
 

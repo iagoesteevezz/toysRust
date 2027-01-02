@@ -13,7 +13,7 @@
 
 <p align="center">
   <b>Die PowerToys-Werkzeuge, neu in Rust geschrieben, mit einem Bruchteil des Speichers.</b><br>
-  42 Werkzeuge, dieselben Einstellungsdateien und dieselben Tastenkürzel, in einem kleinen Prozess.<br>
+  44 Werkzeuge, dieselben Einstellungsdateien und dieselben Tastenkürzel, in einem kleinen Prozess.<br>
   PowerToys schließen, ToysRust öffnen und weitermachen.
 </p>
 
@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3,6 MB</h3>Speicher mit 15 aktiven Werkzeugen<br><sub>PowerToys: 254 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>Prozess im Hintergrund<br><sub>PowerToys: 4 bei der Messung</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>auf der Festplatte<br><sub>PowerToys: 1.062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>Werkzeuge<br><sub>in 17 Sprachen</sub></td>
+    <td align="center" width="25%"><h3>44</h3>Werkzeuge<br><sub>in 17 Sprachen</sub></td>
   </tr>
 </table>
 
@@ -115,19 +115,19 @@ PC: AMD Ryzen 5 7600X, 32 GB Speicher, Windows 11 Pro. Januar 2027.
 | Einstellungsdateien | Dieselben | Dieselben |
 | Fenster aus Glas und Acryl | **Ja, einstellbar** | Nein |
 | Telemetrie | **Keine** | Optional |
-| Eigene neue Werkzeuge | **5** | — |
+| Eigene neue Werkzeuge | **7** | — |
 
 ## Was es kann
 
 Jedes Werkzeug hat einen Abschnitt in [der Anleitung](../utilities.md) (auf Englisch): Kürzel, Optionen und Unterschiede zu PowerToys.
 
-**Nur in ToysRust** — fünf Werkzeuge, die PowerToys nicht hat: Aktionen in den Bildschirmecken, ein Kürzel, das alle Mikrofone stummschaltet, eines, das die Lautsprecher wechselt, ein Rahmen um das Fenster, das Sie gerade verwenden, und Ihre Tastenkürzel in großer Schrift.
+**Nur in ToysRust** — sieben Werkzeuge, die PowerToys nicht hat: Aktionen in den Bildschirmecken, ein Kürzel, das alle Mikrofone stummschaltet, eines, das die Lautsprecher wechselt, ein Rahmen um das Fenster, das Sie gerade verwenden, Ihre Tastenkürzel in großer Schrift, ein Kürzel, das das zuletzt geschlossene Fenster zurückholt, und eine Ablage für das, was Sie gerade ziehen.
 
-<sub><a href="../utilities.md#hot-corners">Hot Corners</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a></sub>
+<sub><a href="../utilities.md#hot-corners">Hot Corners</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a> · <a href="../utilities.md#reopen-window">Reopen Window</a> · <a href="../utilities.md#drop-shelf">Drop Shelf</a></sub>
 
 **Fenster** — in Zonen einrasten, eines im Vordergrund halten, zuschneiden oder einen ganzen Arbeitsplatz auf einmal öffnen.
 
-<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a></sub>
+<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a> · <a href="../utilities.md#reopen-window">Reopen Window</a></sub>
 
 **Hilfsmittel** — alles finden und starten, Farben aufnehmen, Text vom Bildschirm kopieren, messen, zoomen und aufnehmen.
 
@@ -139,7 +139,7 @@ Jedes Werkzeug hat einen Abschnitt in [der Anleitung](../utilities.md) (auf Engl
 
 **Dateien** — Vorschau per Taste, viele Dateien umbenennen oder skalieren und sehen, wer eine Datei offen hält.
 
-<sub><a href="../utilities.md#peek">Peek</a> · <a href="../utilities.md#powerrename">PowerRename</a> · <a href="../utilities.md#image-resizer">Image Resizer</a> · <a href="../utilities.md#file-locksmith">File Locksmith</a> · <a href="../utilities.md#new">New+</a> · <a href="../utilities.md#file-explorer-add-ons">File Explorer add-ons</a></sub>
+<sub><a href="../utilities.md#peek">Peek</a> · <a href="../utilities.md#powerrename">PowerRename</a> · <a href="../utilities.md#image-resizer">Image Resizer</a> · <a href="../utilities.md#file-locksmith">File Locksmith</a> · <a href="../utilities.md#new">New+</a> · <a href="../utilities.md#file-explorer-add-ons">File Explorer add-ons</a> · <a href="../utilities.md#drop-shelf">Drop Shelf</a></sub>
 
 **System** — Editoren für das, was Windows versteckt.
 
@@ -191,7 +191,7 @@ Die Sprache, zu Beginn Englisch, ändern Sie unter Settings, ebenso das Material
 
 ## Stand
 
-Alle 42 Werkzeuge sind da, mit über 400 automatischen Tests, einige davon gegen aufgezeichnete Antworten von PowerToys selbst. Wie jedes im Detail funktioniert, steht in [der Anleitung](../utilities.md).
+Alle 44 Werkzeuge sind da, mit über 400 automatischen Tests, einige davon gegen aufgezeichnete Antworten von PowerToys selbst. Wie jedes im Detail funktioniert, steht in [der Anleitung](../utilities.md).
 
 Ein Problem oder ein Wunsch? [Schreiben Sie uns](https://github.com/iagoesteevezz/toysRust/issues/new/choose). Zum Selbstkompilieren siehe das [englische README](../../README.md#build-from-source).
 
