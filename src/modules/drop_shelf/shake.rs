@@ -1,4 +1,5 @@
 //! Whether the mouse is being shaken while something is dragged. Pure.
+//! Parts from Samtix (MIT), Copyright (c) 2026 Samtix Software Solutions and Samtix contributors
 use std::collections::VecDeque;
 
 /// (shortest stroke in pixels at 96 dpi, changes of direction needed) for low, medium and high sensitivity.
