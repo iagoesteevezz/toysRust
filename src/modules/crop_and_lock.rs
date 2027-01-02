@@ -171,8 +171,11 @@ impl Taken {
     }
     /// Puts the window inside ours, which already has the size of the crop.
     fn take(&self, w: HWND, crop: RECT) -> Result<()> {
+        let (width, height) = size(&crop);
         unsafe {
-            SetParent(self.target, Some(w))?;
+            // Right inside the frame, browsers and the like leave it deaf to the mouse: it cannot be moved nor closed.
+            let between = CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), None, WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN | WS_CLIPSIBLINGS, 0, 0, width, height, Some(w), None, None, None)?;
+            SetParent(self.target, Some(between))?;
             SetWindowLongPtrW(self.target, GWL_STYLE, self.style | WS_CHILD.0 as isize);
             SetWindowPos(self.target, None, -crop.left, -crop.top, 0, 0, SWP_NOSIZE | SWP_FRAMECHANGED | SWP_NOZORDER)
         }
@@ -312,7 +315,7 @@ fn create(mode: Mode, target: HWND, crop: RECT) -> Result<HWND> {
         let (mut frame, mut dpi) = (RECT { left: 0, top: 0, right: width, bottom: height }, (96, 96));
         GetDpiForMonitor(MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST), MDT_EFFECTIVE_DPI, &mut dpi.0, &mut dpi.1)?;
         AdjustWindowRectExForDpi(&mut frame, style, false, WINDOW_EX_STYLE(0), dpi.0)?;
-        let (total, stay) = (size(&frame), if let Mode::Reparent = mode { SWP_NOACTIVATE } else { SWP_NOACTIVATE | SWP_NOMOVE });
+        let (total, stay) = (size(&frame), if let Mode::Reparent = mode { SWP_NOACTIVATE | SWP_SHOWWINDOW } else { SWP_NOACTIVATE | SWP_NOMOVE });
         SetWindowPos(w, Some(HWND_TOPMOST), at.0.wrapping_add(frame.left), at.1 + frame.top, total.0, total.1, stay)?;
         apply_theme(w);
         match &mut content {
@@ -442,7 +445,8 @@ mod tests {
             let state = || (GetAncestor(target, GA_PARENT), win::rect(target), win::style(target), win::ex_style(target));
             let before = state();
             let w = create(Mode::Reparent, target, RECT { left: 10, top: 20, right: 210, bottom: 120 }).unwrap();
-            assert_eq!(GetAncestor(target, GA_PARENT), w);
+            assert_eq!(GetAncestor(target, GA_ROOT), w);
+            assert_ne!(GetAncestor(target, GA_PARENT), w, "a window between both");
             assert_eq!(client_size(w), (200, 100));
             DestroyWindow(w).unwrap();
             assert_eq!(state(), before);
