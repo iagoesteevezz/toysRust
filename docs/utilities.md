@@ -39,6 +39,16 @@ Keeps the active window above the others, with a colored border.
 - Shortcut: `Win+Ctrl+T`. Opacity up and down: `Win+Ctrl+=` and `Win+Ctrl+-`.
 - Options: border color, thickness and opacity, rounded corners, sound, excluded apps.
 
+## Reopen Window
+
+Brings back the window closed last: a File Explorer window in the same folder, a program started again.
+
+- Shortcuts: Win + Ctrl + Shift + Z reopens it (press again for the one before); Win + Ctrl + Shift + H shows the list.
+- Options: how many windows are remembered, File Explorer windows, programs, put back in its place, excluded programs.
+- A program gets again only the documents and folders among its arguments that still exist; other options are not repeated, and browsers, consoles, installers and script hosts are treated apart. The folder it had started in cannot be known.
+- Only a window that is destroyed counts: one hidden or minimized to the tray does not. The list is kept in memory only.
+- Of a browser only its name is listed, not the page.
+
 ## Active Window
 
 Puts a border around the window you are using and, if you like, darkens everything else.

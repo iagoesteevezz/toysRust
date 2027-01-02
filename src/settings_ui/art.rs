@@ -483,6 +483,13 @@ const SCENES: &[(&str, Scene)] = &[
         p.word("+", 10., 80., 67., WHITE);
         p.key(86., 58., 28., "C");
     }),
+    ("ReopenWindow", |p| {
+        p.dashes(14., 12., 96., 60., p.ink.alpha(0.45));
+        p.window(40., 30., 106., 60.);
+        p.text(52., 52., &[70., 48., 60.], p.ink.alpha(0.3));
+        p.dot(36., 58., 20., BLUE);
+        p.glyph('\u{E7A7}', 20., 36., 58., WHITE);
+    }),
     ("ZoomIt", |p| {
         p.window(16., 14., 112., 72.);
         p.text(26., 36., &[86., 66., 90., 52., 74., 40.], p.ink.alpha(0.25));

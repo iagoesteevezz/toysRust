@@ -230,7 +230,7 @@ fn processes() -> Vec<(u32, u32, String)> {
     list
 }
 
-fn command_line(process: HANDLE) -> String {
+pub fn command_line(process: HANDLE) -> String {
     // ProcessCommandLineInformation: a UNICODE_STRING followed by its text.
     let mut buf = vec![0u64; 8192];
     let mut size = 0;

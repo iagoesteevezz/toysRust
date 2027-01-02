@@ -40,6 +40,7 @@ mod text_extractor;
 mod keyboard_manager;
 pub use keyboard_manager::processes;
 pub mod quick_accent;
+pub mod reopen_window;
 mod ruler;
 mod run;
 mod shortcut_guide;
@@ -287,6 +288,7 @@ pub const ALL: &[Info] = &[
     },
     Info { key: "ActiveWindow", title: "Active Window", default_on: false, create: |cx| Box::new(active_window::ActiveWindow::new(cx)), signals: &[] },
     Info { key: "KeysOnScreen", title: "Keys On Screen", default_on: false, create: |cx| Box::new(show_keys::ShowKeys::new(cx)), signals: &["ToysRust-KeysOnScreenEvent-b0d6f5a1-7a55-4c38-8d57-2f1c9b6e4a90"] },
+    Info { key: reopen_window::KEY, title: "Reopen Window", default_on: false, create: |cx| Box::new(reopen_window::ReopenWindow::new(cx)), signals: &["ToysRust-ReopenWindowEvent-7b1e4c90-2d5a-4f86-a3c1-9e0d6f4b8a12", "ToysRust-ReopenWindowListEvent-c4a8f2d6-91b3-4e07-8d5c-3f6a0b9e2147"] },
     Info { key: zoomit::KEY, title: "ZoomIt", default_on: false, create: |cx| Box::new(zoomit::ZoomIt::new(cx)), signals: zoomit::SIGNALS },
 ];
 
