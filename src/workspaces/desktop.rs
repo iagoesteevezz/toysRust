@@ -273,6 +273,14 @@ pub fn window_aumid(w: HWND) -> String {
     }
 }
 
+/// What the entry of the Start menu with this identity opens.
+pub fn menu_target(aumid: &str) -> Option<String> {
+    unsafe {
+        let item: IShellItem2 = SHCreateItemFromParsingName(&HSTRING::from(format!(r"shell:AppsFolder\{aumid}")), None).ok()?;
+        item.GetString(&key(w!("System.Link.TargetParsingPath"))).ok().map(take_string)
+    }
+}
+
 /// Chrome fits the parts of an identity in 64 characters, keeping the ends of the long ones.
 pub fn chrome_part_matches(original: &str, captured: &str, parts: usize) -> bool {
     if original == captured {

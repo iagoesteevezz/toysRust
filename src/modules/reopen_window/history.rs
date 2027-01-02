@@ -20,6 +20,10 @@ pub struct Closed {
     pub line: String,
     /// The identity of a Store or packaged app, or of a site installed as an app.
     pub aumid: String,
+    /// The identity its window gives itself, which an entry of the Start menu may have.
+    pub menu: String,
+    /// A window of ToysRust.
+    pub ours: bool,
     /// What an Explorer window showed; empty for a program.
     pub folder: String,
     pub class: String,
@@ -51,6 +55,9 @@ const BROWSERS: [&str; 11] = ["chrome", "msedge", "firefox", "brave", "opera", "
 const RUNS: [&str; 10] = [".exe", ".com", ".bat", ".cmd", ".ps1", ".vbs", ".msi", ".scr", ".lnk", ".reg"];
 /// Consoles take a command or a script, so they start empty, and in the user's folder.
 const CONSOLES: [&str; 5] = ["cmd", "powershell", "pwsh", "windowsterminal", "conhost"];
+
+/// Our windows that are remembered: the settings and the editors. The others come and go with a shortcut.
+pub const OURS: [&str; 10] = ["--settings", "--zones", "--keyboard-editor", "--color-editor", "--hosts", "--environment", "--registry", "--cmd-not-found", "--workspaces", crate::cmdpal::SETTINGS_FLAG];
 
 /// `notepad` for `C:\Windows\notepad.exe`.
 pub fn stem(path: &str) -> String {
@@ -113,6 +120,15 @@ pub fn command(c: &Closed, args: &[String], home: &str, exists: impl Fn(&str) ->
         // "This PC" and the like have a name only the shell understands.
         let folder = if c.folder.starts_with("::") { format!("shell:{}", c.folder) } else { c.folder.clone() };
         return (folder, String::new(), String::new());
+    }
+    if c.ours {
+        // Ours are safe to repeat, and say which window it is.
+        return (c.exe.clone(), args.iter().skip(1).map(|a| crate::sys::quoted(a)).collect::<Vec<_>>().join(" "), String::new());
+    }
+    // Steam's windows are of a helper that does nothing by itself.
+    let steam = c.exe.match_indices('\\').map(|(i, _)| format!(r"{}\steam.exe", &c.exe[..i])).filter(|p| stem(&c.exe) == "steamwebhelper" && exists(p)).last();
+    if let Some(steam) = steam {
+        return (steam, String::new(), String::new());
     }
     let named = |a: &str| !c.shared || c.title.to_lowercase().contains(&stem(a.trim_end_matches('\\')).rsplit_once('.').map_or_else(|| stem(a.trim_end_matches('\\')), |n| n.0.to_string()));
     let args = arguments(&c.exe, args, |a| named(a) && exists(a));
@@ -222,6 +238,10 @@ mod tests {
         assert_eq!(c(folder(r"D:\x")), (r"D:\x".into(), "".into(), "".into()));
         assert_eq!(c(app(r"C:\p\a.exe", "t")), (r"C:\p\a.exe".into(), "".into(), r"C:\p".into()));
         assert_eq!(c(app(r"C:\Windows\System32\cmd.exe", "t")).2, r"C:\Users\me");
+        let steam = command(&app(r"C:\Steam\bin\cef\steamwebhelper.exe", "Steam"), &none, "", |p| p == r"C:\Steam\steam.exe");
+        assert_eq!(steam.0, r"C:\Steam\steam.exe");
+        let args = ["t.exe", "--settings", "--page", "Color Picker"].map(String::from);
+        assert_eq!(command(&Closed { ours: true, ..app(r"C:\t\t.exe", "ToysRust") }, &args, "", |_| true).1, r#""--settings" "--page" "Color Picker""#);
         assert_eq!(c(Closed { aumid: "Pfn!App".into(), ..app(r"C:\w\a.exe", "t") }).0, r"shell:AppsFolder\Pfn!App");
     }
 

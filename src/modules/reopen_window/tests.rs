@@ -60,16 +60,59 @@ fn only_the_windows_the_user_sees_and_that_are_destroyed_are_remembered() {
 }
 
 #[test]
-fn a_splash_or_one_put_away_long_ago_is_not_closed() {
+fn a_splash_is_not_closed_and_a_window_put_away_is() {
     let mut m = module();
     let splash = window("Reopen test splash", Default::default(), None);
     m.meet(splash, sys::now());
     destroy(&mut m, splash);
     let hidden = window("Reopen test hidden", Default::default(), None);
     m.meet(hidden, 0);
-    m.open.get_mut(&(hidden.0 as isize)).unwrap().hidden = Some(sys::now().saturating_sub(PUT_AWAY + 1000));
+    // As programs that stay next to the clock do, and then back from there.
+    for (show, left) in [(SW_HIDE, 1), (SW_SHOWNOACTIVATE, 0), (SW_HIDE, 0), (SW_SHOWNOACTIVATE, 0)] {
+        let _ = unsafe { ShowWindow(hidden, show) };
+        m.sweep();
+        m.sweep();
+        assert_eq!(m.closed.len(), left, "once, and not one that had just come");
+    }
+    m.open.get_mut(&(hidden.0 as isize)).unwrap().since = 0;
+    let _ = unsafe { ShowWindow(hidden, SW_HIDE) };
+    m.sweep();
     destroy(&mut m, hidden);
-    assert!(m.closed.is_empty() && m.open.is_empty());
+    assert!(m.closed.len() == 1 && m.open.is_empty(), "not twice when it ends");
+    // Closed without a word from Windows.
+    let silent = window("Reopen test silent", Default::default(), None);
+    m.meet(silent, 0);
+    unsafe { DestroyWindow(silent) }.unwrap();
+    m.sweep();
+    assert_eq!(m.closed[0].title, "Reopen test silent");
+}
+
+#[test]
+fn a_window_changed_for_another_is_not_closed() {
+    let mut m = module();
+    let (sign_in, main) = (window("Reopen test sign in", Default::default(), None), window("Reopen test main", Default::default(), None));
+    m.meet(sign_in, 0);
+    m.meet(main, 0);
+    let _ = unsafe { ShowWindow(sign_in, SW_HIDE) };
+    m.sweep();
+    assert!(m.closed.is_empty());
+    let _ = unsafe { ShowWindow(main, SW_HIDE) };
+    m.sweep();
+    assert_eq!(m.closed.iter().map(|c| c.title.as_str()).collect::<Vec<_>>(), ["Reopen test main"]);
+    for w in [sign_in, main] {
+        let _ = unsafe { DestroyWindow(w) };
+    }
+}
+
+#[test]
+fn of_our_windows_only_some() {
+    let w = window("Reopen test ours", Default::default(), None);
+    // The tests' program was not started with the flag of a window.
+    assert!(look(w, &std::env::current_exe().unwrap().to_string_lossy()).is_none() && look(w, "").is_some());
+    let _ = unsafe { DestroyWindow(w) };
+    for e in crate::editors::Editor::ALL {
+        assert!(history::OURS.contains(&e.flag()));
+    }
 }
 
 #[test]
@@ -120,7 +163,7 @@ fn the_list_and_the_options_apply() {
 fn it_can_be_turned_on_and_off() {
     let cx = Cx { index: 1, store: Rc::new(crate::settings::Store { root: std::env::temp_dir().join("toysrust-reopen-none") }), private: true };
     let m = ReopenWindow::new(cx);
-    assert_eq!(m.hooks.len(), 3);
+    assert_eq!(m.hooks.len(), 2);
     drop(m);
     assert!(sys::watched().is_empty());
 }
