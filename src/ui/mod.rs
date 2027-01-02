@@ -172,6 +172,10 @@ pub struct Ui {
     pub alt: bool,
     /// A material other than the one chosen for all windows.
     pub material: Option<crate::material::Kind>,
+    /// The color over that material, instead of the window's own. Seen through, there may be nothing behind.
+    pub under: Option<Argb>,
+    /// Called when the mouse moves anywhere, if Windows was asked to tell this window.
+    pub moved: Option<fn()>,
     /// Which theme the view wants; the window loads it again when Windows changes its colors.
     pub mode: Mode,
     /// `prefs::look` when the theme was made.
@@ -276,6 +280,8 @@ impl Ui {
             sizing: false,
             alt: false,
             material: None,
+            under: None,
+            moved: None,
             mode: Mode::System,
             look: crate::prefs::look(),
             size: (0., 0.),

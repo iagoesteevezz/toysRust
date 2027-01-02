@@ -177,7 +177,7 @@ fn the_bands_of_an_extension_are_pinned_from_its_commands() {
     let found = pins(&doc);
     assert_eq!(found.iter().map(|p| (p.1.as_str(), p.2)).collect::<Vec<_>>(), [("a.home", true), ("a.band", true)]);
     assert!(found[1].0.ends_with(": Alpha band"));
-    settings::pin_to_dock(&mut doc, "a!b", "a.band", true);
+    settings::pin_to_dock(&mut doc, settings::Which::All, "a!b", "a.band", true);
     assert_eq!(pins(&doc).iter().map(|p| p.2).collect::<Vec<_>>(), [true, false]);
 }
 
@@ -306,7 +306,7 @@ fn the_settings_window_saves_what_is_flipped() {
     ui.click(&mut view, toggle);
     let doc = Store::read(&settings::path(&settings::folder(&root, true))).unwrap();
     assert_eq!(doc["HighlightSearchOnActivate"], false);
-    view.extensions = true;
+    view.tab = 2;
     ui.pass(&mut view);
     let toggle = ui.nodes.iter().find(|n| matches!(n.role, Role::Toggle(_))).map(|n| n.id).unwrap();
     ui.click(&mut view, toggle);
@@ -316,10 +316,42 @@ fn the_settings_window_saves_what_is_flipped() {
 }
 
 #[test]
+fn the_settings_window_saves_what_the_dock_is_like() {
+    let root = folder("dock-settings");
+    let path = settings::path(&settings::folder(&root, true));
+    Store::write(&path, &json!({"EnableDock": true, "DockSettings": {"ColorizationMode": "Image"}})).unwrap();
+    let mut view = super::settings_window::SettingsView::new(root.clone(), true);
+    view.tab = 1;
+    let mut ui = screen();
+    ui.size = (680., 5000.);
+    ui.pass(&mut view);
+    let click = |ui: &mut Ui, view: &mut super::settings_window::SettingsView, name: &str| {
+        let id = ui.nodes.iter().find(|n| n.name == name && matches!(n.role, Role::Toggle(_))).unwrap_or_else(|| panic!("{name}")).id;
+        ui.click(view, id);
+        ui.pass(view);
+    };
+    click(&mut ui, &mut view, crate::app::tr("Hide the dock automatically", "Ocultar el dock automáticamente"));
+    click(&mut ui, &mut view, crate::app::tr("Go back to the last item", "Volver al último elemento"));
+    let doc = Store::read(&path).unwrap();
+    assert_eq!((&doc["DockSettings"]["AutoHide"], &doc["DockRememberLastFocusedItem"]), (&json!(true), &json!(false)));
+    // A number is saved as it is dragged, and the dock is told once it is let go.
+    let slider = ui.nodes.iter().find(|n| matches!(n.role, Role::Slider { .. })).unwrap().rect;
+    let told = || Store::read(&Store { root: root.clone() }.module_path(super::KEY)).map_or(0, |d| d["toysrust_hotkeys"].as_u64().unwrap_or(0));
+    let before = told();
+    ui.mouse_down(&mut view, (slider.right() - 12., slider.cy()), false);
+    ui.pass(&mut view);
+    assert_eq!((Store::read(&path).unwrap()["DockSettings"]["BackgroundImageOpacity"].as_i64().unwrap() > 90, told()), (true, before));
+    ui.mouse_up(&mut view, (slider.right() - 12., slider.cy()));
+    ui.pass(&mut view);
+    assert_eq!(told(), before + 1);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
 fn the_settings_window_saves_an_extension_option() {
     let root = folder("calc-option");
     let mut view = super::settings_window::SettingsView::new(root.clone(), true);
-    view.extensions = true;
+    view.tab = 2;
     let mut ui = screen();
     ui.size = (680., 4000.);
     ui.pass(&mut view);
@@ -394,11 +426,18 @@ fn capture_cmdpal() {
             Box::new(view)
         });
     }
-    for (name, extensions) in [("cmdpal-settings", false), ("cmdpal-extensions", true)] {
+    for (name, tab) in [("cmdpal-settings", 0), ("cmdpal-extensions", 2), ("cmdpal-dock", 1)] {
         let root = root.clone();
-        crate::settings_ui::tests::capture::shot(name, (680., 640.), true, move || {
+        let dock = tab == 1;
+        if dock {
+            Store::update(&settings::path(&settings::folder(&root, true)), |d| (d["EnableDock"], d["DockSettings"]["ColorizationMode"]) = (json!(true), json!("Image"))).unwrap();
+        }
+        crate::settings_ui::tests::capture::shot(name, (680., if dock { 2400. } else { 640. }), true, move || {
             let mut view = super::settings_window::SettingsView::new(root.clone(), true);
-            view.extensions = extensions;
+            view.tab = tab;
+            if dock {
+                view.open_screen();
+            }
             Box::new(view)
         });
     }

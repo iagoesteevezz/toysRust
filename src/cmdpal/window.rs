@@ -515,7 +515,7 @@ impl Palette {
             }
             Do::PinDock(provider, command, on) => {
                 let path = settings::path(&self.dir);
-                self.save("save the dock", path, |doc| settings::pin_to_dock(doc, &provider, &command, on));
+                self.save("save the dock", path, |doc| settings::pin_to_dock(doc, settings::Which::All, &provider, &command, on));
                 super::settings_window::poke(&self.root);
                 self.read();
                 self.refresh_in_place();
@@ -1265,6 +1265,11 @@ pub(super) fn send(w: HWND, text: &str) {
 
 fn running(private: bool) -> Option<HWND> {
     unsafe { FindWindowW(class(private), None) }.ok()
+}
+
+/// Whether the palette is being seen.
+pub(super) fn visible(private: bool) -> bool {
+    running(private).is_some_and(|w| unsafe { IsWindowVisible(w) }.as_bool())
 }
 
 /// Shows the palette, or hides it if it is in front. Starts its process the first time.

@@ -1,5 +1,5 @@
 //! Command Palette's `settings.json`, `state.json` and `bookmarks.json`.
-use crate::{settings::{Hotkey, Store}, logic::format_iso};
+use crate::{settings::{Argb, Hotkey, Store}, logic::format_iso};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -25,6 +25,8 @@ pub fn bookmarks_path(dir: &Path) -> PathBuf {
 }
 
 pub const DEFAULT_HOTKEY: Hotkey = Hotkey { win: true, ctrl: false, shift: false, alt: true, key: 0x20 };
+/// Win+Alt+J.
+pub const DEFAULT_DOCK_HOTKEY: Hotkey = Hotkey { key: 0x4A, ..DEFAULT_HOTKEY };
 
 /// [prefix, command id]. A prefix ending in a space only counts once the space is typed.
 pub const DEFAULT_ALIASES: &[[&str; 2]] = &[
@@ -61,6 +63,11 @@ pub struct Config {
     pub disabled: Vec<String>,
     pub enable_dock: bool,
     pub dock: Dock,
+    /// Gives the keyboard to the dock, and then goes from thing to thing.
+    pub dock_hotkey: Option<Hotkey>,
+    pub dock_primary_first: bool,
+    pub dock_across: bool,
+    pub dock_remember: bool,
     /// 0 Windows', 1 light, 2 dark.
     pub theme: i64,
     /// Position in `BACKDROP_NAMES`.
@@ -110,24 +117,131 @@ pub struct Band {
     pub subtitles: bool,
 }
 
+/// What the dock has behind, besides its material.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Back {
+    /// Position in `COLOR_NAMES`.
+    pub mode: i64,
+    /// Transparent if none was chosen.
+    pub color: Argb,
+    /// From 0 to 100, as the opacity; the brightness, from -100.
+    pub intensity: i64,
+    pub image: String,
+    pub opacity: i64,
+    pub blur: i64,
+    pub brightness: i64,
+    pub stretch: bool,
+}
+
+/// What tells a screen from others, and what is saved of it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Screen {
+    /// The path of the device, which changes with the port.
+    pub id: String,
+    /// `\\.\DISPLAY1`, which older settings have as the id.
+    pub gdi: String,
+    /// Maker, model and serial number, if it says them.
+    pub hardware: Option<String>,
+    pub primary: bool,
+}
+
+/// What is saved of the dock of one screen (`MonitorConfigs`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Place {
+    pub screen: Screen,
+    pub enabled: bool,
+    /// Given by the user.
+    pub name: String,
+    pub side: Option<i64>,
+    /// Its own things: start, center and end.
+    pub own: Option<[Vec<Band>; 3]>,
+}
+
+/// Which of the saved places is that of each screen, looked for in PowerToys' order: the same port, the same
+/// monitor in another port, the names of older settings, and the primary one.
+pub fn places(saved: &[Place], screens: &[Screen]) -> Vec<Option<usize>> {
+    type Same = fn(&Screen, &Screen) -> bool;
+    const SAME: [Same; 4] = [
+        |a, b| a.id.eq_ignore_ascii_case(&b.id),
+        |a, b| a.hardware.is_some() && a.hardware == b.hardware,
+        |a, b| a.id.eq_ignore_ascii_case(&b.gdi),
+        |a, b| a.primary && b.primary,
+    ];
+    let mut found = vec![None; screens.len()];
+    for (n, same) in SAME.iter().enumerate() {
+        for (i, screen) in screens.iter().enumerate() {
+            // Two identical monitors without a serial number of their own cannot be told apart.
+            let twins = n == 1 && (screens.iter().filter(|s| s.hardware == screen.hardware).count() > 1 || saved.iter().filter(|p| p.screen.hardware == screen.hardware).count() > 1);
+            if found[i].is_none() && !twins {
+                found[i] = (0..saved.len()).find(|p| !found.contains(&Some(*p)) && same(&saved[*p].screen, screen));
+            }
+        }
+    }
+    found
+}
+
+/// Changes what is saved of the dock of `screens[n]`, which may be nothing yet.
+pub fn change_place(doc: &mut Value, screens: &[Screen], n: usize, change: impl FnOnce(&mut Value)) {
+    let at = places(&Dock::read(&doc["DockSettings"]).monitors, screens)[n];
+    if !doc["DockSettings"].is_object() {
+        doc["DockSettings"] = json!({});
+    }
+    let all = &mut doc["DockSettings"]["MonitorConfigs"];
+    if !all.is_array() {
+        *all = json!([]);
+    }
+    let all = all.as_array_mut().unwrap();
+    let screen = &screens[n];
+    let at = at.unwrap_or_else(|| {
+        all.push(json!({"Enabled": screen.primary}));
+        all.len() - 1
+    });
+    let place = &mut all[at];
+    place["MonitorDeviceId"] = json!(screen.id);
+    place["IsPrimary"] = json!(screen.primary);
+    if screen.hardware.is_some() {
+        place["MonitorHardwareId"] = json!(screen.hardware);
+    }
+    change(place);
+}
+
+/// Gives the dock of a screen its own things, starting with those of all, or takes them away.
+pub fn own_things(doc: &mut Value, screens: &[Screen], n: usize, on: bool) {
+    let mut lists = vec![];
+    change_bands(doc, Which::Shared, |key, all| lists.push((key.to_string(), all.clone())));
+    change_place(doc, screens, n, |place| {
+        place["IsCustomized"] = json!(on);
+        for (key, all) in lists {
+            place[key] = if on { Value::Array(all) } else { json!([]) };
+        }
+    });
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Dock {
     /// 0 left, 1 top, 2 right, 3 bottom.
     pub side: i64,
     pub always_on_top: bool,
     pub labels: bool,
-    /// Lower, with one line of text. Only along the top or the bottom, as in PowerToys.
+    /// Out of sight until the pointer touches its edge.
+    pub auto_hide: bool,
+    /// Lower, with one line of text. `small` tells if it can be.
     pub compact: bool,
-    /// Positions in `THEME_NAMES` and `BACKDROP_NAMES`.
+    /// Positions in `THEME_NAMES` and `DOCK_BACKDROP_NAMES`.
     pub theme: i64,
     pub backdrop: i64,
+    pub back: Back,
     pub start: Vec<Band>,
     pub center: Vec<Band>,
     pub end: Vec<Band>,
+    /// As many as are saved, for screens that may not be there.
+    pub monitors: Vec<Place>,
 }
 
 pub const SIDE_NAMES: &[&str] = &["Left", "Top", "Right", "Bottom"];
 pub const SIZE_NAMES: &[&str] = &["Default", "Compact"];
+pub const COLOR_NAMES: &[&str] = &["None", "WindowsAccentColor", "CustomColor", "Image"];
+pub const FIT_NAMES: &[&str] = &["Fill", "Stretch"];
 
 /// The bands Command Palette's dock starts with.
 const START: &[[&str; 2]] = &[["com.microsoft.cmdpal.builtin.core", "com.microsoft.cmdpal.home"]];
@@ -142,22 +256,63 @@ impl Dock {
         let labels = v["ShowLabels"].as_bool().unwrap_or(true);
         // What a band does not say about its texts is what the whole dock says.
         let band = |b: &Value, provider: &str, command: &str| Band { pin: (provider.into(), command.into()), titles: b["ShowTitles"].as_bool().unwrap_or(labels), subtitles: b["ShowSubtitles"].as_bool().unwrap_or(labels) };
-        let bands = |key: &str, default: &[[&str; 2]]| match v[key].as_array() {
-            Some(all) => all.iter().map(|b| band(b, b["ProviderId"].as_str().unwrap_or(""), b["CommandId"].as_str().unwrap_or(""))).collect(),
-            None => default.iter().map(|[p, c]| band(&Value::Null, p, c)).collect(),
+        let text = |v: &Value| v.as_str().unwrap_or("").to_string();
+        let list = |v: &Value| v.as_array().map(|all| all.iter().map(|b| band(b, b["ProviderId"].as_str().unwrap_or(""), b["CommandId"].as_str().unwrap_or(""))).collect());
+        let bands = |key: &str, default: &[[&str; 2]]| list(&v[key]).unwrap_or_else(|| default.iter().map(|[p, c]| band(&Value::Null, p, c)).collect::<Vec<_>>());
+        let shared = [bands("StartBands", START), bands("CenterBands", &[]), bands("EndBands", END)];
+        let place = |m: &Value| Place {
+            screen: Screen { id: text(&m["MonitorDeviceId"]), gdi: String::new(), hardware: m["MonitorHardwareId"].as_str().map(String::from), primary: m["IsPrimary"] == true },
+            enabled: m["Enabled"].as_bool().unwrap_or(true),
+            name: text(&m["DisplayNameOverride"]),
+            side: Some(choice(&m["Side"], SIDE_NAMES, -1)).filter(|s| (0..4).contains(s)),
+            // A list that is not there is that of all.
+            own: (m["IsCustomized"] == true).then(|| std::array::from_fn(|n| list(&m[LISTS[n]]).unwrap_or_else(|| shared[n].clone()))),
         };
-        let side = choice(&v["Side"], SIDE_NAMES, 1).clamp(0, 3);
+        let number = |key: &str, from: i64, to: i64, default: i64| v[key].as_i64().unwrap_or(default).clamp(from, to);
+        let color = &v["CustomThemeColor"];
+        let part = |key: &str| color[key].as_u64().unwrap_or(0).min(255) as u8;
+        let monitors = v["MonitorConfigs"].as_array().map(|all| all.iter().map(place).collect()).unwrap_or_default();
+        let [start, center, end] = shared.clone();
         Dock {
-            side,
-            compact: matches!(side, 1 | 3) && choice(&v["DockSize"], SIZE_NAMES, 0) == 1,
+            side: choice(&v["Side"], SIDE_NAMES, 1).clamp(0, 3),
+            auto_hide: v["AutoHide"] == true,
+            compact: choice(&v["DockSize"], SIZE_NAMES, 0) == 1,
             theme: choice(&v["Theme"], THEME_NAMES, 0),
-            backdrop: choice(&v["Backdrop"], BACKDROP_NAMES, 0),
+            backdrop: choice(&v["Backdrop"], DOCK_BACKDROP_NAMES, 0),
+            back: Back {
+                mode: choice(&v["ColorizationMode"], COLOR_NAMES, 0),
+                color: Argb { a: part("A"), r: part("R"), g: part("G"), b: part("B") },
+                intensity: number("CustomThemeColorIntensity", 0, 100, 100),
+                image: text(&v["BackgroundImagePath"]),
+                opacity: number("BackgroundImageOpacity", 0, 100, 20),
+                blur: number("BackgroundImageBlurAmount", 0, 50, 0),
+                brightness: number("BackgroundImageBrightness", -100, 100, 0),
+                stretch: choice(&v["BackgroundImageFit"], FIT_NAMES, 0) == 1,
+            },
             always_on_top: v["AlwaysOnTop"].as_bool().unwrap_or(true),
             labels,
-            start: bands("StartBands", START),
-            center: bands("CenterBands", &[]),
-            end: bands("EndBands", END),
+            start,
+            center,
+            end,
+            monitors,
         }
+    }
+
+    /// The compact size is only for the top and the bottom, as in PowerToys.
+    pub fn small(&self) -> bool {
+        self.compact && matches!(self.side, 1 | 3)
+    }
+
+    /// What the dock of a screen is like, or nothing if that screen has none.
+    pub fn on(&self, screens: &[Screen], n: usize) -> Option<Dock> {
+        let Some(at) = places(&self.monitors, screens)[n] else { return screens[n].primary.then(|| self.clone()) };
+        let place = &self.monitors[at];
+        let mut dock = place.enabled.then(|| self.clone())?;
+        dock.side = place.side.unwrap_or(self.side);
+        if let Some(own) = &place.own {
+            [dock.start, dock.center, dock.end] = own.clone();
+        }
+        Some(dock)
     }
 
     pub fn has(&self, command: &str) -> bool {
@@ -165,23 +320,48 @@ impl Dock {
     }
 }
 
-/// Changes each of the three lists of the dock.
-fn change_bands(doc: &mut Value, mut change: impl FnMut(&str, &mut Vec<Value>)) {
+const LISTS: [&str; 3] = ["StartBands", "CenterBands", "EndBands"];
+
+/// Whose things are changed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Which<'a> {
+    /// Those of every dock.
+    All,
+    /// Those of the docks without their own.
+    Shared,
+    /// Those of the dock with its own on the screen with this id.
+    Own(&'a str),
+}
+
+/// Changes each of the three lists of a dock.
+fn change_bands(doc: &mut Value, which: Which, mut change: impl FnMut(&str, &mut Vec<Value>)) {
     // The lists not yet written hold the defaults.
     let now = Dock::read(&doc["DockSettings"]);
     if !doc["DockSettings"].is_object() {
         doc["DockSettings"] = json!({});
     }
-    for (key, bands) in [("StartBands", now.start), ("CenterBands", now.center), ("EndBands", now.end)] {
-        let mut all = doc["DockSettings"][key].as_array().cloned().unwrap_or_else(|| bands.iter().map(|b| json!({"ProviderId": b.pin.0, "CommandId": b.pin.1})).collect());
-        change(key, &mut all);
-        doc["DockSettings"][key] = Value::Array(all);
+    let shared = [now.start, now.center, now.end].map(|bands| Value::Array(bands.iter().map(|b| json!({"ProviderId": b.pin.0, "CommandId": b.pin.1})).collect()));
+    let shared: [Value; 3] = std::array::from_fn(|n| if doc["DockSettings"][LISTS[n]].is_array() { doc["DockSettings"][LISTS[n]].clone() } else { shared[n].clone() });
+    let mut lists = |holder: &mut Value| {
+        for (key, shared) in LISTS.iter().zip(&shared) {
+            let mut all = holder[*key].as_array().or(shared.as_array()).cloned().unwrap_or_default();
+            change(key, &mut all);
+            holder[*key] = Value::Array(all);
+        }
+    };
+    if !matches!(which, Which::Own(_)) {
+        lists(&mut doc["DockSettings"]);
+    }
+    for place in doc["DockSettings"]["MonitorConfigs"].as_array_mut().into_iter().flatten().filter(|p| p["IsCustomized"] == true) {
+        if which == Which::All || matches!(which, Which::Own(id) if place["MonitorDeviceId"] == id) {
+            lists(place);
+        }
     }
 }
 
 /// Adds a command at the end of the dock's start, or takes it off the dock.
-pub fn pin_to_dock(doc: &mut Value, provider: &str, command: &str, on: bool) {
-    change_bands(doc, |key, all| {
+pub fn pin_to_dock(doc: &mut Value, which: Which, provider: &str, command: &str, on: bool) {
+    change_bands(doc, which, |key, all| {
         all.retain(|b| b["CommandId"] != command);
         if on && key == "StartBands" {
             // Only its title, as the dock shows the commands that are not of extensions.
@@ -191,8 +371,8 @@ pub fn pin_to_dock(doc: &mut Value, provider: &str, command: &str, on: bool) {
 }
 
 /// Shows or hides the titles (`ShowTitles`) or the subtitles (`ShowSubtitles`) of a band.
-pub fn set_label(doc: &mut Value, command: &str, which: &str, on: bool) {
-    change_bands(doc, |_, all| all.iter_mut().filter(|b| b["CommandId"] == command).for_each(|b| b[which] = json!(on)));
+pub fn set_label(doc: &mut Value, which: Which, command: &str, label: &str, on: bool) {
+    change_bands(doc, which, |_, all| all.iter_mut().filter(|b| b["CommandId"] == command).for_each(|b| b[label] = json!(on)));
 }
 
 fn hotkey(v: &Value) -> Option<Hotkey> {
@@ -224,6 +404,7 @@ pub const SUMMON_NAMES: &[&str] = &["ToMouse", "ToPrimary", "ToFocusedWindow", "
 pub const THEME_NAMES: &[&str] = &["Default", "Light", "Dark"];
 /// Acrylic is what the palette starts with: there, the material chosen for all of ToysRust.
 pub const BACKDROP_NAMES: &[&str] = &["Acrylic", "Mica", "MicaAlt"];
+pub const DOCK_BACKDROP_NAMES: &[&str] = &["Acrylic", "Mica", "MicaAlt", "Transparent"];
 pub const NUMBER_NAMES: &[&str] = &["Run", "Select"];
 pub const ESCAPE_NAMES: &[&str] = &["ClearSearchFirstThenGoBack", "AlwaysGoBack", "AlwaysDismiss", "AlwaysHide"];
 
@@ -254,6 +435,11 @@ impl Config {
             disabled: doc["ProviderSettings"].as_object().map(|m| m.iter().filter(|p| p.1["IsEnabled"] == false).map(|p| p.0.clone()).collect()).unwrap_or_default(),
             enable_dock: flag("EnableDock", false),
             dock: Dock::read(&doc["DockSettings"]),
+            // Saved as nothing when the user takes it away.
+            dock_hotkey: doc.get("DockFocusHotkey").map_or(Some(DEFAULT_DOCK_HOTKEY), hotkey),
+            dock_primary_first: flag("DockFocusPrimaryFirst", false),
+            dock_across: flag("DockFocusAcrossMonitors", true),
+            dock_remember: flag("DockRememberLastFocusedItem", true),
             theme: choice(&doc["Theme"], THEME_NAMES, 0),
             backdrop: choice(&doc["BackdropStyle"], BACKDROP_NAMES, 0),
             number_selects: choice(&doc["ListItemAltNumberBehavior"], NUMBER_NAMES, 0) == 1,
@@ -363,5 +549,60 @@ pub fn add_bookmark(doc: &mut Value, name: &str, target: &str, seed: u128) {
 pub fn remove_bookmark(doc: &mut Value, id: &str) {
     if let Some(a) = doc["Data"].as_array_mut() {
         a.retain(|b| b["Id"] != id);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn screen(id: &str, hardware: Option<&str>, primary: bool) -> Screen {
+        Screen { id: id.into(), gdi: format!("gdi {id}"), hardware: hardware.map(String::from), primary }
+    }
+
+    #[test]
+    fn each_screen_finds_what_is_saved_of_it() {
+        let place = |id: &str, hardware, primary| Place { screen: screen(id, hardware, primary), ..Default::default() };
+        let saved = [place("gone", Some("DEL-1-1"), true), place("B", None, false), place("gdi c", None, false)];
+        // The same monitor in another port, the same port, and an older name.
+        assert_eq!(places(&saved, &[screen("a", Some("DEL-1-1"), false), screen("b", None, false), screen("c", None, true)]), [Some(0), Some(1), Some(2)]);
+        // A new primary one takes the place of the old one; another new one has none.
+        assert_eq!(places(&saved, &[screen("x", None, true), screen("y", None, false)]), [Some(0), None]);
+        // Twins are not told apart.
+        assert_eq!(places(&saved, &[screen("x", Some("DEL-1-1"), false), screen("y", Some("DEL-1-1"), false)]), [None, None]);
+    }
+
+    #[test]
+    fn a_screen_can_have_its_own_dock() {
+        let screens = [screen("a", None, true), screen("b", None, false)];
+        let on = |doc: &Value, n| Dock::read(&doc["DockSettings"]).on(&screens, n);
+        let mut doc = json!({"DockSettings": {"Side": "Bottom", "DockSize": "Compact"}});
+        // Without anything saved, only the primary one has it.
+        assert!(on(&doc, 0).is_some_and(|d| d.small()) && on(&doc, 1).is_none());
+        change_place(&mut doc, &screens, 1, |p| {
+            p["Enabled"] = json!(true);
+            p["Side"] = json!("Left");
+        });
+        let second = on(&doc, 1).unwrap();
+        assert_eq!((second.side, second.small(), second.end.len(), on(&doc, 0).unwrap().side), (0, false, 3, 3));
+        // With things of its own, what is changed there stays there, and what is pinned to the dock goes to both.
+        own_things(&mut doc, &screens, 1, true);
+        pin_to_dock(&mut doc, Which::Own("b"), "", "com.microsoft.cmdpal.home", false);
+        pin_to_dock(&mut doc, Which::All, "Bookmarks", "b1", true);
+        set_label(&mut doc, Which::Shared, "b1", "ShowTitles", false);
+        let (first, second) = (on(&doc, 0).unwrap(), on(&doc, 1).unwrap());
+        assert_eq!((first.start.len(), second.start.len(), first.start[1].titles, second.start[0].titles), (2, 1, false, true));
+        assert_eq!(doc["DockSettings"]["MonitorConfigs"].as_array().unwrap().len(), 1);
+        own_things(&mut doc, &screens, 1, false);
+        assert_eq!(on(&doc, 1).unwrap().start.len(), 2);
+        change_place(&mut doc, &screens, 0, |p| p["Enabled"] = json!(false));
+        assert!(on(&doc, 0).is_none() && on(&doc, 1).is_some());
+    }
+
+    #[test]
+    fn the_shortcut_of_the_dock_can_be_taken_away() {
+        assert_eq!(Config::read(&json!({})).dock_hotkey, Some(DEFAULT_DOCK_HOTKEY));
+        assert_eq!(Config::read(&json!({"DockFocusHotkey": hotkey_json(Hotkey::default())})).dock_hotkey, None);
+        assert_eq!(Config::read(&json!({"DockFocusHotkey": null})).dock_hotkey, None);
     }
 }

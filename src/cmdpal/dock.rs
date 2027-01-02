@@ -1,23 +1,24 @@
 //! Command Palette's dock: a bar along an edge of the screen, which Windows keeps other windows off,
-//! with the bands of `DockSettings`. A process of its own that ends when the dock is turned off.
-use super::{ext, os, pages::{Art, Ctx, Do, Item, Sys}, settings::{self, Band, Config, Pin}, window::{self, spawn}, DOCK_FLAG};
+//! with the bands of `DockSettings`. A process of its own that ends when the dock is turned off, with a thread for the bar
+//! of each screen.
+use super::{back, ext, os, pages::{Art, Ctx, Do, Item, Sys}, screens, settings::{self, Band, Config, Pin, Which}, window::{self, spawn}, DOCK_FLAG};
 use crate::{
     app::{log_err, tr},
     run::{self, Icon, plugins::Host},
-    settings::Store,
+    settings::{Argb, Store},
     sys,
     ui::{gfx::*, theme::{Mode, Theme}, window as frame, *},
     workspaces::desktop,
 };
 use serde_json::Value;
-use std::{cell::Cell, path::{Path, PathBuf}, rc::Rc, sync::mpsc};
+use std::{cell::Cell, path::{Path, PathBuf}, rc::Rc, sync::{atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed}, mpsc}};
 use windows::{
     Win32::{
         Foundation::*,
         Graphics::Gdi::*,
         NetworkManagement::IpHelper::*,
-        System::{SystemInformation::*, Threading::{CreateEventW, GetSystemTimes}},
-        UI::{Controls::*, HiDpi::GetDpiForWindow, Shell::*, WindowsAndMessaging::*},
+        System::{Com::*, SystemInformation::*, Threading::*},
+        UI::{Controls::*, HiDpi::GetDpiForWindow, Input::KeyboardAndMouse::VK_ESCAPE, Shell::*, WindowsAndMessaging::*},
     },
     core::*,
 };
@@ -35,6 +36,17 @@ const TITLES: usize = 1001;
 const SUBTITLES: usize = 1002;
 const UNPIN: usize = 1003;
 const SETTINGS: usize = 1004;
+/// Followed by `next`, `first` or `start` and how many more docks it may go through.
+const FOCUS: &str = "focus:";
+/// The pointer went over the taskbar, which may be between a hidden dock and its edge.
+const EDGE: &str = "edge";
+/// How long a dock that hides waits for the pointer to come back, and how much of it is left to touch.
+const WAIT: f64 = 250.;
+const STRIP: f32 = 2.;
+/// The docks of this process are closing.
+static LEAVING: AtomicBool = AtomicBool::new(false);
+/// The window that had the keyboard before the docks.
+static BEFORE: AtomicUsize = AtomicUsize::new(0);
 
 fn class(private: bool) -> PCWSTR {
     if private { w!("ToysRust.CmdPalDock-private") } else { w!("ToysRust.CmdPalDock") }
@@ -45,8 +57,51 @@ pub fn start(root: &Path, private: bool) {
 }
 
 pub fn close(private: bool) {
-    if let Ok(w) = unsafe { FindWindowW(class(private), None) } {
+    for (w, _) in docks(private) {
         let _ = unsafe { PostMessageW(Some(w), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+    }
+}
+
+/// The docks from left to right, each with its screen.
+fn docks(private: bool) -> Vec<(HWND, sys::Monitor)> {
+    let (mut found, mut last) = (vec![], None);
+    while let Ok(w) = unsafe { FindWindowExW(None, last, class(private), None) } {
+        // The order may change meanwhile.
+        if found.iter().any(|(f, _)| *f == w) {
+            break;
+        }
+        found.push((w, sys::Monitor::new(unsafe { MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST) })));
+        last = Some(w);
+    }
+    found.sort_by_key(|(_, m)| (m.area.left, m.area.top));
+    found
+}
+
+/// The shortcut of the dock: gives the keyboard to the one of the screen in use, or goes on with the one that has it.
+pub fn focus(private: bool, primary_first: bool) {
+    let all = docks(private);
+    let (front, at) = (unsafe { GetForegroundWindow() }, sys::cursor());
+    let primary = all.iter().find(|d| d.1.primary);
+    let here = all.iter().find(|d| sys::inside(&d.1.area, at));
+    let (to, what) = match all.iter().find(|d| d.0 == front) {
+        Some(d) => (Some(d), "next"),
+        None => (primary.filter(|_| primary_first).or(here).or(primary).or(all.first()), "start"),
+    };
+    if let Some((w, _)) = to {
+        window::send(*w, &format!("{FOCUS}{what}:{}", all.len()));
+    }
+}
+
+/// The mouse moved, with a hidden dock whose edge has the taskbar.
+fn moved() {
+    thread_local!(static THERE: Cell<bool> = const { Cell::new(false) });
+    let at = sys::cursor();
+    let m = sys::Monitor::at(at);
+    let there = sys::inside(&m.area, at) && !sys::inside(&m.work, at);
+    if THERE.replace(there) != there && there {
+        for (w, _) in docks(false).iter().filter(|d| d.1.handle == m.handle) {
+            window::send(*w, EDGE);
+        }
     }
 }
 
@@ -151,6 +206,17 @@ struct DockView {
     readings: Readings,
     next: f64,
     placed: bool,
+    /// Its screen.
+    screen: Option<sys::Monitor>,
+    /// The id of its screen, if it has things of its own.
+    own: Option<String>,
+    /// Where it goes when it is seen, if it hides: once Windows has given it that edge.
+    edge: Rc<Cell<Option<RECT>>>,
+    hide: Hide,
+    /// The last tile with the keyboard, to go back to it.
+    last: Id,
+    /// The size in pixels that the picture behind was made for, and the picture if it could be read.
+    picture: Option<((u32, u32), Option<Image>)>,
     /// The applications, listed on another thread when one is pinned.
     apps: Option<mpsc::Receiver<Vec<run::plugins::App>>>,
     /// The thread of the extensions, when something of theirs is pinned.
@@ -164,13 +230,54 @@ struct DockView {
     tip: Rc<Cell<HWND>>,
 }
 
+/// A dock that hides.
+#[derive(Default)]
+struct Hide {
+    /// It is in sight, or coming.
+    out: bool,
+    /// When there was last a reason to be in sight.
+    since: f64,
+    /// When something of it opened the palette.
+    page: Option<f64>,
+    at: RECT,
+}
+
+/// A bar of a screen's edge partly slid out of it: `seen` goes from 0, with only `strip` pixels left, to 1.
+fn slid(full: RECT, side: i64, seen: f32, strip: i32) -> RECT {
+    let whole = if matches!(side, 0 | 2) { full.right - full.left } else { full.bottom - full.top };
+    let thick = strip.min(whole) + ((whole - strip).max(0) as f32 * seen).round() as i32;
+    thickness(full, side, thick)
+}
+
+/// The same rectangle with another thickness from its side of the screen.
+fn thickness(mut r: RECT, side: i64, thick: i32) -> RECT {
+    match side {
+        0 => r.right = r.left + thick,
+        1 => r.bottom = r.top + thick,
+        2 => r.left = r.right - thick,
+        _ => r.top = r.bottom - thick,
+    }
+    r
+}
+
+/// What is between the inner side of a bar and the edge of the screen, with the taskbar if it is there.
+fn outwards(mut r: RECT, side: i64, screen: &RECT) -> RECT {
+    match side {
+        0 => r.left = screen.left,
+        1 => r.top = screen.top,
+        2 => r.right = screen.right,
+        _ => r.bottom = screen.bottom,
+    }
+    r
+}
+
 impl DockView {
     fn new(root: PathBuf, private: bool) -> Self {
         let system = Rc::new(run::os::System::new(root.clone()));
         let host = Rc::new(os::Windows::new(system));
         let dir = settings::folder(&root, private);
         let cfg = Config::load(&dir);
-        let mut dock = Self { root, private, cfg, host, start: vec![], center: vec![], end: vec![], readings: Default::default(), next: 0., placed: false, apps: None, extensions: None, shown: vec![], menu: None, hint: None, tip: Default::default() };
+        let mut dock = Self { root, private, cfg, host, start: vec![], center: vec![], end: vec![], readings: Default::default(), next: 0., placed: false, screen: None, own: None, edge: Default::default(), hide: Default::default(), last: 0, picture: None, apps: None, extensions: None, shown: vec![], menu: None, hint: None, tip: Default::default() };
         dock.read();
         dock
     }
@@ -251,12 +358,15 @@ impl DockView {
     /// One of the dock's own commands. The dock starts again with what it changes.
     fn change(&self, band: &Band, n: usize) {
         let command = band.pin.1.as_str();
+        let which = self.own.as_deref().map_or(Which::Shared, Which::Own);
         let change = |d: &mut Value| match n {
-            TITLES => settings::set_label(d, command, "ShowTitles", !band.titles),
-            SUBTITLES => settings::set_label(d, command, "ShowSubtitles", !band.subtitles),
-            _ => settings::pin_to_dock(d, &band.pin.0, command, false),
+            TITLES => settings::set_label(d, which, command, "ShowTitles", !band.titles),
+            SUBTITLES => settings::set_label(d, which, command, "ShowSubtitles", !band.subtitles),
+            _ => settings::pin_to_dock(d, which, &band.pin.0, command, false),
         };
         if n == SETTINGS {
+            // Inherited by the window about to open.
+            unsafe { std::env::set_var(super::settings_window::DOCK_TAB, "1") };
             return window::outside(&Do::Settings, &self.root, self.private);
         }
         log_err("save the settings", Store::update(&settings::path(&settings::folder(&self.root, self.private)), change));
@@ -277,7 +387,111 @@ impl DockView {
     }
 
     fn high(&self) -> f32 {
-        if self.cfg.dock.compact { COMPACT } else { HIGH }
+        if self.cfg.dock.small() { COMPACT } else { HIGH }
+    }
+
+    fn thick(&self) -> f32 {
+        if self.vertical() { WIDE } else { self.high() }
+    }
+
+    /// The tiles in order, by their ids.
+    fn order(&self) -> Vec<Id> {
+        [&self.start, &self.center, &self.end].iter().enumerate().flat_map(|(part, tiles)| (0..tiles.len()).map(move |n| id_of(1, (part, n)))).collect()
+    }
+
+    /// Gives the keyboard to the first tile, to the last that had it or to the next one. `hops` is how many more docks
+    /// it may go through.
+    fn focus(&mut self, ui: &mut Ui, what: &str, hops: usize) {
+        let order = self.order();
+        let place = |id: Id| order.iter().position(|i| *i == id);
+        let to = match what {
+            "next" => place(ui.focus).map_or(0, |n| n + 1),
+            "start" if self.cfg.dock_remember => place(self.last).unwrap_or(0),
+            _ => 0,
+        };
+        if to >= order.len() && self.cfg.dock_across && hops > 0 {
+            let all = docks(self.private);
+            if let Some(at) = all.iter().position(|d| d.0 == sys::host()).filter(|_| all.len() > 1) {
+                let next = all[(at + 1) % all.len()].0.0 as usize;
+                self.last = 0;
+                ui.set_focus(0, false);
+                // Nobody may hold this window while the other one takes the keyboard from it.
+                return ui.after.push(Box::new(move || window::send(HWND(next as *mut _), &format!("{FOCUS}first:{}", hops - 1))));
+            }
+        }
+        let Some(id) = order.get(to).or(order.first()) else { return };
+        ui.set_focus(*id, true);
+        let private = self.private;
+        ui.after.push(Box::new(move || unsafe {
+            let front = GetForegroundWindow();
+            if docks(private).iter().all(|d| d.0 != front) {
+                BEFORE.store(front.0 as usize, Relaxed);
+            }
+            // Input of our own lets us take the foreground.
+            sys::empty_input();
+            let _ = SetForegroundWindow(sys::host());
+        }));
+    }
+
+    /// Whether it has the keyboard for real, and not because of a click.
+    fn focused(ui: &Ui) -> bool {
+        ui.active_window && ui.focus != 0 && ui.focus_ring
+    }
+
+    /// Moves a dock that hides. Nothing is asked while it is hidden: Windows tells when the pointer touches it.
+    fn slide(&mut self, ui: &mut Ui) {
+        let (Some(full), Some(screen)) = (self.edge.get(), self.screen) else { return };
+        let side = self.cfg.dock.side;
+        let strip = (STRIP * screen.scale).round() as i32;
+        let now = if self.hide.out { full } else { slid(full, side, 0., strip) };
+        let palette = self.hide.page.is_some_and(|t| ui.now < t + 1500. || window::visible(self.private));
+        if !palette {
+            self.hide.page = None;
+        }
+        if palette || self.menu.is_some() || Self::focused(ui) || sys::inside(&outwards(now, side, &screen.area), sys::cursor()) {
+            (self.hide.out, self.hide.since) = (true, ui.now);
+        } else if ui.now >= self.hide.since + WAIT {
+            self.hide.out = false;
+        }
+        ui.follow = !self.hide.out;
+        ui.moved = Some(moved);
+        if self.hide.out {
+            ui.wake_at(ui.now + WAIT);
+        }
+        let seen = ui.anim(id_of(1, "slide"), self.hide.out as u8 as f32, 180.);
+        let r = slid(full, side, seen, strip);
+        if r != std::mem::replace(&mut self.hide.at, r) {
+            ui.after.push(Box::new(move || {
+                let _ = unsafe { SetWindowPos(sys::host(), None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE) };
+            }));
+        }
+    }
+
+    /// The color and the picture of the settings. Mica has neither, as in PowerToys.
+    fn backdrop(&mut self, ui: &mut Ui, whole: Rect) {
+        let dock = &self.cfg.dock;
+        let clear = dock.backdrop == 3 && !ui.th.contrast;
+        ui.material = if clear { Some(crate::material::Kind::Solid) } else { window::own_material(dock.backdrop) };
+        let plain = matches!(dock.backdrop, 1 | 2) || ui.th.contrast;
+        let tint = back::tint(&dock.back, &ui.th).filter(|_| !plain);
+        ui.under = match tint {
+            Some(c) => Some(c.alpha(if clear { dock.back.intensity as f32 / 100. } else { 0.8 })),
+            None => clear.then_some(Argb { a: 0, r: 0, g: 0, b: 0 }),
+        };
+        if dock.back.mode == 3 && !plain && !dock.back.image.is_empty() {
+            let size = ((whole.w * ui.scale).round().max(1.) as u32, (whole.h * ui.scale).round().max(1.) as u32);
+            if self.picture.as_ref().is_none_or(|p| p.0 != size) {
+                let made = back::picture(&dock.back, size);
+                log_err("read the picture of the dock", made.as_ref().map(drop));
+                self.picture = Some((size, made.ok()));
+            }
+            if let Some((_, Some(image))) = &self.picture {
+                ui.image(whole, image);
+            }
+        }
+        if !clear {
+            ui.fill(whole, 0., ui.th.card);
+        }
     }
 
     /// The lines a tile shows: its title and its subtitle.
@@ -295,7 +509,7 @@ impl DockView {
             Tile::Command(_, title, ..) => vec![title.clone()],
             Tile::Extension { item, .. } => vec![first(&item.title), first(&item.sub)],
         };
-        let shown = [band.titles, band.subtitles && !self.cfg.dock.compact];
+        let shown = [band.titles, band.subtitles && !self.cfg.dock.small()];
         lines.into_iter().zip(shown).filter(|(l, on)| *on && !l.is_empty()).map(|l| l.0).collect()
     }
 
@@ -330,9 +544,13 @@ impl DockView {
             // All of it, whatever is shown.
             _ => self.text(tile, &Band { titles: true, subtitles: true, ..band.clone() }).join(", "),
         };
-        let st = ui.node(id, r, Role::Button, &name, true, 0);
+        // One group, so that the arrows go through it.
+        let st = ui.node(id, r, Role::Button, &name, true, id_of(1, "tiles"));
         if st.hover {
             ui.fill(r, 4., ui.th.hover);
+        }
+        if st.focus && ui.focus_ring {
+            ui.stroke(r, 4., ui.th.ink, 2.);
         }
         let (x, y) = ui.flip((r.cx(), r.y));
         let at = rect(x - r.w / 2., y, r.w, r.h);
@@ -367,12 +585,12 @@ impl DockView {
             ui.say(line, CAPTION, x, top + n as f32 * step, r.right() - x - 4., if n == 0 { ui.th.ink } else { ui.th.ink2 });
         }
         if ui.clicked(id) {
-            self.act(tile, at);
+            self.act(ui, tile, at);
         }
         if ui.right_clicked(id) {
             self.menu = Some((id, tile.clone(), band.clone()));
             let more = if let Tile::Extension { item, .. } = tile { item.more.clone() } else { vec![] };
-            let own = own_commands(tile, band, self.cfg.dock.compact);
+            let own = own_commands(tile, band, self.cfg.dock.small());
             let (dark, tip) = (ui.th.dark, self.tip.clone());
             ui.after.push(Box::new(move || {
                 let _ = unsafe { DestroyWindow(tip.take()) };
@@ -383,7 +601,8 @@ impl DockView {
     }
 
     /// `at` is where the tile is on the bar.
-    fn act(&mut self, tile: &Tile, at: Rect) {
+    fn act(&mut self, ui: &Ui, tile: &Tile, at: Rect) {
+        self.hide.page = Some(ui.now);
         // Pages drop from the tile.
         let page = |id: &str| window::page(&self.root, self.private, id, window::Beside(self.cfg.dock.side, on_screen(sys::host(), rect(at.x - 8., at.y - 8., at.w + 16., at.h + 16.))));
         match tile {
@@ -488,57 +707,112 @@ fn confirmed(question: &str) -> bool {
     unsafe { MessageBoxW(None, &HSTRING::from(question), w!("Command Palette"), style) == IDYES }
 }
 
-/// Makes the window a bar of the screen's edge and asks Windows to keep others off it.
-fn dock(hwnd: HWND, side: i64, high: f32, on_top: bool) {
+const EDGES: [u32; 4] = [ABE_LEFT, ABE_TOP, ABE_RIGHT, ABE_BOTTOM];
+
+/// Whether the taskbar hides at that edge, which then is its own.
+fn taskbar_hides(edge: u32) -> bool {
+    let mut data = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, ..Default::default() };
+    unsafe { SHAppBarMessage(ABM_GETSTATE, &mut data) as u32 & ABS_AUTOHIDE != 0 && SHAppBarMessage(ABM_GETTASKBARPOS, &mut data) != 0 && data.uEdge == edge }
+}
+
+/// Makes the window a bar of the screen's edge and asks Windows to keep others off it. One that hides leaves them alone,
+/// and its place is given to `edge`; it does not hide if the edge belongs to another that does.
+fn dock(hwnd: HWND, screen: sys::Monitor, settings: &settings::Dock, thick: f32, edge: &Cell<Option<RECT>>) {
+    let side = settings.side;
     unsafe {
         SetWindowLongPtrW(hwnd, GWL_STYLE, (WS_POPUP | WS_VISIBLE).0 as isize);
         let mut data = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, hWnd: hwnd, uCallbackMessage: frame::APPBAR, ..Default::default() };
         SHAppBarMessage(ABM_NEW, &mut data);
-        let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
-        let _ = GetMonitorInfoW(MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY), &mut mi);
-        data.rc = mi.rcMonitor;
-        data.uEdge = [ABE_LEFT, ABE_TOP, ABE_RIGHT, ABE_BOTTOM][side as usize];
-        let scale = GetDpiForWindow(hwnd).max(96) as f32 / 96.;
-        let thick = (if matches!(side, 0 | 2) { WIDE } else { high } * scale) as i32;
-        let clip = |data: &mut APPBARDATA| match side {
-            0 => data.rc.right = data.rc.left + thick,
-            1 => data.rc.bottom = data.rc.top + thick,
-            2 => data.rc.left = data.rc.right - thick,
-            _ => data.rc.top = data.rc.bottom - thick,
-        };
-        clip(&mut data);
+        data.rc = screen.area;
+        data.uEdge = EDGES[side as usize];
+        data.lParam = LPARAM(1);
+        let hides = settings.auto_hide && !taskbar_hides(data.uEdge) && SHAppBarMessage(ABM_SETAUTOHIDEBAREX, &mut data) != 0;
+        let thick = (thick * screen.scale) as i32;
+        data.rc = thickness(screen.area, side, thick);
         // Windows moves it off the taskbar and other bars; then it takes its thickness again.
         SHAppBarMessage(ABM_QUERYPOS, &mut data);
-        clip(&mut data);
-        SHAppBarMessage(ABM_SETPOS, &mut data);
+        data.rc = thickness(data.rc, side, thick);
+        if !hides {
+            SHAppBarMessage(ABM_SETPOS, &mut data);
+        }
         let r = data.rc;
-        let above = if on_top { HWND_TOPMOST } else { HWND_NOTOPMOST };
+        // Under other windows, a hidden one could not be touched.
+        let above = if settings.always_on_top || hides { HWND_TOPMOST } else { HWND_NOTOPMOST };
+        // First it goes to its screen: one with another scale changes its size.
+        let _ = SetWindowPos(hwnd, Some(above), r.left, r.top, 0, 0, SWP_NOACTIVATE | SWP_NOSIZE);
         let _ = SetWindowPos(hwnd, Some(above), r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+        if hides {
+            edge.set(Some(r));
+            // With the taskbar in between, the pointer at the edge of the screen does not touch the dock.
+            if outwards(r, side, &screen.area) != r {
+                sys::raw_mouse_to(hwnd, true);
+            }
+            let _ = InvalidateRect(Some(hwnd), None, false);
+        }
     }
 }
 
-fn undock(hwnd: HWND) {
+/// `hid` is the edge where it hid and the screen of that edge.
+fn undock(hwnd: HWND, hid: Option<(i64, RECT)>) {
     let mut data = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, hWnd: hwnd, ..Default::default() };
+    if let Some((side, screen)) = hid {
+        (data.uEdge, data.rc) = (EDGES[side as usize], screen);
+        unsafe { SHAppBarMessage(ABM_SETAUTOHIDEBAREX, &mut data) };
+    }
     unsafe { SHAppBarMessage(ABM_REMOVE, &mut data) };
 }
 
 impl View for DockView {
     fn view(&mut self, ui: &mut Ui) {
         ui.set_mode([Mode::System, Mode::Light, Mode::Dark][self.cfg.dock.theme.clamp(0, 2) as usize]);
-        ui.material = window::own_material(self.cfg.dock.backdrop);
-        if !self.placed {
+        if let Some(screen) = self.screen.filter(|_| !self.placed) {
             self.placed = true;
-            let (side, high, top) = (self.cfg.dock.side, self.high(), self.cfg.dock.always_on_top);
-            ui.after.push(Box::new(move || dock(sys::host(), side, high, top)));
+            let (settings, thick, edge) = (self.cfg.dock.clone(), self.thick(), self.edge.clone());
+            self.hide.since = ui.now + 1000.;
+            self.hide.out = true;
+            ui.after.push(Box::new(move || {
+                dock(sys::host(), screen, &settings, thick, &edge);
+                // Another was told to close before this one could be.
+                if LEAVING.load(Relaxed) {
+                    let _ = unsafe { PostMessageW(Some(sys::host()), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+                }
+            }));
         }
-        if ui.now >= self.next {
-            self.readings.take(ui.now);
-            self.next = ui.now + 1000.;
+        self.slide(ui);
+        // Nothing to read for a dock out of sight.
+        if self.edge.get().is_none() || self.hide.out {
+            if ui.now >= self.next {
+                self.readings.take(ui.now);
+                self.next = ui.now + 1000.;
+            }
+            ui.wake_at(self.next);
         }
-        ui.wake_at(self.next);
-        let (w, h) = ui.size;
-        ui.fill(rect(0., 0., w, h), 0., ui.th.card);
         let vertical = self.vertical();
+        // Partly out, it is drawn whole, next to its inner side.
+        let (w, h) = match self.edge.get() {
+            None => ui.size,
+            Some(_) if vertical => (WIDE, ui.size.1),
+            Some(_) => (ui.size.0, self.high()),
+        };
+        let (dx, dy) = (if self.cfg.dock.side == 0 { ui.size.0 - w } else { 0. }, if self.cfg.dock.side == 1 { ui.size.1 - h } else { 0. });
+        self.backdrop(ui, rect(dx, dy, w, h));
+        if Self::focused(ui) && ui.shortcut(VK_ESCAPE, false) {
+            let before = BEFORE.load(Relaxed);
+            ui.after.push(Box::new(move || {
+                let _ = unsafe { SetForegroundWindow(HWND(before as *mut _)) };
+            }));
+        }
+        // The shortcut with Shift goes back; without it, it never gets here.
+        if let Some(Ev::Key { vk, mods }) = ui.event.clone()
+            && self.cfg.dock_hotkey.is_some_and(|k| vk == k.key as u16 && !k.shift && mods == Mods { ctrl: k.ctrl, alt: k.alt, shift: true })
+        {
+            ui.take_key();
+            let order = self.order();
+            let at = order.iter().position(|i| *i == ui.focus).unwrap_or(0);
+            if let Some(id) = order.get((at + order.len().saturating_sub(1)) % order.len().max(1)) {
+                ui.set_focus(*id, true);
+            }
+        }
         let parts = [self.start.clone(), self.center.clone(), self.end.clone()];
         let lengths: Vec<Vec<f32>> = parts.iter().map(|p| p.iter().map(|t| self.length(ui, t)).collect()).collect();
         let along = if vertical { h } else { w };
@@ -552,8 +826,8 @@ impl View for DockView {
             };
             for (n, tile) in tiles.iter().enumerate() {
                 let l = lengths[part][n];
-                let gap = if self.cfg.dock.compact { 1. } else { 4. };
-                let r = if vertical { rect(4., at, w - 8., l) } else { rect(at, gap, l, h - 2. * gap) };
+                let gap = if self.cfg.dock.small() { 1. } else { 4. };
+                let r = if vertical { rect(dx + 4., at, w - 8., l) } else { rect(at, dy + gap, l, h - 2. * gap) };
                 self.tile(ui, id_of(1, (part, n)), tile, r);
                 at += l + 4.;
             }
@@ -572,7 +846,8 @@ impl View for DockView {
     fn notice(&mut self, ui: &mut Ui, n: Notice) {
         match n {
             Notice::Closing => {
-                undock(sys::host());
+                LEAVING.store(true, Relaxed);
+                undock(sys::host(), self.screen.filter(|_| self.edge.get().is_some()).map(|s| (self.cfg.dock.side, s.area)));
                 self.leave_extensions();
                 ui.close = true;
             }
@@ -584,9 +859,17 @@ impl View for DockView {
                 self.replies(ui);
             }
             Notice::Message(m) if m.starts_with(MENU) => self.chosen(ui, m[MENU.len()..].parse().unwrap_or(0)),
+            Notice::Message(m) if m.starts_with(FOCUS) => {
+                let (what, hops) = m[FOCUS.len()..].split_once(':').unwrap_or_default();
+                self.focus(ui, what, hops.parse().unwrap_or(0));
+            }
+            Notice::Active(false) if ui.focus != 0 => {
+                self.last = ui.focus;
+                ui.set_focus(0, false);
+            }
             // A film or a game in full screen is not covered.
             Notice::FullScreen(on) => {
-                let place = if on { HWND_BOTTOM } else if self.cfg.dock.always_on_top { HWND_TOPMOST } else { HWND_TOP };
+                let place = if on { HWND_BOTTOM } else if self.cfg.dock.always_on_top || self.edge.get().is_some() { HWND_TOPMOST } else { HWND_TOP };
                 let _ = unsafe { SetWindowPos(sys::host(), Some(place), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
             }
             _ => {}
@@ -594,22 +877,59 @@ impl View for DockView {
     }
 }
 
+/// Waits for the docks of another process to go, telling them to: one that was starting may not have heard. Theirs is the
+/// name until their process ends.
+fn alone(private: bool) -> bool {
+    let Ok(turn) = (unsafe { CreateMutexW(None, false, w!("Local\\ToysRust.CmdPalDock")) }) else { return false };
+    for _ in 0..250 {
+        let wait = unsafe { WaitForSingleObject(turn, 20) };
+        if wait == WAIT_OBJECT_0 || wait == WAIT_ABANDONED {
+            return true;
+        }
+        close(private);
+    }
+    false
+}
+
 /// The dock's process. Private mode shows no dock: it would move the windows of the real desktop.
 pub fn run(root: PathBuf, private: bool, icon: HICON) -> Result<()> {
-    if private {
+    if private || !alone(private) {
         return Ok(());
     }
-    // One just told to close may still be there; its own process can wait for it.
-    for _ in 0..50 {
-        if unsafe { FindWindowW(class(private), None) }.is_err() {
-            break;
+    // Read now, and not before waiting.
+    let cfg = Config::load(&settings::folder(&root, private));
+    if !cfg.enable_dock {
+        return Ok(());
+    }
+    let found = screens::all();
+    let keys: Vec<_> = found.iter().map(|s| s.key.clone()).collect();
+    let bars: Vec<_> = found.iter().enumerate().filter_map(|(n, s)| {
+        let own = settings::places(&cfg.dock.monitors, &keys)[n].map(|at| &cfg.dock.monitors[at]).filter(|p| p.own.is_some()).map(|p| p.screen.id.clone());
+        Some((s.monitor, cfg.dock.on(&keys, n)?, own))
+    }).collect();
+    if bars.iter().any(|(_, dock, _)| [&dock.start, &dock.center, &dock.end].into_iter().flatten().any(|b| third(&b.pin))) {
+        window::write_metadata();
+    }
+    let icon = icon.0 as usize;
+    std::thread::scope(|all| {
+        for (monitor, dock, own) in bars {
+            let (root, handle) = (root.clone(), monitor.handle.0 as usize);
+            all.spawn(move || {
+                let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+                let screen = sys::Monitor::new(HMONITOR(handle as *mut _));
+                log_err("show the dock", show(root, private, HICON(icon as *mut _), screen, dock, own));
+                unsafe { CoUninitialize() };
+            });
         }
-        std::thread::sleep(std::time::Duration::from_millis(20));
-    }
-    if unsafe { FindWindowW(class(private), None) }.is_ok() {
-        return Ok(());
-    }
+    });
+    Ok(())
+}
+
+/// The dock of a screen, until it closes.
+fn show(root: PathBuf, private: bool, icon: HICON, screen: sys::Monitor, dock: settings::Dock, own: Option<String>) -> Result<()> {
     let mut view = DockView::new(root, private);
+    (view.screen, view.cfg.dock, view.own) = (Some(screen), dock, own);
+    view.read();
     let size = (640., view.high());
     let pins = view.pins();
     let (apps, extensions) = (pins.iter().any(|p| p.0 == "AllApps"), pins.iter().any(third));
@@ -620,7 +940,6 @@ pub fn run(root: PathBuf, private: bool, icon: HICON) -> Result<()> {
         view.apps = Some(receiver);
     }
     if let Some(event) = signal.filter(|_| extensions) {
-        window::write_metadata();
         view.start_extensions(event);
     }
     let options = frame::Options { class: class(private), title: tr("Command Palette dock", "Dock de Command Palette").into(), size, min: (0., 0.), icon, flyout: None, hidden: true, signal, on_signal: |_| {} };
@@ -639,11 +958,11 @@ mod tests {
         assert_eq!(only(&cfg.dock.start), [Tile::Home]);
         assert_eq!(only(&cfg.dock.end), [Tile::Performance, Tile::Network, Tile::Clock]);
         let mut doc = serde_json::json!({"EnableDock": true, "DockSettings": {"Side": "Bottom"}});
-        settings::pin_to_dock(&mut doc, "Bookmarks", "b1", true);
+        settings::pin_to_dock(&mut doc, Which::All, "Bookmarks", "b1", true);
         let cfg = Config::read(&doc);
         assert_eq!((cfg.enable_dock, cfg.dock.side, cfg.dock.start.len()), (true, 3, 2));
         assert!(cfg.dock.has("b1") && cfg.dock.has("com.microsoft.cmdpal.timedate.dockBand"));
-        settings::pin_to_dock(&mut doc, "Bookmarks", "b1", false);
+        settings::pin_to_dock(&mut doc, Which::All, "Bookmarks", "b1", false);
         assert!(!Config::read(&doc).dock.has("b1"));
     }
 
@@ -672,6 +991,53 @@ mod tests {
         dock.change(&band, UNPIN);
         assert_eq!(DockView::new(root.clone(), true).end.len(), 2);
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_dock_that_hides_leaves_a_strip_at_its_edge() {
+        let rc = |left, top, right, bottom| RECT { left, top, right, bottom };
+        let screen = rc(0, 0, 1000, 800);
+        // The taskbar takes 48 at the bottom.
+        for (side, full, hidden, half) in [
+            (0, rc(0, 0, 120, 752), rc(0, 0, 2, 752), rc(0, 0, 61, 752)),
+            (1, rc(0, 0, 1000, 40), rc(0, 0, 1000, 2), rc(0, 0, 1000, 21)),
+            (2, rc(880, 0, 1000, 752), rc(998, 0, 1000, 752), rc(939, 0, 1000, 752)),
+            (3, rc(0, 712, 1000, 752), rc(0, 750, 1000, 752), rc(0, 731, 1000, 752)),
+        ] {
+            assert_eq!((slid(full, side, 0., 2), slid(full, side, 0.5, 2), slid(full, side, 1., 2)), (hidden, half, full));
+        }
+        // The pointer over the taskbar also brings it out.
+        assert_eq!(outwards(rc(0, 750, 1000, 752), 3, &screen), rc(0, 750, 1000, 800));
+        assert_eq!(outwards(rc(0, 0, 1000, 2), 1, &screen), rc(0, 0, 1000, 2));
+    }
+
+    #[test]
+    fn the_shortcut_goes_through_the_tiles() {
+        let root = std::env::temp_dir().join(format!("toysrust-dock-keys-{}", std::process::id()));
+        let mut view = DockView::new(root, true);
+        let mut ui = Ui::new(Theme::plain(true, Argb::rgb(0x4CC2FF))).unwrap();
+        (ui.size, ui.motion) = ((900., HIGH), false);
+        ui.pass(&mut view);
+        let order = view.order();
+        assert_eq!(order, ui.nodes.iter().map(|n| n.id).collect::<Vec<_>>());
+        let press = |view: &mut DockView, ui: &mut Ui, what: &str| {
+            view.notice(ui, Notice::Message(format!("{FOCUS}{what}:1")));
+            ui.after.clear();
+            order.iter().position(|i| *i == ui.focus)
+        };
+        assert_eq!(["start", "next", "next", "next", "next"].map(|w| press(&mut view, &mut ui, w)), [Some(0), Some(1), Some(2), Some(3), Some(0)]);
+        press(&mut view, &mut ui, "next");
+        // Gone and back, it is where it was, unless the user does not want that.
+        view.notice(&mut ui, Notice::Active(false));
+        assert_eq!((ui.focus, press(&mut view, &mut ui, "start")), (0, Some(1)));
+        view.notice(&mut ui, Notice::Active(false));
+        view.cfg.dock_remember = false;
+        assert_eq!(press(&mut view, &mut ui, "start"), Some(0));
+        ui.pass(&mut view);
+        ui.key(&mut view, 0x27, Mods::default());
+        assert_eq!(ui.focus, order[1]);
+        ui.key(&mut view, 0x4A, Mods { shift: true, alt: true, ctrl: false });
+        assert_eq!(ui.focus, order[0]);
     }
 
     fn band(items: &[(&str, &str, &str)]) -> Vec<ext::Shown> {
@@ -790,7 +1156,7 @@ mod tests {
         let (provider, command) = pin.split_once('/').unwrap();
         let root = std::env::temp_dir().join(format!("toysrust-dock-capture-{}", std::process::id()));
         let mut doc = serde_json::json!({});
-        settings::pin_to_dock(&mut doc, provider, command, true);
+        settings::pin_to_dock(&mut doc, Which::All, provider, command, true);
         crate::settings::Store::write(&settings::path(&settings::folder(&root, true)), &doc).unwrap();
         let at = root.clone();
         crate::settings_ui::tests::capture::shot("dock", (900., HIGH), true, move || {
@@ -810,9 +1176,10 @@ mod tests {
     #[test]
     #[ignore = "needs a desktop"]
     fn capture_bars() {
-        for (name, size, labels) in [("bar", "Default", true), ("bar-compact", "Compact", true), ("bar-bare", "Default", false), ("bar-light", "Compact", true)] {
+        let image = concat!(env!("CARGO_MANIFEST_DIR"), "/docs/site/share.jpg");
+        for (name, size, labels, mode) in [("bar", "Default", true, "None"), ("bar-compact", "Compact", true, "None"), ("bar-bare", "Default", false, "None"), ("bar-light", "Compact", true, "None"), ("bar-tint", "Default", true, "CustomColor"), ("bar-tint-light", "Default", true, "CustomColor"), ("bar-image", "Default", true, "Image")] {
             let root = std::env::temp_dir().join(format!("toysrust-dock-{name}-{}", std::process::id()));
-            let doc = serde_json::json!({"DockSettings": {"DockSize": size, "ShowLabels": labels}});
+            let doc = serde_json::json!({"DockSettings": {"DockSize": size, "ShowLabels": labels, "ColorizationMode": mode, "CustomThemeColor": {"A": 255, "R": 200, "G": 60, "B": 20}, "BackgroundImagePath": image, "BackgroundImageOpacity": 60}});
             Store::write(&settings::path(&settings::folder(&root, true)), &doc).unwrap();
             let at = root.clone();
             crate::settings_ui::tests::capture::shot(name, (700., if size == "Compact" { COMPACT } else { HIGH }), true, move || {
