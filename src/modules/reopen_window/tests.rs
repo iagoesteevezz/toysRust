@@ -151,7 +151,8 @@ fn the_list_and_the_options_apply() {
     assert_eq!(m.closed.iter().map(|c| c.id).collect::<Vec<_>>(), [4, 3, 2, 1]);
     let exe = std::env::current_exe().unwrap().file_name().unwrap().to_string_lossy().into_owned();
     let settings = |v: serde_json::Value| serde_json::json!({ "properties": v });
-    m.configure(&Props(&settings(serde_json::json!({"remember": {"value": 2}}))));
+    m.configure(&Props(&settings(serde_json::json!({"remember": {"value": 2}, "reopen_action": {"value": 1}}))));
+    assert!(m.ask);
     assert_eq!(m.closed.len(), 2);
     m.configure(&Props(&settings(serde_json::json!({"excluded_apps": {"value": exe}}))));
     assert!(m.closed.is_empty(), "those of an excluded program are forgotten");

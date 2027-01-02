@@ -70,6 +70,8 @@ pub struct ReopenWindow {
     keys: [Hotkey; 2],
     rules: Rules,
     place_back: bool,
+    /// The first shortcut shows the list too, instead of opening the last one.
+    ask: bool,
     open: HashMap<isize, Seen>,
     /// Newest first.
     closed: Vec<Closed>,
@@ -114,6 +116,7 @@ impl ReopenWindow {
             keys: Default::default(),
             rules: Rules { keep: 10, folders: true, programs: true, excluded: vec![] },
             place_back: true,
+            ask: false,
             open: Default::default(),
             closed: vec![],
             last_id: 0,
@@ -330,6 +333,7 @@ impl Module for ReopenWindow {
         self.keys = [p.hotkey("reopen_shortcut", keys(true, true, true, false, b'Z')), p.hotkey("list_shortcut", keys(true, true, true, false, b'H'))];
         self.rules = Rules { keep: p.int("remember", 10, 1..=50) as usize, folders: p.bool("folders", true), programs: p.bool("programs", true), excluded: p.excluded_apps() };
         self.place_back = p.bool("restore_place", true);
+        self.ask = p.int("reopen_action", 0, 0..=1) == 1;
         self.closed.retain(|c| history::allowed(c, &self.rules));
         self.closed.truncate(self.rules.keep);
         if !self.place_back {
@@ -343,7 +347,7 @@ impl Module for ReopenWindow {
         match *ev {
             Event::Hotkey { id, .. } => {
                 self.sweep();
-                if id == 0 { self.reopen(0) } else { self.show_list() }
+                if id == 0 && !self.ask { self.reopen(0) } else { self.show_list() }
             }
             Event::Win { event, hwnd, object, child } if object == OBJID_WINDOW.0 && child == 0 => match event {
                 EVENT_SYSTEM_FOREGROUND => self.follow(hwnd),
