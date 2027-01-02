@@ -30,6 +30,9 @@ use windows::{
     core::*,
 };
 
+/// Windows tells our icons apart by this number, also those of other processes: ToysRust has 1, ZoomIt 2, Awake 3
+/// and `--awake` 5.
+const ICON: u32 = 4;
 pub const FLAG: &str = "--power-display";
 /// After `FLAG`: open the flyout as soon as the process is up.
 pub const SHOW: &str = "--show";
@@ -330,7 +333,7 @@ struct Tray {
 }
 
 fn icon_data(window: HWND) -> NOTIFYICONDATAW {
-    NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: window, uID: 1, ..Default::default() }
+    NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: window, uID: ICON, ..Default::default() }
 }
 
 fn add_icon(window: HWND, icon: HICON) {
@@ -359,7 +362,7 @@ fn tray(settings: &Settings) {
 }
 
 fn icon_rect(window: HWND) -> Option<RECT> {
-    let id = NOTIFYICONIDENTIFIER { cbSize: size_of::<NOTIFYICONIDENTIFIER>() as u32, hWnd: window, uID: 1, ..Default::default() };
+    let id = NOTIFYICONIDENTIFIER { cbSize: size_of::<NOTIFYICONIDENTIFIER>() as u32, hWnd: window, uID: ICON, ..Default::default() };
     unsafe { Shell_NotifyIconGetRect(&id) }.ok()
 }
 

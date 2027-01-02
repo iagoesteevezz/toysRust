@@ -169,7 +169,7 @@ pub fn run(args: &[String], root: PathBuf, private: bool) -> Result<()> {
         awake.start(mode, args.display, span);
     }
 
-    let mut icon = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: host, uID: 1, uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP, uCallbackMessage: sys::WM_TRAY, hIcon: load_icon(16)?, ..Default::default() };
+    let mut icon = NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: host, uID: 5, uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP, uCallbackMessage: sys::WM_TRAY, hIcon: load_icon(16)?, ..Default::default() };
     for (d, s) in icon.szTip.iter_mut().zip("ToysRust Awake".encode_utf16()) {
         *d = s;
     }
