@@ -192,6 +192,12 @@ pub fn due(how: &str, failed: bool, since: u64) -> bool {
     since >= hours * 60 * 60
 }
 
+/// Whether the settings ask when they open: an hour later, only for who wants it every day, and not if a version
+/// already waits, whose download would be forgotten.
+pub fn due_on_open(how: &str, last: Status, since: u64) -> bool {
+    !matches!(how, "week" | "never") && matches!(last, Status::UpToDate | Status::NetworkError) && since >= 60 * 60
+}
+
 /// Whether a version found is worth a notification: a new one, not the skipped one.
 pub fn announce(found: &str, before: &str, skipped: &str) -> bool {
     !found.is_empty() && found != before && found != skipped
@@ -246,6 +252,7 @@ pub fn unpack(dir: &Path, state: &State) -> Result<PathBuf, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use windows::Win32::System::{Com::{COINIT_MULTITHREADED, CoInitializeEx}, ProcessStatus::*, Threading::GetCurrentProcess};
 
     #[test]
     fn looks_as_often_as_asked() {
@@ -255,8 +262,27 @@ mod tests {
         assert!(due("week", false, 168 * H) && !due("week", false, 167 * H));
         assert!(due("day", true, 2 * H) && due("week", true, 2 * H) && !due("week", true, H));
         assert!(!due("never", false, u64::MAX) && !due("never", true, u64::MAX));
+        assert!(due_on_open("", Status::UpToDate, H) && due_on_open("day", Status::NetworkError, H) && !due_on_open("day", Status::UpToDate, H - 1));
+        assert!(!due_on_open("week", Status::UpToDate, 999 * H) && !due_on_open("never", Status::UpToDate, 999 * H) && !due_on_open("day", Status::Ready, 999 * H));
         assert!(announce("2.0", "", "") && announce("2.1", "2.0", "2.0"));
         assert!(!announce("2.0", "2.0", "") && !announce("2.0", "", "2.0") && !announce("", "", ""));
+    }
+
+    #[test]
+    #[ignore = "asks GitHub"]
+    fn memory_of_a_check() {
+        let used = || {
+            let mut m = PROCESS_MEMORY_COUNTERS_EX::default();
+            unsafe { GetProcessMemoryInfo(GetCurrentProcess(), &mut m as *mut _ as *mut _, size_of_val(&m) as u32) }.unwrap();
+            m.PrivateUsage as f64 / 1048576.
+        };
+        let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        let (dir, before) = (std::env::temp_dir().join("toysrust-update-memory"), used());
+        let state = check(&dir, false, false);
+        println!("{:?}: {before:.1} MB before, {:.1} after", state.status, used());
+        std::thread::sleep(std::time::Duration::from_secs(8));
+        println!("{:.1} later", used());
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

@@ -11,6 +11,8 @@ pub struct State {
     checking: Option<Receiver<update::State>>,
     /// The last answer, read when first shown.
     update: Option<update::State>,
+    /// Whether this window has already looked by itself.
+    looked: bool,
 }
 
 /// Who updates the package.
@@ -21,13 +23,40 @@ pub(super) fn by_store() -> &'static str {
 impl State {
     /// The resident process may have looked again while the window was behind.
     pub fn look_again(&mut self) {
-        self.update = None;
+        (self.update, self.looked) = (None, false);
     }
 }
 
 impl Settings {
     fn update_folder(&self) -> PathBuf {
         crate::app::log_folder().map_or_else(|| self.data.store.root.with_extension("log.d"), Path::to_path_buf)
+    }
+
+    /// Looks for a new version when the window opens, if the last time was not a moment ago. It only asks: the
+    /// download is left to the button or to the resident process.
+    pub(in crate::settings_ui) fn look_on_open(&mut self, ui: &mut Ui) {
+        if self.host_page.updates.looked || self.host_page.updates.checking.is_some() {
+            return;
+        }
+        self.host_page.updates.looked = true;
+        if self.data.private || !install::installed() || store::packaged() {
+            return;
+        }
+        let dir = self.update_folder();
+        let last = update::read(&dir);
+        if update::due_on_open(self.data.own["update_check"].as_str().unwrap_or_default(), last.status, update::now().saturating_sub(last.checked)) {
+            self.check_updates(ui, dir, false);
+        }
+    }
+
+    /// The answer of a check, once it is there.
+    pub(in crate::settings_ui) fn hear_updates(&mut self, ui: &mut Ui) {
+        match self.host_page.updates.checking.as_ref().map(Receiver::try_recv) {
+            Some(Ok(state)) => (self.host_page.updates.checking, self.host_page.updates.update) = (None, Some(state)),
+            Some(Err(std::sync::mpsc::TryRecvError::Disconnected)) => self.host_page.updates.checking = None,
+            Some(Err(_)) => ui.wake_at(ui.now + 200.),
+            None => {}
+        }
     }
 
     /// The version that waits to be installed, for the button of the home page; not one the user skipped.
@@ -69,12 +98,6 @@ impl Settings {
             return;
         }
         let dir = self.update_folder();
-        match self.host_page.updates.checking.as_ref().map(Receiver::try_recv) {
-            Some(Ok(state)) => (self.host_page.updates.checking, self.host_page.updates.update) = (None, Some(state)),
-            Some(Err(std::sync::mpsc::TryRecvError::Disconnected)) => self.host_page.updates.checking = None,
-            Some(Err(_)) => ui.wake_at(ui.now + 200.),
-            None => {}
-        }
         let state = self.host_page.updates.update.get_or_insert_with(|| update::read(&dir)).clone();
         let busy = self.host_page.updates.checking.is_some();
         let automatic = self.data.general["download_updates_automatically"].as_bool().unwrap_or(true) && !crate::gpo::no_update_downloads();

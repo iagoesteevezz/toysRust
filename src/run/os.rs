@@ -522,7 +522,7 @@ impl Host for System {
     }
 }
 
-fn execute(file: &str, args: &str, dir: &str, verb: Verb, hidden: bool) {
+fn execute(file: &str, args: &str, dir: &str, verb: Verb, hidden: bool) -> bool {
     let [f, a, d] = [file, args, dir].map(sys::wide);
     let verb = match verb {
         Verb::Open => PCWSTR::null(),
@@ -532,9 +532,11 @@ fn execute(file: &str, args: &str, dir: &str, verb: Verb, hidden: bool) {
     let opt = |s: &str, w: &[u16]| if s.is_empty() { PCWSTR::null() } else { PCWSTR(w.as_ptr()) };
     let started = unsafe { ShellExecuteW(None, verb, PCWSTR(f.as_ptr()), opt(args, &a), opt(dir, &d), if hidden { SW_HIDE } else { SW_SHOWNORMAL }) };
     // Up to 32 it is an error; a refused elevation is one the user knows about.
-    if started.0 as usize <= 32 {
+    let ok = started.0 as usize > 32;
+    if !ok {
         log_err("open", Err::<(), _>(format!("{file} {args}: {}", started.0 as usize)));
     }
+    ok
 }
 
 fn activate(aumid: &str, args: &str) -> Result<()> {
@@ -591,7 +593,15 @@ pub fn perform(action: &Action, root: &Path, private: bool) {
         Action::OneNote(id) => log_err("open the page", com::open_page(id)),
         Action::Settings(page) => crate::settings_ui::open_page(root, private, HWND::default(), page),
         Action::Activate { aumid, args } => log_err("start the application", activate(aumid, args)),
-        Action::Open { file, args, dir, verb, hidden } => execute(file, args, dir, *verb, *hidden),
+        Action::Open { file, args, dir, verb, hidden } => _ = execute(file, args, dir, *verb, *hidden),
+        Action::Console(dir) => {
+            let open = |n: usize| execute(super::CONSOLES[n].2, super::CONSOLES[n].3, dir, Verb::Open, false);
+            let chosen = super::console_of(&Store::read(&crate::prefs::path(root)).unwrap_or_default());
+            // One that is not installed.
+            if !open(chosen) && chosen != 0 {
+                open(0);
+            }
+        }
         Action::Copy(text) => {
             sys::set_clipboard(text);
         }
@@ -601,10 +611,10 @@ pub fn perform(action: &Action, root: &Path, private: bool) {
         Action::KillTree(pid) => family(*pid).into_iter().for_each(kill),
         Action::KeepOpen(then) => perform(then, root, private),
         Action::Power(p) => match p {
-            Power::Shutdown => execute("shutdown.exe", "/s /hybrid /t 0", "", Verb::Open, true),
-            Power::Restart => execute("shutdown.exe", "/g /t 0", "", Verb::Open, true),
-            Power::SignOut => execute("shutdown.exe", "/l", "", Verb::Open, true),
-            Power::Firmware => execute("shutdown.exe", "/r /fw /t 0", "", Verb::Admin, true),
+            Power::Shutdown => _ = execute("shutdown.exe", "/s /hybrid /t 0", "", Verb::Open, true),
+            Power::Restart => _ = execute("shutdown.exe", "/g /t 0", "", Verb::Open, true),
+            Power::SignOut => _ = execute("shutdown.exe", "/l", "", Verb::Open, true),
+            Power::Firmware => _ = execute("shutdown.exe", "/r /fw /t 0", "", Verb::Admin, true),
             Power::Lock => log_err("lock", unsafe { LockWorkStation() }),
             Power::Sleep => {
                 let _ = unsafe { SetSuspendState(0, 0, 0) };

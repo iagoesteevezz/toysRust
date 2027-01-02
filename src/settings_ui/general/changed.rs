@@ -235,6 +235,12 @@ fn program(data: &Data) -> Vec<Change> {
     if page(own) != page(&Value::Null) {
         out.push(Change { group: "ToysRust", title: title.into(), now: page(own), before: page(&Value::Null), place: Page::General(Part::Start), target: None, back });
     }
+    let console = crate::run::console_of(own);
+    if console != 0 && let Some(i) = ALL.iter().position(|m| m.key == crate::run::KEY) {
+        let name = |n: usize| crate::run::text(crate::run::CONSOLES[n].1).to_string();
+        let title = tr("Console for \"Open in console\"", "Consola para \"Abrir en la consola\"").into();
+        out.push(Change { group: catalog::name(i), title, now: name(console), before: name(0), place: Page::Module(i), target: None, back: vec![Set::Own(crate::run::CONSOLE, None)] });
+    }
     out.extend(glass(own));
     out
 }

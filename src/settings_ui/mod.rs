@@ -352,6 +352,8 @@ impl View for Settings {
             ui.motion = crate::comp::animations();
         }
         self.picked();
+        self.look_on_open(ui);
+        self.hear_updates(ui);
         self.prepare_tour(ui);
         let (w, h) = ui.size;
         let narrow = w < shell::NARROW;

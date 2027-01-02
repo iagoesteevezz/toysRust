@@ -208,8 +208,7 @@ pub(super) fn open_folder(path: &str) -> Extra {
 }
 
 pub(super) fn console(dir: &str) -> Extra {
-    let open = Action::Open { file: "cmd.exe".into(), args: String::new(), dir: dir.into(), verb: Verb::Open, hidden: false };
-    extra('\u{E756}', tr("Open in console (Ctrl+Shift+C)", "Abrir en la consola (Ctrl+Mayús+C)"), (b'C' as u16, true, true), open)
+    extra('\u{E756}', tr("Open in console (Ctrl+Shift+C)", "Abrir en la consola (Ctrl+Mayús+C)"), (b'C' as u16, true, true), Action::Console(dir.into()))
 }
 
 pub(super) fn run_as(open: &dyn Fn(Verb) -> Action) -> [Extra; 2] {

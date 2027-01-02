@@ -21,7 +21,7 @@
  "step_1": "Téléchargez <code>toysrust-…-x64.exe</code> (ou <code>-arm64.exe</code> pour un processeur ARM) depuis la dernière version.",
  "step_2": "Fermez PowerToys depuis son icône de notification, si vous l’avez.",
  "step_3": "Ouvrez-le. Pour le garder, choisissez <b>Install on this computer</b> dans Settings › Updates.",
- "warn": "Windows peut vous avertir à l’ouverture d’un nouveau téléchargement&nbsp;: <b>Informations complémentaires › Exécuter quand même</b>. Ni compte, ni publicité, ni télémétrie&nbsp;; la copie installée cherche des mises à jour sur GitHub une fois par jour.",
+ "warn": "Windows peut vous avertir à l’ouverture d’un nouveau téléchargement&nbsp;: <b>Informations complémentaires › Exécuter quand même</b>. Ni compte, ni publicité, ni télémétrie&nbsp;; la copie installée cherche des mises à jour sur GitHub une fois par jour et à l’ouverture des paramètres.",
  "source": "Code source",
  "bug": "Signaler un problème",
  "sponsor": "Parrainer",

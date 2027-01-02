@@ -64,7 +64,7 @@
   <tr>
     <td width="33%" valign="top"><b>Leggero</b><br>Un’utilità disattivata non esiste: niente memoria, hook o finestre. Ogni finestra restituisce tutto ciò che usava quando la chiudi.</td>
     <td width="33%" valign="top"><b>Sostituto diretto</b><br>Legge e scrive le stesse impostazioni di PowerToys. Zone, scorciatoie e tasti rimappati ci sono dal primo minuto, e restano se torni indietro.</td>
-    <td width="33%" valign="top"><b>Gratuito e privato</b><br>Nessun account, pubblicità o telemetria. La copia installata chiede a GitHub una volta al giorno se c’è una nuova versione. Licenza MIT.</td>
+    <td width="33%" valign="top"><b>Gratuito e privato</b><br>Nessun account, pubblicità o telemetria. La copia installata chiede a GitHub una volta al giorno e all’apertura delle impostazioni se c’è una nuova versione. Licenza MIT.</td>
   </tr>
 </table>
 
@@ -175,7 +175,7 @@ Ogni utilità ha la sua sezione nella [guida](../utilities.md) (in inglese): sco
 <summary><b>Aggiornamenti, installazione silenziosa e disinstallazione</b></summary>
 
 - Si installa solo per il tuo utente, senza diritti di amministratore, in `%LOCALAPPDATA%\Programs\ToysRust`, con un collegamento nel menu Start.
-- La copia installata cerca una nuova versione una volta al giorno e chiede prima di installarla.
+- La copia installata cerca una nuova versione una volta al giorno e all’apertura delle impostazioni e chiede prima di installarla.
 - Per portarlo su una chiavetta USB, non installarlo: attiva la **modalità portatile** in Settings › Backup and restore, e le impostazioni vanno in una cartella accanto al programma.
 - Da terminale: `toysrust.exe --install`, oppure `toysrust.exe --install --quiet` senza domande.
 - Per rimuoverlo: «App installate» di Windows o `toysrust.exe --uninstall`. Le impostazioni restano.
