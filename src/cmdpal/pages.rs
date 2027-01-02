@@ -4,6 +4,7 @@
 use super::{options, settings::{self, Config}};
 use crate::{
     app::tr,
+    lang::res,
     run::{self, Action, Icon, PluginId, Text, matcher, plugins, timedate::moment},
     settings::Store,
     ui::gfx::Image,
@@ -319,16 +320,28 @@ impl Ctx<'_> {
     }
 
     fn files(&self, search: &str) -> Vec<Item> {
-        if is_path(search) {
-            return self.plugin(PluginId::Folder, "Files", search, true);
-        }
-        let mut found = self.plugin(PluginId::Indexer, "Files", search, true);
+        let typed = is_path(search);
+        let mut found = self.plugin(if typed { PluginId::Folder } else { PluginId::Indexer }, "Files", search, true);
+        let peek = self.is_on("Peek");
         for item in &mut found {
-            if let Art::Image(Icon::Shell(path)) = &item.art {
+            if let (false, Art::Image(Icon::Shell(path))) = (typed, &item.art) {
                 item.sub = path.clone();
+            }
+            if let (true, Do::Act(Action::Open { file, .. })) = (peek, &item.primary.does)
+                && is_path(file)
+            {
+                // Second, for Ctrl+Enter to go on being what it was.
+                let preview = cmd(res("Shell_Peek.Content"), '\u{E8FF}', (0x20, true, false), Do::Own(vec!["--peek".into(), file.clone()]));
+                item.more.insert(item.more.len().min(1), preview);
             }
         }
         found
+    }
+
+    /// Whether a utility of ToysRust is on.
+    fn is_on(&self, key: &str) -> bool {
+        let default = crate::modules::ALL.iter().any(|m| m.key == key && m.default_on);
+        crate::settings::is_enabled(&Store::read(&self.root.join("settings.json")).unwrap_or_default(), key, default)
     }
 
     /// The answer, and below it the sums done before.

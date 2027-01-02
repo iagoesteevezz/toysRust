@@ -492,3 +492,27 @@ fn film_cmdpal() {
     });
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[test]
+fn files_open_in_peek_and_the_menu_with_the_right_button() {
+    let root = folder("peek");
+    let find = || items(&root, &Config::read(&Value::Null), Page::Files, "report").remove(0);
+    let on = find();
+    let peek = on.more.iter().position(|c| c.key == (0x20, true, false)).unwrap();
+    assert_eq!((peek, on.more[peek].does.clone()), (1, Do::Own(vec!["--peek".into(), r"C:\Users\me\report.txt".into()])));
+    assert!(find().more.len() > 2);
+
+    let mut view = open(&root, "");
+    view.go(Page::Files);
+    view.set_query("r");
+    let mut ui = screen();
+    ui.pass(&mut view);
+    let last = view.items.len() - 1;
+    let row = ui.nodes.iter().filter(|n| matches!(n.role, crate::ui::Role::ListItem(_))).nth(last).unwrap().rect;
+    ui.right_click(&mut view, (row.x + 60., row.cy()));
+    assert!(view.menu.is_some() && view.selected == last);
+
+    Store::write(&root.join("settings.json"), &json!({"enabled": {"Peek": false}})).unwrap();
+    assert_eq!(find().more.len(), on.more.len() - 1);
+    std::fs::remove_dir_all(&root).unwrap();
+}

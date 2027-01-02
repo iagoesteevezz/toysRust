@@ -72,6 +72,8 @@ pub fn class(private: bool) -> PCWSTR {
 pub struct Menu {
     filter: String,
     selected: usize,
+    /// Where it was asked for with the mouse; otherwise it opens over its button.
+    at: Option<(f32, f32)>,
 }
 
 pub struct Palette {
@@ -753,8 +755,17 @@ impl Palette {
             // A second click opens it, unless one is enough.
             let double = matches!(ui.event, Some(Ev::Press { id: p, clicks, .. }) if p == id && clicks > 1);
             let clicked = ui.clicked(id);
+            if ui.right_clicked(id) {
+                self.selected = i;
+                self.menu = Some(Menu { at: Some(ui.pointer()), ..Default::default() });
+                ui.wake_at(ui.now);
+                return;
+            }
             if clicked {
                 self.selected = i;
+                if self.menu.take().is_some() {
+                    return ui.wake_at(ui.now);
+                }
             }
             if double || (clicked && self.cfg.single_click) {
                 self.selected = i;
@@ -887,7 +898,8 @@ impl Palette {
         let w = 320.;
         let h = commands.len() as f32 * 32. + 48.;
         let (width, height) = self.size;
-        let r = rect(width - w - 8., (height - BAR - 4. - h).max(4.), w, h.min(height - BAR - 8.));
+        let (x, y) = self.menu.as_ref().and_then(|m| m.at).unwrap_or((width, height));
+        let r = rect(x.min(width - w - 8.).max(4.), y.min(height - BAR - 4. - h).max(4.), w, h.min(height - BAR - 8.));
         ui.fill(r, 8., ui.th.flyout);
         ui.stroke(r, 8., ui.th.flyout_line, 1.);
         let selected = self.menu.as_ref().map_or(0, |m| m.selected);
@@ -984,6 +996,7 @@ fn keys_text(key: (u16, bool, bool)) -> String {
     let name = match vk {
         0 => return String::new(),
         13 => "\u{21B5}".to_string(),
+        0x20 => tr("Space", "Espacio").to_string(),
         0x2E => tr("Del", "Supr").to_string(),
         0x73 => "F4".into(),
         v => char::from(v as u8).to_string(),
@@ -1028,10 +1041,11 @@ fn paste() {
 pub(super) fn spawn(args: &[&str], root: &Path, private: bool) {
     let Ok(exe) = std::env::current_exe() else { return };
     let mut command = std::process::Command::new(exe);
-    command.args(args);
+    // First: everything after `--peek` belongs to it.
     if private {
         command.arg("--settings-dir").arg(root);
     }
+    command.args(args);
     match command.spawn() {
         Ok(child) => {
             let _ = unsafe { AllowSetForegroundWindow(child.id()) };
