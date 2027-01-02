@@ -1127,6 +1127,7 @@ pub const PAGES: &[Page] = &[
             card("memory", ("The list is only kept in memory.", "La lista solo está en la memoria."), ("It is forgotten when you turn this off or ToysRust closes. Nothing is saved or sent.", "Se olvida al desactivar esto o al cerrar ToysRust. No se guarda ni se envía nada."), Kind::Info(Tone::Info, None)),
             group(res("Shortcut.Header")),
             card("reopen_shortcut", ("Reopen the window closed last", "Reabrir la última ventana cerrada"), ("Press it again for the one before", "Vuelve a pulsarlo para la anterior"), Kind::Keys(win(true, true, false, b'Z'))),
+            field("reopen_action", ("When you press it", "Al pulsarlo"), Kind::Choice { default: 0, options: &[("Reopen the window at once", "Reabrir la ventana directamente"), ("Show the list to choose", "Mostrar la lista para elegir")] }),
             card("list_shortcut", ("Show the closed windows", "Mostrar las ventanas cerradas"), ("Choose one with the keyboard or the mouse", "Elige una con el teclado o el ratón"), Kind::Keys(win(true, true, false, b'H'))),
             group(("Behavior", "Comportamiento")),
             card("remember", ("Windows remembered", "Ventanas que se recuerdan"), ("", ""), Kind::Number { default: 10, min: 1, max: 50 }),
