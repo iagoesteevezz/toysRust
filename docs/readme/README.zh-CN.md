@@ -19,7 +19,7 @@
 
 <table align="center">
   <tr>
-    <td align="center" width="25%"><h3>3.6 MB</h3>启用 15 个工具时的内存<br><sub>PowerToys:255 MB</sub></td>
+    <td align="center" width="25%"><h3>3.6 MB</h3>启用 15 个工具时的内存<br><sub>PowerToys:254 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>个后台进程<br><sub>PowerToys：测量时为 4 个</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>磁盘占用<br><sub>PowerToys:1,062 MB</sub></td>
     <td align="center" width="25%"><h3>42</h3>个实用工具<br><sub>支持 17 种语言</sub></td>
@@ -77,28 +77,30 @@
 
 ## 有多轻
 
-<img alt="空闲内存：ToysRust 全部 3.6 MB;PowerToys Awake 14.1 MB,Always On Top 18.4 MB，主程序 92.4 MB,Color Picker 130.2 MB" src="compare-memory.webp" width="100%">
+<img alt="启用相同三个工具时的空闲内存：ToysRust 2.6 MB；PowerToys 主程序 5.1 MB，Awake 15.7 MB，Always On Top 18.6 MB，Color Picker 100.9 MB，Quick Access 113.2 MB" src="compare-memory.webp" width="100%">
 
-ToysRust **启用 15 个工具时占用 3.6 MB 专用内存**。在 PowerToys 中，仅 Color Picker、Always On Top 和 Awake 就占用 162.7 MB（各自一个进程）,主程序另占 92.4 MB。处理器时间没有实质差别：空闲时两者都几乎为零。
+启用相同的三个工具时，ToysRust 占用 **2.6 MB 专用内存**，PowerToys 的五个进程共占用 253.5 MB。启用 15 个工具时，ToysRust 占用 3.6 MB。处理器时间没有实质差别：空闲时两者都几乎为零。
 
 <img alt="磁盘占用：ToysRust 9 MB,PowerToys 1,062 MB" src="compare-disk.webp" width="100%">
 
 <details>
 <summary><b>全部测量结果及测量方法</b></summary>
 
-电脑：AMD Ryzen 5 7600X,32 GB 内存，Windows 11 Pro。2026 年 12 月。
+电脑：AMD Ryzen 5 7600X,32 GB 内存，Windows 11 Pro。2027 年 1 月。
 
 | 进程 | 专用内存 | 线程 |
 |---|---:|---:|
-| **ToysRust 0.3.1**，启用 15 个工具 | **3.6 MB** | **5** |
-| PowerToys 0.103 主程序 | 92.4 MB | 49 |
-| PowerToys.AlwaysOnTop | 18.4 MB | 3 |
-| PowerToys.Awake | 14.1 MB | 14 |
-| PowerToys.ColorPickerUI | 130.2 MB | 42 |
+| **ToysRust 0.8.2**，这三个工具 | **2.6 MB** | **1** |
+| PowerToys 0.103 主程序 | 5.1 MB | 11 |
+| PowerToys.AlwaysOnTop | 18.6 MB | 6 |
+| PowerToys.Awake | 15.7 MB | 17 |
+| PowerToys.ColorPickerUI | 100.9 MB | 50 |
+| PowerToys.QuickAccess | 113.2 MB | 53 |
+| ToysRust 0.3.1，启用 15 个工具 | 3.6 MB | 5 |
 
-- ToysRust：日常使用中的已安装版本，空闲 60 秒，处理器时间 0 ms。其工作集（包含与其他程序共享的内存）为 28.9 MB。打开设置时，该窗口另占 56.3 MB，关闭后释放。
-- PowerToys：前一天在同一台电脑上空闲 50 秒。每个进程的处理器时间不到 20 ms。
-- 这并非精确对比：两个程序启用的工具并不相同，而且 PowerToys 主程序负责其中多个工具。
+- 两者都只启用 Always On Top、Awake 和 Color Picker，在同一台电脑上先后测量，启动一分钟后读数。PowerToys 的五个进程共占用 253.5 MB。
+- 打开并关闭一次 Color Picker 一分钟后：ToysRust 为 2.8 MB，PowerToys 为 281.6 MB。
+- ToysRust 0.3.1：日常使用中的已安装版本，空闲 60 秒，处理器时间 0 ms。其工作集（包含与其他程序共享的内存）为 28.9 MB。打开设置时，该窗口另占 56.3 MB，关闭后释放。
 - 磁盘：该电脑上的 PowerToys 文件夹有 2,929 个文件。
 
 </details>
@@ -107,7 +109,7 @@ ToysRust **启用 15 个工具时占用 3.6 MB 专用内存**。在 PowerToys �
 
 |  | ToysRust | PowerToys |
 |---|---|---|
-| 空闲内存 | **3.6 MB** | 255 MB |
+| 空闲内存 | **2.6 MB** | 254 MB |
 | 后台进程 | **1 个** | 多个，取决于启用的工具 |
 | 磁盘占用 | **9 MB** | 1,062 MB |
 | 设置文件 | 相同 | 相同 |

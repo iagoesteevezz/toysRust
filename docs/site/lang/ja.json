@@ -11,7 +11,7 @@
  "tour_h": "<span>PowerToys を閉じて、</span> <span>ToysRust を開く。</span> <span>それだけ。</span>",
  "tour_p": "同じ設定ファイルを読み書きします。ゾーン、ショートカット、キーの再割り当ては最初からそのまま使え、PowerToys に戻しても残ります。",
  "mem_h": "このブロックが 3.6&nbsp;MB。",
- "mem_1": "15 個のユーティリティを有効にした ToysRust が使うプライベートメモリのすべてです。壁は PowerToys。255&nbsp;MB、同じブロックで 71 個分です。",
+ "mem_1": "15 個のユーティリティを有効にした ToysRust が使うプライベートメモリのすべてです。壁は PowerToys。254&nbsp;MB、同じブロックで 71 個分です。",
  "mem_2": "ディスク使用量は 9&nbsp;MB 対 1,062&nbsp;MB。CPU 時間に実質的な差はなく、アイドル時はどちらもほぼゼロです。",
  "mem_note": "同じ PC で、別々の日に、有効なユーティリティが異なる状態で測定しました。<a href='https://github.com/iagoesteevezz/toysRust/blob/main/docs/readme/README.ja.md#どれだけ軽いか'>すべての測定結果</a>。",
  "tools_h": "42 のユーティリティ",

@@ -95,7 +95,7 @@ GROUPS.forEach(([title, text, picture, tools], i) => {
   new IntersectionObserver(([e]) => e.isIntersecting && innerWidth > 860 && show(), { rootMargin: "-45% 0px -50% 0px" }).observe(g);
 });
 
-/* The wall of 71 bricks: 255 MB / 3.6 MB */
+/* The wall of 71 bricks: 254 MB / 3.6 MB */
 const wall = document.getElementById("wall");
 wall.innerHTML = Array.from({ length: 71 }, (_, i) => `<i class="b" style="--i:${i}"></i>`).join("");
 new IntersectionObserver(([e], seen) => {
