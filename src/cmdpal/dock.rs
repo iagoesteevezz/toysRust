@@ -99,7 +99,7 @@ fn moved() {
     let m = sys::Monitor::at(at);
     let there = sys::inside(&m.area, at) && !sys::inside(&m.work, at);
     if THERE.replace(there) != there && there {
-        for (w, _) in docks(false).iter().filter(|d| d.1.handle == m.handle) {
+        for (w, _) in [docks(false), docks(true)].iter().flatten().filter(|d| d.1.handle == m.handle) {
             window::send(*w, EDGE);
         }
     }
@@ -1169,6 +1169,86 @@ mod tests {
             view.replies(&mut Ui::new(Theme::load(Mode::System)).unwrap());
             Box::new(view)
         });
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// `cargo test hides_for_real -- --ignored --nocapture`, with nobody at the computer: a dock that hides on each screen, which
+    /// moves no other window, touched with the pointer and called with its shortcut.
+    #[test]
+    #[ignore = "needs a desktop, moves the pointer and takes the keyboard"]
+    fn hides_for_real() {
+        use std::{thread::sleep, time::Duration};
+        let found = screens::all();
+        // At the top of the first screen and at the bottom of the rest, or the other way round.
+        let swapped = std::env::var_os("TOYSRUST_DOCK_SWAP").is_some();
+        let side = |n: usize| if (n == 0) != swapped { 1 } else { 3 };
+        for (n, s) in found.iter().enumerate() {
+            let mut data = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, uEdge: EDGES[side(n)], rc: s.monitor.area, ..Default::default() };
+            let taken = unsafe { SHAppBarMessage(ABM_GETAUTOHIDEBAREX, &mut data) };
+            assert!(taken == 0 && !taskbar_hides(EDGES[side(n)]) && !sys::full_screen(), "the edge is in use");
+        }
+        let root = std::env::temp_dir().join(format!("toysrust-dock-hides-{}", std::process::id()));
+        let works: Vec<RECT> = found.iter().map(|s| s.monitor.work).collect();
+        let mut before = POINT::default();
+        let _ = unsafe { GetCursorPos(&mut before) };
+        let go = |x: i32, y: i32| {
+            let _ = unsafe { SetCursorPos(x, y) };
+            sys::empty_input();
+        };
+        let rects = || docks(true).iter().map(|(w, _)| {
+            let mut r = RECT::default();
+            let _ = unsafe { GetWindowRect(*w, &mut r) };
+            r
+        }).collect::<Vec<_>>();
+        let high = |r: &RECT| r.bottom - r.top;
+        std::thread::scope(|all| {
+            for (n, s) in found.iter().enumerate() {
+                let (root, handle) = (root.clone(), s.monitor.handle.0 as usize);
+                let dock = settings::Dock { auto_hide: true, side: side(n) as i64, ..Config::read(&Value::Null).dock };
+                all.spawn(move || {
+                    let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+                    show(root, true, HICON::default(), sys::Monitor::new(HMONITOR(handle as *mut _)), dock, None).unwrap();
+                });
+            }
+            let seen = std::panic::catch_unwind(|| {
+                let middle = |n: usize| ((found[n].monitor.area.left + found[n].monitor.area.right) / 2, (found[n].monitor.area.top + found[n].monitor.area.bottom) / 2);
+                go(middle(0).0, middle(0).1);
+                let wait = |ms| sleep(Duration::from_millis(ms));
+                wait(700);
+                println!("starts {:?}", rects());
+                wait(2000);
+                println!("hidden {:?}", rects());
+                assert!(rects().len() == found.len() && rects().iter().all(|r| high(r) < 6));
+                for (n, s) in found.iter().enumerate() {
+                    let a = s.monitor.area;
+                    go(middle(n).0, if side(n) == 1 { a.top } else { a.bottom - 1 });
+                    wait(900);
+                    println!("touched {n} {:?}", rects());
+                    assert!(high(&rects()[n]) > 30);
+                    go(middle(n).0, middle(n).1);
+                    wait(1100);
+                    assert!(high(&rects()[n]) < 6, "{:?}", rects());
+                }
+                let front = || docks(true).iter().position(|d| d.0 == unsafe { GetForegroundWindow() });
+                focus(true, true);
+                wait(600);
+                println!("shortcut {:?} {:?}", front(), rects());
+                assert!(front().is_some_and(|n| high(&rects()[n]) > 30));
+                let first = front();
+                for _ in 0..4 {
+                    focus(true, true);
+                    wait(300);
+                }
+                println!("after the last item {:?}", front());
+                assert_eq!(front() != first, found.len() > 1);
+            });
+            close(true);
+            go(before.x, before.y);
+            seen.unwrap();
+        });
+        assert_eq!(docks(true).len(), 0);
+        // Nobody else was moved.
+        assert!(screens::all().iter().map(|s| s.monitor.work).eq(works));
         let _ = std::fs::remove_dir_all(root);
     }
 
