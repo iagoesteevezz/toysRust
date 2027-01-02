@@ -61,6 +61,8 @@ struct Window {
     hidden: bool,
     /// Never takes the focus from the program in front unless it has to.
     quiet: bool,
+    /// A quiet one that stays over the rest until it is closed.
+    stays: bool,
 }
 
 thread_local!(static WINDOW: RefCell<Option<Window>> = const { RefCell::new(None) });
@@ -352,7 +354,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
     };
     match msg {
         WM_NCCALCSIZE if wp.0 != 0 => {
-            if with(|w| w.flyout || w.full.is_some()).unwrap_or(false) {
+            if with(|w| w.flyout || w.stays || w.full.is_some()).unwrap_or(false) {
                 return LRESULT(0);
             }
             // The normal frame, except that our title bar takes the place of Windows'.
@@ -520,7 +522,8 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             ui.key(v, wp.0 as u16, Mods { ctrl: lp.0 & 1 != 0, shift: lp.0 & 2 != 0, alt: false });
         }),
         WM_MOUSEACTIVATE if with(|w| w.quiet) == Some(true) => {
-            if with(|w| w.ui.active_window) == Some(false) {
+            // One that stays only takes keys if its shortcut showed it: after a click they are the program's.
+            if with(|w| w.ui.active_window || w.stays) == Some(false) {
                 come(hwnd, 0);
             }
             return LRESULT(MA_NOACTIVATE as isize);
@@ -562,7 +565,7 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
                 hotkey::sync_hook(hwnd, false);
                 if flyout {
                     dismiss(hwnd);
-                } else if with(|w| w.quiet) == Some(true) {
+                } else if with(|w| w.quiet && !w.stays) == Some(true) {
                     let _ = unsafe { SetWindowPos(hwnd, Some(HWND_NOTOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
                 }
             }
@@ -586,7 +589,8 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             return LRESULT(1);
         }
         WM_SHOWWINDOW => {
-            if with(|w| (w.flyout || w.quiet) && !w.hidden) == Some(true) {
+            // Only one window of a program can be told about the mouse: one that stays leaves that to the rest of it.
+            if with(|w| (w.flyout || w.quiet && !w.stays) && !w.hidden) == Some(true) {
                 sys::raw_mouse_to(hwnd, wp.0 != 0);
             }
             return default();
@@ -644,6 +648,11 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
     LRESULT(0)
 }
 
+/// This thread's quiet window stops taking keys, as when the user goes on with their program.
+pub fn leave_keys() {
+    let _ = unsafe { PostMessageW(Some(sys::host()), KEY, WPARAM(0), LPARAM(0)) };
+}
+
 /// A window of `run_quiet` that now has a box to type in: from here on it is like any other.
 pub fn take_focus() {
     let hwnd = sys::host();
@@ -680,7 +689,8 @@ fn come(hwnd: HWND, opened: u16) {
             ui.active_window = true;
             v.notice(ui, Notice::Active(true));
         });
-    } else {
+    // One that stays never takes the focus.
+    } else if with(|w| w.stays) != Some(true) {
         sys::empty_input();
         let _ = unsafe { SetForegroundWindow(hwnd) };
     }
@@ -698,7 +708,7 @@ fn leave(hwnd: HWND) {
     });
     if with(|w| w.flyout) == Some(true) {
         dismiss(hwnd);
-    } else {
+    } else if with(|w| w.stays) != Some(true) {
         let _ = unsafe { SetWindowPos(hwnd, Some(HWND_NOTOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) };
     }
 }
@@ -737,24 +747,31 @@ fn place(o: &Options, scale: f32, monitor: HMONITOR) -> RECT {
 
 /// Creates the window and runs until it is closed.
 pub fn run(o: Options, th: Theme, view: Box<dyn View>) -> Result<()> {
-    show(o, th, view, None)
+    show(o, th, view, None, None)
 }
 
 /// The same without taking the focus from the program in front, so its menus and dialogs stay open. `opened` is
 /// the key of the shortcut that asked for it. Only the keys to choose arrive:
 /// a view that shows a text box calls `take_focus` first.
 pub fn run_quiet(o: Options, th: Theme, view: Box<dyn View>, opened: u8) -> Result<()> {
-    show(o, th, view, Some(opened))
+    show(o, th, view, Some(opened), None)
 }
 
-fn show(o: Options, th: Theme, view: Box<dyn View>, quiet: Option<u8>) -> Result<()> {
+/// A borderless window at `at` (screen pixels) that is over the rest until it is closed and never takes the focus.
+/// The keys to choose
+/// arrive only with `keys`, the key of the shortcut that asked for it.
+pub fn run_stays(o: Options, th: Theme, view: Box<dyn View>, at: RECT, keys: Option<u8>) -> Result<()> {
+    show(o, th, view, keys, Some(at))
+}
+
+fn show(o: Options, th: Theme, view: Box<dyn View>, quiet: Option<u8>, stays: Option<RECT>) -> Result<()> {
     let mut ui = Ui::new(th)?;
     ui.motion = crate::comp::animations();
-    let near = o.flyout.map_or(sys::cursor(), |r| POINT { x: r.left, y: r.top });
+    let near = stays.or(o.flyout).map_or(sys::cursor(), |r| POINT { x: r.left, y: r.top });
     let monitor = unsafe { MonitorFromPoint(near, MONITOR_DEFAULTTOPRIMARY) };
     let (mut dx, mut dy) = (96, 96);
     let _ = unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dx, &mut dy) };
-    let r = place(&o, dx as f32 / 96., monitor);
+    let r = stays.unwrap_or_else(|| place(&o, dx as f32 / 96., monitor));
     let title = sys::wide(&o.title);
     let hwnd = unsafe {
         let wc = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: sys::instance(), lpszClassName: o.class, hIcon: o.icon, hCursor: LoadCursorW(None, IDC_ARROW)?, ..Default::default() };
@@ -762,8 +779,11 @@ fn show(o: Options, th: Theme, view: Box<dyn View>, quiet: Option<u8>) -> Result
         if RegisterClassW(&wc) == 0 && GetLastError() != ERROR_CLASS_ALREADY_EXISTS {
             return Err(Error::from_thread());
         }
-        WINDOW.set(Some(Window { ui, view, renderer: None, min: o.min, flyout: o.flyout.is_some(), material: Kind::Solid, glass: None, look: Default::default(), themed: None, full: None, hidden: o.hidden, quiet: quiet.is_some() }));
-        let style = if o.flyout.is_some() { WS_POPUP } else { WS_OVERLAPPEDWINDOW };
+        WINDOW.set(Some(Window { ui, view, renderer: None, min: o.min, flyout: o.flyout.is_some(), material: Kind::Solid, glass: None, look: Default::default(), themed: None, full: None, hidden: o.hidden, quiet: quiet.is_some() || stays.is_some(), stays: stays.is_some() }));
+        if stays.is_some() && quiet.is_none() {
+            with(|w| w.ui.active_window = false);
+        }
+        let style = if o.flyout.is_some() || stays.is_some() { WS_POPUP } else { WS_OVERLAPPEDWINDOW };
         let mut ex = WS_EX_NOREDIRECTIONBITMAP;
         if o.flyout.is_some() {
             ex |= WS_EX_TOOLWINDOW | WS_EX_TOPMOST;
@@ -771,14 +791,16 @@ fn show(o: Options, th: Theme, view: Box<dyn View>, quiet: Option<u8>) -> Result
         if o.hidden {
             ex |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
         }
-        if quiet.is_some() {
+        if stays.is_some() {
+            ex |= WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE;
+        } else if quiet.is_some() {
             // Without the second one a window with a title bar would have no button in the taskbar.
             ex |= WS_EX_NOACTIVATE | if o.flyout.is_some() { Default::default() } else { WS_EX_APPWINDOW };
         }
         CreateWindowExW(ex, o.class, PCWSTR(title.as_ptr()), style, r.left, r.top, r.right - r.left, r.bottom - r.top, None, None, Some(sys::instance()), None)?
     };
     sys::set_host(hwnd);
-    if o.flyout.is_some() {
+    if o.flyout.is_some() || stays.is_some() {
         set_attribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND);
     }
     with(|w| {
@@ -796,9 +818,9 @@ fn show(o: Options, th: Theme, view: Box<dyn View>, quiet: Option<u8>) -> Result
         if let Some(opened) = quiet {
             come(hwnd, opened as u16);
         } else {
-            let _ = ShowWindow(hwnd, if o.hidden { SW_SHOWNOACTIVATE } else { SW_SHOW });
+            let _ = ShowWindow(hwnd, if o.hidden || stays.is_some() { SW_SHOWNOACTIVATE } else { SW_SHOW });
         }
-        if !o.hidden && quiet.is_none() {
+        if !o.hidden && quiet.is_none() && stays.is_none() {
             // Input of our own lets us take the foreground.
             sys::empty_input();
             let _ = SetForegroundWindow(hwnd);

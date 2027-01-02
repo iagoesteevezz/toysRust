@@ -681,6 +681,7 @@ pub fn run() {
     // The installer: true to install, false to uninstall; without questions; start with Windows.
     let (mut setup, mut quiet, mut startup): (Option<bool>, bool, Option<bool>) = (None, false, None);
     let (mut launched, mut page) = (None, None);
+    let mut reopen = false;
     while let Some(a) = args.next() {
         match a.to_str() {
             Some("--help" | "-h" | "-?" | "/?") => return say(USAGE),
@@ -699,6 +700,7 @@ pub fn run() {
             Some("--keyboard-editor") => window = Some(Window::Keyboard),
             Some("--color-editor") => window = Some(Window::Colors),
             Some("--advanced-paste") => window = Some(Window::Paste),
+            Some(modules::reopen_window::FLAG) => reopen = true,
             Some("--panel") if let Some(r) = args.next().and_then(|a| parse_rect(a.to_str()?)) => window = Some(Window::Panel(r)),
             Some("--host") if let Some(h) = args.next().and_then(|a| a.to_str()?.parse::<usize>().ok()) => host = HWND(h as *mut _),
             Some("--settings-dir") if let Some(dir) = args.next() => private = Some(PathBuf::from(dir)),
@@ -737,7 +739,7 @@ pub fn run() {
     let _ = std::fs::create_dir_all(&log_dir);
     let log = log_dir.join("toysrust.log");
     // A window adds to the log of the resident process.
-    if setup.is_none() && window.is_none() && tool.is_none() && awake.is_none() && peeked.is_none() && launched.is_none() && !launcher && display.is_none() && palette.is_none() && !dock && trimmed.is_none() {
+    if setup.is_none() && window.is_none() && tool.is_none() && awake.is_none() && peeked.is_none() && launched.is_none() && !launcher && display.is_none() && palette.is_none() && !dock && !reopen && trimmed.is_none() {
         let _ = std::fs::remove_file(&log);
     }
     let _ = LOG.set(log);
@@ -766,6 +768,8 @@ pub fn run() {
     } else if let Some(settings) = palette {
         let open = if settings { crate::cmdpal::settings_window::run } else { crate::cmdpal::window::run };
         prepare().and_then(|_| open(root, is_private, load_icon(icon_size())?))
+    } else if reopen {
+        prepare().and_then(|_| modules::reopen_window::list_window(load_icon(icon_size())?))
     } else if launcher {
         prepare().and_then(|_| crate::run::window::run(root, is_private, load_icon(icon_size())?))
     } else if let Some(show) = display {

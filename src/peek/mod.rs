@@ -10,10 +10,15 @@ mod load;
 pub mod markdown;
 mod page;
 pub(crate) mod raster;
-mod shell;
+pub(crate) mod shell;
 mod web;
 #[cfg(test)]
 mod tests;
+
+/// What an Explorer window shows (its active tab), as a name the shell can open again. It asks Explorer: not for the main thread.
+pub(crate) fn folder_of(window: windows::Win32::Foundation::HWND) -> Option<String> {
+    shell::Folder::of(window)?.name()
+}
 
 use crate::{
     app::{log_err, tr},

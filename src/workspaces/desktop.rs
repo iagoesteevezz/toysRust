@@ -230,7 +230,7 @@ fn processes() -> Vec<(u32, u32, String)> {
     list
 }
 
-fn command_line(process: HANDLE) -> String {
+pub fn command_line(process: HANDLE) -> String {
     // ProcessCommandLineInformation: a UNICODE_STRING followed by its text.
     let mut buf = vec![0u64; 8192];
     let mut size = 0;
@@ -270,6 +270,14 @@ pub fn window_aumid(w: HWND) -> String {
         let Ok(store) = SHGetPropertyStoreForWindow::<IPropertyStore>(w) else { return String::new() };
         let Ok(value) = store.GetValue(&key(w!("System.AppUserModel.ID"))) else { return String::new() };
         PropVariantToStringAlloc(&value).map(take_string).unwrap_or_default()
+    }
+}
+
+/// What the entry of the Start menu with this identity opens.
+pub fn menu_target(aumid: &str) -> Option<String> {
+    unsafe {
+        let item: IShellItem2 = SHCreateItemFromParsingName(&HSTRING::from(format!(r"shell:AppsFolder\{aumid}")), None).ok()?;
+        item.GetString(&key(w!("System.Link.TargetParsingPath"))).ok().map(take_string)
     }
 }
 

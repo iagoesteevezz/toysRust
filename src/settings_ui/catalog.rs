@@ -62,6 +62,8 @@ const ENTRIES: &[Entry] = &[
     entry!("AudioSwitch", || tr("Audio Switch", "Cambiar audio"), || tr("Change the speakers or the microphone in use with a shortcut, without opening Windows' settings.", "Cambia de altavoces o de micrófono con un atajo, sin abrir la configuración de Windows."), "AudioSwitch", "AudioSwitch", "audio-switch", None),
     entry!("ActiveWindow", || tr("Active Window", "Ventana activa"), || tr("Put a border around the window you are using, and darken the rest if you like.", "Pon un borde a la ventana que estás usando y, si quieres, oscurece el resto."), "ActiveWindow", "ActiveWindow", "active-window", None),
     entry!("KeysOnScreen", || tr("Keys On Screen", "Teclas en pantalla"), || tr("Shows the shortcuts you press, large, for a presentation, a class or a recording.", "Muestra en grande los atajos que pulsas, para una presentación, una clase o una grabación."), "KeysOnScreen", "KeysOnScreen", "keys-on-screen", None),
+    entry!("ReopenWindow", || tr("Reopen Window", "Reabrir ventana"), || tr("Bring back the window you just closed with a shortcut: folders in the same place, programs started again.", "Recupera con un atajo la ventana que acabas de cerrar: las carpetas en el mismo sitio y los programas abiertos de nuevo."), "ReopenWindow", "ReopenWindow", "reopen-window", None),
+    entry!("DropShelf", || tr("Drop Shelf", "Bandeja"), || tr("Shake the mouse while you drag to get a small shelf, leave things on it and drag them out wherever you need them.", "Agita el ratón mientras arrastras para sacar una pequeña bandeja, deja cosas en ella y sácalas donde las necesites."), "DropShelf", "DropShelf", "drop-shelf", None),
     entry!("PowerRename", || res("Shell_PowerRename.Content"), || res("PowerRename.ModuleDescription"), "PowerRename", "PowerRename", "powerrename", Some(|| res("LearnMore_PowerRename.Text"))),
     entry!("Image Resizer", || res("Shell_ImageResizer.Content"), || res("ImageResizer.ModuleDescription"), "ImageResizer", "ImageResizer", "image-resizer", Some(|| res("LearnMore_ImageResizer.Text"))),
     entry!("File Explorer", || res("FileExplorerPreview.ModuleTitle"), || res("FileExplorerPreview.ModuleDescription"), "FileExplorerPreview", "FileExplorerPreview", "file-explorer-add-ons", Some(|| res("LearnMore_PowerPreview.Text"))),
@@ -78,7 +80,7 @@ pub fn entry(i: usize) -> &'static Entry {
 }
 
 /// The utilities of our own, which PowerToys does not have; their icons have the same names.
-pub const NEW: [&str; 5] = ["HotCorners", "MicMute", "AudioSwitch", "ActiveWindow", "KeysOnScreen"];
+pub const NEW: [&str; 7] = ["HotCorners", "MicMute", "AudioSwitch", "ActiveWindow", "KeysOnScreen", "ReopenWindow", "DropShelf"];
 
 pub fn is_new(key: &str) -> bool {
     NEW.contains(&key)
@@ -86,8 +88,8 @@ pub fn is_new(key: &str) -> bool {
 
 /// What the Welcome window and the General page say of them.
 pub fn news() -> &'static str {
-    tr("Besides the utilities of PowerToys, it brings new ones of its own: Hot Corners, Mute Microphone, Audio Switch, Active Window and Keys On Screen.",
-        "Además de las utilidades de PowerToys, trae otras nuevas propias: Esquinas activas, Silenciar micrófono, Cambiar audio, Ventana activa y Teclas en pantalla.")
+    tr("Besides the utilities of PowerToys, it brings new ones of its own: Hot Corners, Mute Microphone, Audio Switch, Active Window, Keys On Screen, Reopen Window and Drop Shelf.",
+        "Además de las utilidades de PowerToys, trae otras nuevas propias: Esquinas activas, Silenciar micrófono, Cambiar audio, Ventana activa, Teclas en pantalla, Reabrir ventana y Bandeja.")
 }
 
 /// The name PowerToys shows.
@@ -183,9 +185,9 @@ pub const GROUPS: [(Res, &str, &[Item]); 5] = {
     use Item::{Module as M, Mouse};
     [
         (|| res("Shell_TopLevelSystemTools.Content"), "SystemTools", &[M("AdvancedPaste"), M("Awake"), M("CmdPal"), M("ColorPicker"), M("LightSwitch"), M("PowerToys Run"), M("Measure Tool"), M("Shortcut Guide"), M("TextExtractor"), M("ZoomIt")]),
-        (|| res("Shell_TopLevelWindowsAndLayouts.Content"), "WindowingAndLayouts", &[M("ActiveWindow"), M("AlwaysOnTop"), M("CropAndLock"), M("FancyZones"), M("GrabAndMove"), M("AltWindowCycle"), M("Workspaces")]),
+        (|| res("Shell_TopLevelWindowsAndLayouts.Content"), "WindowingAndLayouts", &[M("ActiveWindow"), M("AlwaysOnTop"), M("CropAndLock"), M("FancyZones"), M("GrabAndMove"), M("ReopenWindow"), M("AltWindowCycle"), M("Workspaces")]),
         (|| res("Shell_TopLevelInputOutput.Content"), "InputOutput", &[M("AudioSwitch"), M("HotCorners"), M("Keyboard Manager"), M("KeysOnScreen"), Mouse, M("MouseWithoutBorders"), M("MicMute"), M("PowerDisplay"), M("QuickAccent")]),
-        (|| res("Shell_TopLevelFileManagement.Content"), "FileManagement", &[M("File Explorer"), M("File Locksmith"), M("Image Resizer"), M("NewPlus"), M("Peek"), M("PowerRename")]),
+        (|| res("Shell_TopLevelFileManagement.Content"), "FileManagement", &[M("DropShelf"), M("File Explorer"), M("File Locksmith"), M("Image Resizer"), M("NewPlus"), M("Peek"), M("PowerRename")]),
         (|| res("Shell_TopLevelAdvanced.Content"), "Advanced", &[M("CmdNotFound"), M("EnvironmentVariables"), M("Hosts"), M("RegistryPreview")]),
     ]
 };

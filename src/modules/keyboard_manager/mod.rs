@@ -22,6 +22,7 @@ mod editor;
 mod keys;
 mod launch;
 pub use launch::processes;
+pub(super) use launch::{Command, explorer_execute};
 mod names;
 mod store;
 #[cfg(test)]
