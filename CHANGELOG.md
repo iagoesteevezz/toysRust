@@ -3,7 +3,7 @@
 The "What's new" window shows this file. Newest first, each release headed `## version - yyyy-mm-dd`;
 `###` headings, `-` lists and `**bold**` are understood.
 
-## 0.9.0 - unreleased
+## 0.9.0 - 2027-01-02
 
 ### New
 

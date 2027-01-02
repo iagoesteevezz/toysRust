@@ -13,7 +13,7 @@
 
 <p align="center">
   <b>Le utilità di PowerToys, riscritte in Rust per usare una minima parte della memoria.</b><br>
-  42 utilità, gli stessi file di impostazioni e le stesse scorciatoie, in un solo piccolo processo.<br>
+  44 utilità, gli stessi file di impostazioni e le stesse scorciatoie, in un solo piccolo processo.<br>
   Chiudi PowerToys, apri ToysRust e riprendi da dove eri.
 </p>
 
@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3,6 MB</h3>di memoria con 15 utilità attive<br><sub>PowerToys: 254 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>processo in background<br><sub>PowerToys: 4 durante la misura</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>su disco<br><sub>PowerToys: 1.062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>utilità<br><sub>in 17 lingue</sub></td>
+    <td align="center" width="25%"><h3>44</h3>utilità<br><sub>in 17 lingue</sub></td>
   </tr>
 </table>
 
@@ -115,19 +115,19 @@ PC: AMD Ryzen 5 7600X, 32 GB di memoria, Windows 11 Pro. Gennaio 2027.
 | File di impostazioni | Gli stessi | Gli stessi |
 | Finestre di vetro e acrilico | **Sì, regolabili** | No |
 | Telemetria | **Nessuna** | Facoltativa |
-| Nuove utilità proprie | **5** | — |
+| Nuove utilità proprie | **7** | — |
 
 ## Cosa fa
 
 Ogni utilità ha la sua sezione nella [guida](../utilities.md) (in inglese): scorciatoia, opzioni e differenze da PowerToys.
 
-**Solo in ToysRust** — cinque utilità che PowerToys non ha: azioni negli angoli dello schermo, una scorciatoia che disattiva tutti i microfoni, un’altra che cambia altoparlanti, un bordo attorno alla finestra che stai usando e le tue scorciatoie a caratteri grandi.
+**Solo in ToysRust** — sette utilità che PowerToys non ha: azioni negli angoli dello schermo, una scorciatoia che disattiva tutti i microfoni, un’altra che cambia altoparlanti, un bordo attorno alla finestra che stai usando, le tue scorciatoie a caratteri grandi, una scorciatoia che riapre la finestra che hai chiuso e un ripiano per ciò che stai trascinando.
 
-<sub><a href="../utilities.md#hot-corners">Hot Corners</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a></sub>
+<sub><a href="../utilities.md#hot-corners">Hot Corners</a> · <a href="../utilities.md#mute-microphone">Mute Microphone</a> · <a href="../utilities.md#audio-switch">Audio Switch</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#keys-on-screen">Keys On Screen</a> · <a href="../utilities.md#reopen-window">Reopen Window</a> · <a href="../utilities.md#drop-shelf">Drop Shelf</a></sub>
 
 **Finestre** — agganciale a zone, tienine una in primo piano, ritagliale o apri un’intera scrivania in un colpo.
 
-<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a></sub>
+<sub><a href="../utilities.md#always-on-top">Always On Top</a> · <a href="../utilities.md#active-window">Active Window</a> · <a href="../utilities.md#fancyzones">FancyZones</a> · <a href="../utilities.md#workspaces">Workspaces</a> · <a href="../utilities.md#window-hopper">Window Hopper</a> · <a href="../utilities.md#grab-and-move">Grab And Move</a> · <a href="../utilities.md#crop-and-lock">Crop And Lock</a> · <a href="../utilities.md#reopen-window">Reopen Window</a></sub>
 
 **Strumenti** — trova e avvia qualsiasi cosa, preleva un colore, copia il testo dallo schermo, misura, ingrandisci e registra.
 
@@ -139,7 +139,7 @@ Ogni utilità ha la sua sezione nella [guida](../utilities.md) (in inglese): sco
 
 **File** — anteprima con un tasto, rinomina o ridimensiona in blocco e scopri chi tiene aperto un file.
 
-<sub><a href="../utilities.md#peek">Peek</a> · <a href="../utilities.md#powerrename">PowerRename</a> · <a href="../utilities.md#image-resizer">Image Resizer</a> · <a href="../utilities.md#file-locksmith">File Locksmith</a> · <a href="../utilities.md#new">New+</a> · <a href="../utilities.md#file-explorer-add-ons">File Explorer add-ons</a></sub>
+<sub><a href="../utilities.md#peek">Peek</a> · <a href="../utilities.md#powerrename">PowerRename</a> · <a href="../utilities.md#image-resizer">Image Resizer</a> · <a href="../utilities.md#file-locksmith">File Locksmith</a> · <a href="../utilities.md#new">New+</a> · <a href="../utilities.md#file-explorer-add-ons">File Explorer add-ons</a> · <a href="../utilities.md#drop-shelf">Drop Shelf</a></sub>
 
 **Sistema** — editor per ciò che Windows nasconde.
 
@@ -191,7 +191,7 @@ La lingua, all’inizio inglese, si cambia in Settings, come il materiale delle 
 
 ## Stato
 
-Le 42 utilità ci sono, con oltre 400 test automatici, alcuni contro risposte registrate da PowerToys stesso. Come funziona ciascuna, in dettaglio, è nella [guida](../utilities.md).
+Le 44 utilità ci sono, con oltre 400 test automatici, alcuni contro risposte registrate da PowerToys stesso. Come funziona ciascuna, in dettaglio, è nella [guida](../utilities.md).
 
 Un problema o un’idea? [Scrivici](https://github.com/iagoesteevezz/toysRust/issues/new/choose). Per compilarlo, vedi il [README in inglese](../../README.md#build-from-source).
 

@@ -13,7 +13,7 @@
 
 <p align="center">
   <b>The PowerToys utilities, rewritten in Rust to use a fraction of the memory.</b><br>
-  42 utilities, the same settings files and the same shortcuts, in one small process.<br>
+  44 utilities, the same settings files and the same shortcuts, in one small process.<br>
   Close PowerToys, open ToysRust, and carry on where you were.
 </p>
 
@@ -22,7 +22,7 @@
     <td align="center" width="25%"><h3>3.6 MB</h3>of memory with 15 utilities on<br><sub>PowerToys: 254 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>process in the background<br><sub>PowerToys: 4 when measured</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>on disk<br><sub>PowerToys: 1,062 MB</sub></td>
-    <td align="center" width="25%"><h3>42</h3>utilities<br><sub>in 17 languages</sub></td>
+    <td align="center" width="25%"><h3>44</h3>utilities<br><sub>in 17 languages</sub></td>
   </tr>
 </table>
 
@@ -115,19 +115,19 @@ PC: AMD Ryzen 5 7600X, 32 GB of memory, Windows 11 Pro. January 2027.
 | Settings files | The same | The same |
 | Glass and acrylic windows | **Yes, adjustable** | No |
 | Telemetry | **None** | Optional |
-| New utilities of its own | **5** | — |
+| New utilities of its own | **7** | — |
 
 ## What it does
 
 Every utility has its section in [the guide](docs/utilities.md): shortcut, options, and how it differs from PowerToys.
 
-**Only in ToysRust** — five utilities PowerToys does not have: actions in the corners of the screen, a shortcut that mutes every microphone, another that changes the speakers, a border around the window you are using and your shortcuts in large letters.
+**Only in ToysRust** — seven utilities PowerToys does not have: actions in the corners of the screen, a shortcut that mutes every microphone, another that changes the speakers, a border around the window you are using, your shortcuts in large letters, a shortcut that brings back the window you closed, and a shelf for what you are dragging.
 
-<sub><a href="docs/utilities.md#hot-corners">Hot Corners</a> · <a href="docs/utilities.md#mute-microphone">Mute Microphone</a> · <a href="docs/utilities.md#audio-switch">Audio Switch</a> · <a href="docs/utilities.md#active-window">Active Window</a> · <a href="docs/utilities.md#keys-on-screen">Keys On Screen</a></sub>
+<sub><a href="docs/utilities.md#hot-corners">Hot Corners</a> · <a href="docs/utilities.md#mute-microphone">Mute Microphone</a> · <a href="docs/utilities.md#audio-switch">Audio Switch</a> · <a href="docs/utilities.md#active-window">Active Window</a> · <a href="docs/utilities.md#keys-on-screen">Keys On Screen</a> · <a href="docs/utilities.md#reopen-window">Reopen Window</a> · <a href="docs/utilities.md#drop-shelf">Drop Shelf</a></sub>
 
 **Windows** — snap them into zones, keep one on top, crop them, or open a whole desk at once.
 
-<sub><a href="docs/utilities.md#always-on-top">Always On Top</a> · <a href="docs/utilities.md#active-window">Active Window</a> · <a href="docs/utilities.md#fancyzones">FancyZones</a> · <a href="docs/utilities.md#workspaces">Workspaces</a> · <a href="docs/utilities.md#window-hopper">Window Hopper</a> · <a href="docs/utilities.md#grab-and-move">Grab And Move</a> · <a href="docs/utilities.md#crop-and-lock">Crop And Lock</a></sub>
+<sub><a href="docs/utilities.md#always-on-top">Always On Top</a> · <a href="docs/utilities.md#active-window">Active Window</a> · <a href="docs/utilities.md#fancyzones">FancyZones</a> · <a href="docs/utilities.md#workspaces">Workspaces</a> · <a href="docs/utilities.md#window-hopper">Window Hopper</a> · <a href="docs/utilities.md#grab-and-move">Grab And Move</a> · <a href="docs/utilities.md#crop-and-lock">Crop And Lock</a> · <a href="docs/utilities.md#reopen-window">Reopen Window</a></sub>
 
 **Tools** — find and launch anything, pick a color, copy text from the screen, measure, zoom and record.
 
@@ -139,7 +139,7 @@ Every utility has its section in [the guide](docs/utilities.md): shortcut, optio
 
 **Files** — preview with a key, rename or resize in bulk, and see who has a file open.
 
-<sub><a href="docs/utilities.md#peek">Peek</a> · <a href="docs/utilities.md#powerrename">PowerRename</a> · <a href="docs/utilities.md#image-resizer">Image Resizer</a> · <a href="docs/utilities.md#file-locksmith">File Locksmith</a> · <a href="docs/utilities.md#new">New+</a> · <a href="docs/utilities.md#file-explorer-add-ons">File Explorer add-ons</a></sub>
+<sub><a href="docs/utilities.md#peek">Peek</a> · <a href="docs/utilities.md#powerrename">PowerRename</a> · <a href="docs/utilities.md#image-resizer">Image Resizer</a> · <a href="docs/utilities.md#file-locksmith">File Locksmith</a> · <a href="docs/utilities.md#new">New+</a> · <a href="docs/utilities.md#file-explorer-add-ons">File Explorer add-ons</a> · <a href="docs/utilities.md#drop-shelf">Drop Shelf</a></sub>
 
 **System** — editors for what Windows hides away.
 
@@ -274,7 +274,7 @@ They are real windows of ToysRust, drawn off screen with made-up data. [make.py]
 
 ## Status
 
-All 42 utilities are there, with more than 400 automated tests, some of them against answers recorded from PowerToys itself. How each one works, in detail, is in [the guide](docs/utilities.md).
+All 44 utilities are there, with more than 400 automated tests, some of them against answers recorded from PowerToys itself. How each one works, in detail, is in [the guide](docs/utilities.md).
 
 Found a problem or want something? [Tell us](https://github.com/iagoesteevezz/toysRust/issues/new/choose).
 
@@ -299,6 +299,7 @@ Every release is built from this repository by [GitHub Actions](.github/workflow
   <a href="https://github.com/aman-2882"><img src="docs/readme/contributors/aman-2882.svg" width="110" alt="aman-2882"></a>
   <a href="https://github.com/imissapixel"><img src="docs/readme/contributors/imissapixel.svg" width="110" alt="Fernando Pereira"></a>
   <a href="https://github.com/MaelDLO"><img src="docs/readme/contributors/MaelDLO.svg" width="110" alt="MaelDLO"></a>
+  <a href="https://github.com/DrM7md"><img src="docs/readme/contributors/DrM7md.svg" width="110" alt="DrM7md"></a>
 </p>
 
 ## Thanks
