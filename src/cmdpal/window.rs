@@ -1262,11 +1262,11 @@ pub(super) fn write_metadata() {
 }
 
 /// Lists the installed applications on a thread of its own, and then signals `done`.
-pub(super) fn list_apps(sender: mpsc::Sender<Vec<run::plugins::App>>, done: HANDLE) {
+pub(super) fn list_apps(dir: PathBuf, sender: mpsc::Sender<Vec<run::plugins::App>>, done: HANDLE) {
     let done = done.0 as usize;
     std::thread::spawn(move || unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        run::os::installed(|apps| {
+        run::os::installed(run::Config::read(&options::load(&dir)).on_path(), |apps| {
             if sender.send(apps).is_ok() {
                 let _ = SetEvent(HANDLE(done as *mut _));
             }
@@ -1296,7 +1296,8 @@ pub fn run(root: PathBuf, private: bool, icon: HICON) -> Result<()> {
     }
     let (sender, receiver) = mpsc::channel();
     let wake = loaded.0 as isize;
-    let reload = move || list_apps(sender.clone(), loaded);
+    let dir = view.dir.clone();
+    let reload = move || list_apps(dir.clone(), sender.clone(), loaded);
     reload();
     view.reload = Some(Box::new(reload));
     for slow in [&system.far, &system.later] {

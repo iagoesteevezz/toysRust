@@ -1623,6 +1623,7 @@
   "Portable mode" : "Přenosný režim",
   "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "Ukládá nastavení do složky vedle programu, abyste je s ním mohli nosit na jednotce USB. ToysRust se restartuje.",
   "Another copy of ToysRust is already running. Exit it from its tray icon first." : "Už běží jiná kopie ToysRust. Nejdřív ji ukončete přes její ikonu v oznamovací oblasti.",
+  "Include apps anywhere on the %PATH%" : "Zahrnout aplikace ze složek v %PATH%",
   "Search with Everything" : "Hledat pomocí Everything",
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Výsledky pocházejí z aplikace Everything od voidtools, dokud je otevřená. Jinak z indexu Windows.",
   "Windows of every virtual desktop" : "Okna všech virtuálních ploch",

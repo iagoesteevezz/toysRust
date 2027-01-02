@@ -1623,6 +1623,7 @@
   "Portable mode" : "Портативный режим",
   "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "Хранит параметры в папке рядом с программой, чтобы носить их вместе с ней на USB-накопителе. ToysRust перезапустится.",
   "Another copy of ToysRust is already running. Exit it from its tray icon first." : "Другая копия ToysRust уже запущена. Сначала закройте её через значок в области уведомлений.",
+  "Include apps anywhere on the %PATH%" : "Включать приложения из папок %PATH%",
   "Search with Everything" : "Искать с помощью Everything",
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Результаты берутся из Everything от voidtools, пока программа открыта, иначе — из индекса Windows.",
   "Windows of every virtual desktop" : "Окна всех виртуальных рабочих столов",

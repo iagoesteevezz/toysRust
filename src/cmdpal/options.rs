@@ -31,6 +31,7 @@ pub const EXTENSIONS: &[Extension] = &[
         ],
     },
     Extension { provider: "com.microsoft.cmdpal.builtin.datetime", plugin: PluginId::TimeDate, file: "timeDate", keys: &[("TimeWithSeconds", "TimeWithSecond"), ("DateWithWeekday", "DateWithWeekday"), ("CalendarFirstWeekRule", "FirstWeekOfYear"), ("FirstDayOfWeek", "FirstDayOfWeek"), ("CustomFormats", "CustomFormats")] },
+    Extension { provider: "AllApps", plugin: PluginId::Program, file: "apps", keys: &[("EnablePathEnvironmentVariableSource", "EnablePathEnvironmentVariableSource")] },
     // Ours: PowerToys has no options for it.
     Extension { provider: "Files", plugin: PluginId::Indexer, file: "toysrust.files", keys: &[("UseEverything", "UseEverything")] },
     Extension { provider: "WindowsTerminalProfiles", plugin: PluginId::Terminal, file: "wt", keys: &[("ShowHiddenProfiles", "ShowHiddenProfiles"), ("OpenNewTab", "OpenNewTab"), ("OpenQuake", "OpenQuake")] },

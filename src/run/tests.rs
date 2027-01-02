@@ -225,7 +225,7 @@ fn reads_this_computer() {
     use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
     let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
     let mut apps = vec![];
-    os::installed(|a| apps = a);
+    os::installed(true, |a| apps = a);
     let system = os::System::new(std::env::temp_dir());
     *system.apps.borrow_mut() = Rc::new(apps);
     use plugins::Host;

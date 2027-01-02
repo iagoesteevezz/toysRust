@@ -542,7 +542,7 @@ pub fn run(root: PathBuf, private: bool, icon: HICON) -> Result<()> {
     let signal = if apps || extensions { Some(unsafe { CreateEventW(None, false, false, None) }?) } else { None };
     if let Some(event) = signal.filter(|_| apps) {
         let (sender, receiver) = mpsc::channel();
-        window::list_apps(sender, event);
+        window::list_apps(settings::folder(&view.root, private), sender, event);
         view.apps = Some(receiver);
     }
     if let Some(event) = signal.filter(|_| extensions) {

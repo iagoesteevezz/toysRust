@@ -2,7 +2,7 @@
 use super::{Action, Item, KEY, Query, community::{Community, Outside}, Power, Verb, adapters, com, everything, later::Later, network::Adapter, onenote, plugins::*, sqlite, vscode, terminal::Terminal, timedate::{Moment, moment}};
 use crate::{app::{log_err, tr}, settings::Store, sys, ui::gfx::Image, win, workspaces::desktop};
 use serde_json::{Value, json};
-use std::{cell::RefCell, path::{Path, PathBuf}, rc::Rc};
+use std::{cell::RefCell, collections::HashSet, path::{Path, PathBuf}, rc::Rc};
 use windows::{
     Win32::{
         Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives},
@@ -82,8 +82,8 @@ pub fn shell_path(root: &Path) -> PathBuf {
 }
 
 /// Tells the installed applications, and again with those of the desktop, which may be a slow
-/// folder of the network. It is run on a thread of its own.
-pub fn installed(mut tell: impl FnMut(Vec<App>)) {
+/// folder of the network, and if asked those of the path. It is run on a thread of its own.
+pub fn installed(path: bool, mut tell: impl FnMut(Vec<App>)) {
     let mut all: Vec<App> = desktop::installed().into_iter().map(|a| App { packaged: !a.package_full_name.is_empty(), name: a.name, path: a.path, args: a.args, aumid: a.aumid }).collect();
     tell(all.clone());
     for folder in [&FOLDERID_Desktop, &FOLDERID_PublicDesktop] {
@@ -92,7 +92,36 @@ pub fn installed(mut tell: impl FnMut(Vec<App>)) {
         unsafe { CoTaskMemFree(Some(found.0 as *const _)) };
         on_desktop(Path::new(&path), 0, &mut 2000, &mut all);
     }
+    if path {
+        tell(all.clone());
+        on_path(&path_folders(), &mut all);
+    }
     tell(all);
+}
+
+/// The path as it is now: ours may be older than the last program added to it.
+fn path_folders() -> String {
+    [std::env::var("PATH").unwrap_or_default(), read_string(HKEY_CURRENT_USER, r"Environment", "Path").unwrap_or_default()].join(";")
+}
+
+/// Adds the programs right in the folders of the path that `all` lacks. The first of a name wins, as in a console.
+fn on_path(folders: &str, all: &mut Vec<App>) {
+    let mut names: HashSet<String> = all.iter().map(|a| a.name.to_lowercase()).collect();
+    let mut files: HashSet<String> = all.iter().map(|a| a.path.to_lowercase()).collect();
+    for folder in std::env::split_paths(folders).filter(|d| d.is_absolute()) {
+        for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            let path = entry.path();
+            let ends = path.extension().is_some_and(|e| RUN_ENDS.iter().any(|r| e.eq_ignore_ascii_case(r)));
+            if !ends || entry.file_type().is_ok_and(|t| t.is_dir()) {
+                continue;
+            }
+            let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+            let path = path.to_string_lossy().into_owned();
+            if files.insert(path.to_lowercase()) && names.insert(name.to_lowercase()) {
+                all.push(App { name, path, ..Default::default() });
+            }
+        }
+    }
 }
 
 /// Adds the programs and shortcuts of the desktop that `all` lacks.
@@ -121,11 +150,13 @@ fn on_desktop(dir: &Path, depth: u32, left: &mut u32, all: &mut Vec<App>) {
     }
 }
 
+/// What is run from the folders of the path.
+const RUN_ENDS: [&str; 7] = ["exe", "bat", "appref-ms", "lnk", "url", "cpl", "msc"];
+
 /// The file of a command: in the folders of the path, or registered by its application.
 fn find_command(name: &str) -> Option<String> {
-    const ENDS: [&str; 7] = ["exe", "bat", "appref-ms", "lnk", "url", "cpl", "msc"];
-    let whole = name.rsplit_once('.').is_some_and(|n| ENDS.iter().any(|e| n.1.eq_ignore_ascii_case(e)));
-    let names: Vec<String> = if whole { vec![name.into()] } else { ENDS.iter().map(|e| format!("{name}.{e}")).collect() };
+    let whole = name.rsplit_once('.').is_some_and(|n| RUN_ENDS.iter().any(|e| n.1.eq_ignore_ascii_case(e)));
+    let names: Vec<String> = if whole { vec![name.into()] } else { RUN_ENDS.iter().map(|e| format!("{name}.{e}")).collect() };
     // Not `is_file`: the aliases of packaged applications cannot be opened.
     let is_file = |p: &Path| p.symlink_metadata().is_ok_and(|m| !m.is_dir());
     let path = std::env::var_os("PATH").unwrap_or_default();
@@ -140,8 +171,8 @@ fn find_command(name: &str) -> Option<String> {
 /// The VS Code of each `bin` folder of the path, and what it remembers.
 fn installed_vscode() -> Vec<vscode::Source> {
     let var = |name: &str| PathBuf::from(std::env::var_os(name).unwrap_or_default());
-    let path = [std::env::var("PATH").unwrap_or_default(), read_string(HKEY_CURRENT_USER, r"Environment", "Path").unwrap_or_default()].join(";");
-    let mut seen = std::collections::HashSet::new();
+    let path = path_folders();
+    let mut seen = HashSet::new();
     let mut out = vec![];
     for bin in path.split(';').filter(|p| p.to_ascii_lowercase().contains("code") || p.to_ascii_lowercase().contains("codium")) {
         let bin = PathBuf::from(bin.trim_end_matches('\\'));
@@ -605,5 +636,24 @@ pub fn perform(action: &Action, root: &Path, private: bool) {
             log_err("count the command", count);
             perform(then, root, private);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn programs_of_the_path_are_added_once() {
+        let root = std::env::temp_dir().join(format!("toysrust-path-{}", std::process::id()));
+        let (a, b) = (root.join("a"), root.join("b"));
+        for file in [a.join("Tool.exe"), a.join("notes.txt"), a.join(r"deep\hidden.exe"), b.join("tool.bat"), b.join("other.lnk"), b.join("Known.exe")] {
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, "").unwrap();
+        }
+        let mut all = vec![App { name: "Known".into(), ..Default::default() }];
+        on_path(&format!(r"{};relative;;{};{}\gone", a.display(), b.display(), root.display()), &mut all);
+        assert_eq!(all.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["Known", "Tool", "other"]);
+        let _ = std::fs::remove_dir_all(root);
     }
 }

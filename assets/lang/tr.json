@@ -1623,6 +1623,7 @@
   "Portable mode" : "Taşınabilir mod",
   "Keeps the settings in a folder beside the program, to carry them with it on a USB drive. ToysRust restarts." : "Ayarları programın yanındaki bir klasörde tutar; böylece USB bellekte programla birlikte taşınır. ToysRust yeniden başlar.",
   "Another copy of ToysRust is already running. Exit it from its tray icon first." : "ToysRust'ın başka bir kopyası zaten çalışıyor. Önce tepsi simgesinden kapatın.",
+  "Include apps anywhere on the %PATH%" : "%PATH% klasörlerindeki uygulamaları dahil et",
   "Search with Everything" : "Everything ile ara",
   "The results come from Everything, by voidtools, while it is open. Otherwise, from Windows' index." : "Sonuçlar, açık olduğu sürece voidtools'un Everything programından gelir. Aksi halde Windows dizininden alınır.",
   "Windows of every virtual desktop" : "Tüm sanal masaüstlerinin pencereleri",
