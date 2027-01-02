@@ -1,6 +1,6 @@
 //! With windows of the test's own, made off screen and never activated.
 use super::*;
-use std::rc::Rc;
+use std::{rc::Rc, sync::mpsc::channel};
 
 fn module() -> ReopenWindow {
     let root = std::env::temp_dir().join("toysrust-reopen-none");
@@ -123,4 +123,63 @@ fn it_can_be_turned_on_and_off() {
     assert_eq!(m.hooks.len(), 3);
     drop(m);
     assert!(sys::watched().is_empty());
+}
+
+const OTHERS: PCWSTR = w!("Reopen test of another process");
+
+fn pump(until: &mut dyn FnMut() -> bool) {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while !until() {
+        assert!(std::time::Instant::now() < end, "nothing came");
+        let mut msg = MSG::default();
+        while unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE) }.as_bool() {
+            unsafe { DispatchMessageW(&msg) };
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
+
+/// The other process of the next test: a window off screen that it destroys when it is told to.
+#[test]
+#[ignore = "run by another test"]
+fn a_window_for_another_process() {
+    if std::env::var_os("TOYSRUST_REOPEN_OTHER").is_none() {
+        return;
+    }
+    let w = window("Reopen test of another process", Default::default(), None);
+    let (told, hear) = channel();
+    std::thread::spawn(move || told.send(std::io::stdin().read_line(&mut String::new())));
+    pump(&mut || hear.try_recv().is_ok());
+    unsafe { DestroyWindow(w) }.unwrap();
+}
+
+/// The real hooks, with a window of a process the test starts. The other windows are only looked at.
+#[test]
+#[ignore = "needs a desktop: sets hooks for a moment"]
+fn a_window_of_another_process_is_heard_of() {
+    let mut other = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["modules::reopen_window::tests::a_window_for_another_process", "--exact", "--ignored"])
+        .env("TOYSRUST_REOPEN_OTHER", "1")
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut w = HWND::default();
+    pump(&mut || {
+        w = unsafe { FindWindowW(w!("STATIC"), OTHERS) }.unwrap_or_default();
+        !w.is_invalid() && unsafe { IsWindowVisible(w) }.as_bool()
+    });
+    let mut m = module();
+    m.start();
+    assert!(m.open.contains_key(&(w.0 as isize)));
+    drop(other.stdin.take());
+    pump(&mut || {
+        while let Some(ev) = sys::pop() {
+            m.event(&ev);
+        }
+        !m.closed.is_empty() && m.closed.iter().any(|c| c.title == "Reopen test of another process")
+    });
+    let c = m.closed.iter().find(|c| c.title == "Reopen test of another process").unwrap();
+    assert!(split(&c.line).contains(&"--exact".to_string()) && c.place.shown.left == -30_000);
+    assert!(other.wait().unwrap().success());
 }

@@ -1689,7 +1689,7 @@
   "It is turned off in Windows. Turn it on in Windows startup apps." : "Windows에서 꺼져 있습니다. Windows 시작 앱에서 켜세요.",
   "Reopen Window" : "창 다시 열기",
   "Bring back the window you just closed with a shortcut: folders in the same place, programs started again." : "방금 닫은 창을 단축키로 되살립니다. 폴더는 같은 위치를 열고 프로그램은 다시 시작합니다.",
-  "The list is only kept in memory" : "목록은 메모리에만 보관됩니다",
+  "The list is only kept in memory." : "목록은 메모리에만 보관됩니다.",
   "It is forgotten when you turn this off or ToysRust closes. Nothing is saved or sent." : "이 기능을 끄거나 ToysRust를 닫으면 지워집니다. 아무것도 저장하거나 보내지 않습니다.",
   "Reopen the window closed last" : "마지막으로 닫은 창 다시 열기",
   "Press it again for the one before" : "다시 누르면 그 전의 창이 열립니다",

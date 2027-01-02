@@ -1689,7 +1689,7 @@
   "It is turned off in Windows. Turn it on in Windows startup apps." : "Автозапуск отключён в Windows. Включите его в автозагружаемых приложениях Windows.",
   "Reopen Window" : "Открыть окно снова",
   "Bring back the window you just closed with a shortcut: folders in the same place, programs started again." : "Верните только что закрытое окно сочетанием клавиш: папки в том же месте, программы запускаются снова.",
-  "The list is only kept in memory" : "Список хранится только в памяти",
+  "The list is only kept in memory." : "Список хранится только в памяти.",
   "It is forgotten when you turn this off or ToysRust closes. Nothing is saved or sent." : "Он забывается, когда вы выключаете эту функцию или закрывается ToysRust. Ничего не сохраняется и не отправляется.",
   "Reopen the window closed last" : "Открыть последнее закрытое окно",
   "Press it again for the one before" : "Нажмите ещё раз, чтобы открыть предыдущее",

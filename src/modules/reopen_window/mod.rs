@@ -7,7 +7,7 @@ pub use list::{FLAG, run as list_window};
 
 use super::*;
 use crate::{app::log_err, sys::WinEventHook, win, workspaces::desktop, zones::Rect};
-use history::{Closed, Place, Rules};
+use history::{Closed, EXPLORER, Place, Rules};
 use std::{collections::HashMap, path::Path, process::Child, sync::{Arc, mpsc::{Receiver, Sender, channel}}};
 use windows::{
     Win32::{
@@ -30,7 +30,6 @@ const SHORTEST: u64 = 1500;
 const PUT_AWAY: u64 = 2000;
 /// How long a program has to show its window before we stop waiting to put it back.
 const PATIENCE: u32 = 10_000;
-const EXPLORER: &str = "CabinetWClass";
 
 /// A window that is open, with what will be needed once it is gone.
 struct Seen {
@@ -92,12 +91,17 @@ pub struct ReopenWindow {
 impl ReopenWindow {
     pub fn new(cx: Cx) -> Self {
         let mut me = Self::empty(cx);
-        me.hooks = [EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE].iter().filter_map(|e| WinEventHook::new(*e, 0)).collect();
-        for w in win::visible_windows() {
-            me.meet(w, 0);
-        }
-        me.follow(unsafe { GetForegroundWindow() });
+        me.start();
         me
+    }
+
+    /// Hooks and the windows there already are.
+    fn start(&mut self) {
+        self.hooks = [EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE].iter().filter_map(|e| WinEventHook::new(*e, 0)).collect();
+        for w in win::visible_windows() {
+            self.meet(w, 0);
+        }
+        self.follow(unsafe { GetForegroundWindow() });
     }
 
     /// Without hooks, and knowing no window.
@@ -461,8 +465,6 @@ fn split(line: &str) -> Vec<String> {
 /// Opens it again, on a thread of its own: the shell, or Windows' question about administrators, may take long.
 fn start(c: &Closed) {
     let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) }.is_ok();
-    // As the user's session has them now.
-    sys::renew_environment();
     let home = std::env::var("USERPROFILE").unwrap_or_default();
     let (file, args, dir) = history::command(c, &split(&c.line), &home, |p| Path::new(p).exists());
     let admin = c.admin && c.folder.is_empty();

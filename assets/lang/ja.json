@@ -1689,7 +1689,7 @@
   "It is turned off in Windows. Turn it on in Windows startup apps." : "Windows でオフになっています。Windows のスタートアップ アプリでオンにしてください。",
   "Reopen Window" : "ウィンドウを開き直す",
   "Bring back the window you just closed with a shortcut: folders in the same place, programs started again." : "閉じたばかりのウィンドウをショートカットで呼び戻します。フォルダーは同じ場所を開き、プログラムは起動し直します。",
-  "The list is only kept in memory" : "一覧はメモリ内にのみ保持されます",
+  "The list is only kept in memory." : "一覧はメモリ内にのみ保持されます。",
   "It is forgotten when you turn this off or ToysRust closes. Nothing is saved or sent." : "この機能をオフにするか ToysRust を終了すると消去されます。保存も送信もしません。",
   "Reopen the window closed last" : "最後に閉じたウィンドウを開き直す",
   "Press it again for the one before" : "もう一度押すと一つ前を開きます",

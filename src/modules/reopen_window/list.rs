@@ -98,8 +98,9 @@ impl View for List {
                     picked = Some(row.id);
                 }
                 ui.label = Default::default();
-                if let Some(image) = icon {
-                    ui.image(rect(r.x + 10., r.cy() - 12., 24., 24.), image);
+                match icon {
+                    Some(image) => ui.image(rect(r.x + 10., r.cy() - 12., 24., 24.), image),
+                    None => ui.icon('\u{E737}', 20., r.x + 22., r.cy(), ui.th.ink2),
                 }
                 ui.say(&row.title, BODY, r.x + 44., r.cy() - 9., r.w - 54., ui.th.ink);
                 ui.say(&detail, CAPTION, r.x + 44., r.cy() + 11., r.w - 54., ui.th.ink2);
@@ -178,6 +179,14 @@ mod tests {
         let (mut ui, mut list, chosen) = open();
         ui.key(&mut list, VK_ESCAPE.0, Default::default());
         assert!(chosen.get() == 0 && ui.close);
+    }
+
+    #[test]
+    fn what_is_sent_to_the_window_arrives() {
+        let c = Closed { id: 7, title: "a \"b\"".into(), exe: r"C:\a.exe".into(), aumid: "x!App".into(), folder: r"C:\d".into(), at: 5, line: "secret".into(), ..Default::default() };
+        let sent = Row::pack(&c).to_string();
+        let r = Row::unpack(&serde_json::from_str(&sent).unwrap());
+        assert!((r.id, r.title, r.exe, r.aumid, r.folder, r.at) == (c.id, c.title, c.exe, c.aumid, c.folder, c.at) && !sent.contains("secret"));
     }
 
     #[test]

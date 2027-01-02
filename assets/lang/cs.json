@@ -1689,7 +1689,7 @@
   "It is turned off in Windows. Turn it on in Windows startup apps." : "Ve Windows je to vypnuté. Zapněte to v aplikacích po spuštění systému Windows.",
   "Reopen Window" : "Znovu otevřít okno",
   "Bring back the window you just closed with a shortcut: folders in the same place, programs started again." : "Zkratkou vraťte právě zavřené okno: složky na stejném místě, programy spuštěné znovu.",
-  "The list is only kept in memory" : "Seznam se uchovává jen v paměti",
+  "The list is only kept in memory." : "Seznam se uchovává jen v paměti.",
   "It is forgotten when you turn this off or ToysRust closes. Nothing is saved or sent." : "Zapomene se, když toto vypnete nebo se ToysRust ukončí. Nic se neukládá ani neodesílá.",
   "Reopen the window closed last" : "Znovu otevřít naposledy zavřené okno",
   "Press it again for the one before" : "Dalším stisknutím otevřete to předchozí",

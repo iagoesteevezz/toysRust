@@ -29,6 +29,8 @@ pub struct Closed {
     pub at: i64,
 }
 
+pub const EXPLORER: &str = "CabinetWClass";
+
 pub struct Rules {
     pub keep: usize,
     pub folders: bool,
@@ -68,7 +70,8 @@ fn private(c: &Closed) -> bool {
 }
 
 pub fn allowed(c: &Closed, rules: &Rules) -> bool {
-    let kind = if c.folder.is_empty() { rules.programs && !refused(&c.exe) && !private(c) } else { rules.folders };
+    // An Explorer window whose folder could not be read has no way back.
+    let kind = if c.folder.is_empty() { rules.programs && c.class != EXPLORER && !refused(&c.exe) && !private(c) } else { rules.folders };
     kind && !c.title.is_empty() && !c.exe.is_empty() && !is_app_excluded(&c.exe.to_uppercase(), &c.title.to_uppercase(), &rules.excluded)
 }
 
@@ -166,6 +169,7 @@ mod tests {
             assert!(!kept(&app(exe, "a"), &r), "{exe}");
         }
         assert!(!kept(&app(r"C:\a.exe", ""), &r), "without a title");
+        assert!(!kept(&Closed { class: EXPLORER.into(), ..app(r"C:\Windows\explorer.exe", "a") }, &r), "a folder that was not read");
         let chrome = app(r"C:\c\chrome.exe", "Page - Google Chrome");
         assert!(kept(&chrome, &r));
         assert!(!kept(&Closed { line: "chrome.exe --incognito".into(), ..chrome }, &r));

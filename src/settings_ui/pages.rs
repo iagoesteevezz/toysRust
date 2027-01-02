@@ -1124,7 +1124,7 @@ pub const PAGES: &[Page] = &[
         shape: Shape::Wrapped,
         version: "1.0",
         fields: &[
-            card("memory", ("The list is only kept in memory", "La lista solo está en la memoria"), ("It is forgotten when you turn this off or ToysRust closes. Nothing is saved or sent.", "Se olvida al desactivar esto o al cerrar ToysRust. No se guarda ni se envía nada."), Kind::Info(Tone::Info, None)),
+            card("memory", ("The list is only kept in memory.", "La lista solo está en la memoria."), ("It is forgotten when you turn this off or ToysRust closes. Nothing is saved or sent.", "Se olvida al desactivar esto o al cerrar ToysRust. No se guarda ni se envía nada."), Kind::Info(Tone::Info, None)),
             group(res("Shortcut.Header")),
             card("reopen_shortcut", ("Reopen the window closed last", "Reabrir la última ventana cerrada"), ("Press it again for the one before", "Vuelve a pulsarlo para la anterior"), Kind::Keys(win(true, true, false, b'Z'))),
             card("list_shortcut", ("Show the closed windows", "Mostrar las ventanas cerradas"), ("Choose one with the keyboard or the mouse", "Elige una con el teclado o el ratón"), Kind::Keys(win(true, true, false, b'H'))),

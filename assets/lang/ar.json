@@ -1689,7 +1689,7 @@
   "It is turned off in Windows. Turn it on in Windows startup apps." : "تم إيقافه في Windows. شغّله من تطبيقات بدء التشغيل في Windows.",
   "Reopen Window" : "إعادة فتح النافذة",
   "Bring back the window you just closed with a shortcut: folders in the same place, programs started again." : "أعِد النافذة التي أغلقتها للتو باختصار لوحة مفاتيح: المجلدات في المكان نفسه، والبرامج تُشغَّل من جديد.",
-  "The list is only kept in memory" : "القائمة محفوظة في الذاكرة فقط",
+  "The list is only kept in memory." : "القائمة محفوظة في الذاكرة فقط.",
   "It is forgotten when you turn this off or ToysRust closes. Nothing is saved or sent." : "تُنسى عند إيقاف هذه الأداة أو إغلاق ToysRust. لا يُحفظ أي شيء ولا يُرسل.",
   "Reopen the window closed last" : "إعادة فتح آخر نافذة مغلقة",
   "Press it again for the one before" : "اضغط مرة أخرى للنافذة التي قبلها",

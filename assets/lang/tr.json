@@ -1689,7 +1689,7 @@
   "It is turned off in Windows. Turn it on in Windows startup apps." : "Windows'ta kapalı. Windows başlangıç uygulamalarından açın.",
   "Reopen Window" : "Pencereyi Yeniden Aç",
   "Bring back the window you just closed with a shortcut: folders in the same place, programs started again." : "Az önce kapattığınız pencereyi bir kısayolla geri getirin: klasörler aynı yerde, programlar yeniden başlatılır.",
-  "The list is only kept in memory" : "Liste yalnızca bellekte tutulur",
+  "The list is only kept in memory." : "Liste yalnızca bellekte tutulur.",
   "It is forgotten when you turn this off or ToysRust closes. Nothing is saved or sent." : "Bunu kapattığınızda veya ToysRust kapandığında unutulur. Hiçbir şey kaydedilmez veya gönderilmez.",
   "Reopen the window closed last" : "Son kapatılan pencereyi yeniden aç",
   "Press it again for the one before" : "Bir öncekini açmak için tekrar basın",

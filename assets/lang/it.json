@@ -1689,7 +1689,7 @@
   "It is turned off in Windows. Turn it on in Windows startup apps." : "È disattivato in Windows. Attivalo nelle app di avvio di Windows.",
   "Reopen Window" : "Riapri finestra",
   "Bring back the window you just closed with a shortcut: folders in the same place, programs started again." : "Recupera con una scorciatoia la finestra appena chiusa: le cartelle nello stesso punto, i programmi avviati di nuovo.",
-  "The list is only kept in memory" : "L'elenco resta solo in memoria",
+  "The list is only kept in memory." : "L'elenco resta solo in memoria.",
   "It is forgotten when you turn this off or ToysRust closes. Nothing is saved or sent." : "Viene dimenticato quando disattivi questa funzione o ToysRust si chiude. Nulla viene salvato o inviato.",
   "Reopen the window closed last" : "Riapri l'ultima finestra chiusa",
   "Press it again for the one before" : "Premi di nuovo per quella precedente",

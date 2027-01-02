@@ -1689,7 +1689,7 @@
   "It is turned off in Windows. Turn it on in Windows startup apps." : "Автозапуск вимкнено у Windows. Увімкніть його в програмах автозапуску Windows.",
   "Reopen Window" : "Відкрити вікно знову",
   "Bring back the window you just closed with a shortcut: folders in the same place, programs started again." : "Поверніть щойно закрите вікно сполученням клавіш: теки в тому самому місці, програми запускаються знову.",
-  "The list is only kept in memory" : "Список зберігається лише в пам'яті",
+  "The list is only kept in memory." : "Список зберігається лише в пам'яті.",
   "It is forgotten when you turn this off or ToysRust closes. Nothing is saved or sent." : "Він забувається, коли ви вимикаєте цю функцію або закривається ToysRust. Нічого не зберігається й не надсилається.",
   "Reopen the window closed last" : "Відкрити останнє закрите вікно",
   "Press it again for the one before" : "Натисніть ще раз, щоб відкрити попереднє",

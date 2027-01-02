@@ -1689,7 +1689,7 @@
   "It is turned off in Windows. Turn it on in Windows startup apps." : "它在 Windows 中已關閉。請在 Windows 啟動應用程式中將其開啟。",
   "Reopen Window" : "重新開啟視窗",
   "Bring back the window you just closed with a shortcut: folders in the same place, programs started again." : "用快速鍵找回剛關閉的視窗：資料夾在原位置開啟，程式重新啟動。",
-  "The list is only kept in memory" : "清單只保存在記憶體中",
+  "The list is only kept in memory." : "清單只保存在記憶體中。",
   "It is forgotten when you turn this off or ToysRust closes. Nothing is saved or sent." : "關閉此功能或結束 ToysRust 後即清除。不會儲存或傳送任何內容。",
   "Reopen the window closed last" : "重新開啟最後關閉的視窗",
   "Press it again for the one before" : "再按一次開啟更早的一個",
