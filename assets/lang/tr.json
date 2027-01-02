@@ -1444,6 +1444,7 @@
   "The installed program looks on its own.": "Yüklü program kendisi denetler.",
   "How often to look for a new version": "Yeni sürüm ne sıklıkla aransın",
   "Last checked: {}": "Son denetim: {}",
+  "Update available" : "Güncelleme var",
   "Skip this version": "Bu sürümü atla",
   "It is not announced again; you can still install it here.": "Bir daha duyurulmaz; yine de buradan yükleyebilirsiniz.",
   "Version skipped": "Sürüm atlandı",

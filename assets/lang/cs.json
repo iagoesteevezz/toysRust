@@ -1444,6 +1444,7 @@
   "The installed program looks on its own." : "Nainstalovaný program kontroluje sám.",
   "How often to look for a new version" : "Jak často hledat novou verzi",
   "Last checked: {}" : "Poslední kontrola: {}",
+  "Update available" : "Dostupná aktualizace",
   "Skip this version" : "Přeskočit tuto verzi",
   "It is not announced again; you can still install it here." : "Už nebude ohlášena; odsud ji ale stále můžete nainstalovat.",
   "Version skipped" : "Verze přeskočena",

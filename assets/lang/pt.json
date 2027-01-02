@@ -1444,6 +1444,7 @@
   "The installed program looks on its own." : "O programa instalado verifica sozinho.",
   "How often to look for a new version" : "Com que frequência procurar uma nova versão",
   "Last checked: {}" : "Última verificação: {}",
+  "Update available" : "Atualização disponível",
   "Skip this version" : "Pular esta versão",
   "It is not announced again; you can still install it here." : "Ela não será mais avisada; você ainda pode instalá-la aqui.",
   "Version skipped" : "Versão pulada",
