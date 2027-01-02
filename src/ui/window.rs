@@ -124,6 +124,8 @@ impl Window {
         match self.material {
             // Dimmed, with the screen still visible behind.
             _ if self.full.is_some() => Argb { a: 120, r: 0, g: 0, b: 0 },
+            Kind::Solid if self.ui.under.is_some_and(|c| c.a > 0) => self.ui.under.unwrap().solid(),
+            _ if self.ui.under.is_some() => self.ui.under.unwrap(),
             Kind::Mica | Kind::MicaAlt => th.back.alpha(0.),
             // Acrylic is lighter than a window, so it is toned down.
             Kind::Acrylic => th.back.alpha(0.6),
@@ -591,6 +593,9 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
         }
         // Windows does not always give a flyout the foreground, and then a click elsewhere does not deactivate it.
         WM_INPUT => {
+            if let Some(Some(moved)) = with(|w| w.ui.moved) {
+                moved();
+            }
             if sys::raw_press(lp) && with(|w| w.flyout || w.quiet && w.ui.active_window) == Some(true) && unsafe { IsWindowVisible(hwnd).as_bool() && GetForegroundWindow() != hwnd } {
                 let mut r = RECT::default();
                 let _ = unsafe { GetWindowRect(hwnd, &mut r) };
@@ -753,7 +758,8 @@ fn show(o: Options, th: Theme, view: Box<dyn View>, quiet: Option<u8>) -> Result
     let title = sys::wide(&o.title);
     let hwnd = unsafe {
         let wc = WNDCLASSW { lpfnWndProc: Some(proc), hInstance: sys::instance(), lpszClassName: o.class, hIcon: o.icon, hCursor: LoadCursorW(None, IDC_ARROW)?, ..Default::default() };
-        if RegisterClassW(&wc) == 0 {
+        // Another thread may have one of these.
+        if RegisterClassW(&wc) == 0 && GetLastError() != ERROR_CLASS_ALREADY_EXISTS {
             return Err(Error::from_thread());
         }
         WINDOW.set(Some(Window { ui, view, renderer: None, min: o.min, flyout: o.flyout.is_some(), material: Kind::Solid, glass: None, look: Default::default(), themed: None, full: None, hidden: o.hidden, quiet: quiet.is_some() }));

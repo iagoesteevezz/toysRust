@@ -9,6 +9,8 @@ The "What's new" window shows this file. Newest first, each release headed `## v
 
 - **Advanced Paste** can keep the clipboard history after a restart: the texts you copy, encrypted, next to Windows' own. Off until you turn it on.
 - **Peek** shows what fills a folder or a disk: everything in it, the largest first. Press `Space` on a folder, or with nothing selected to see the one you are in; click a folder to go in, `Backspace` to go back.
+- **Command Palette** and **PowerToys Run** can also list the programs in the folders of your `PATH`, such as portable ones. Off until you turn it on: in Command Palette's settings, Extensions › Installed apps; in PowerToys Run's, the Program plugin (#32).
+- **Command Palette's dock** opens its pages right under what you click, can be compact, and has its theme, material, labels and whether it stays on top in the settings. It can hide until the pointer touches its edge, have a color or a picture behind, and be on every screen, each with its own edge and its own items. `Win+Alt+J` takes the keyboard to it. Right-click anything on it to hide its texts or unpin it (#33).
 
 ### Fixes
 

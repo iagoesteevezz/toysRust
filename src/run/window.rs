@@ -786,10 +786,11 @@ pub fn run(root: PathBuf, private: bool, icon: HICON) -> Result<()> {
     let (sender, receiver) = mpsc::channel();
     let wake = loaded.0 as isize;
     let reload = move || {
-        let sender = sender.clone();
+        let (sender, path) = (sender.clone(), path.clone());
         std::thread::spawn(move || unsafe {
             let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-            os::installed(|apps| {
+            let on_path = Store::read(&path).is_ok_and(|d| Config::read(&d).on_path());
+            os::installed(on_path, |apps| {
                 if sender.send(apps).is_ok() {
                     let _ = SetEvent(HANDLE(wake as *mut _));
                 }
