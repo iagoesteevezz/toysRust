@@ -19,7 +19,7 @@
 
 <table align="center">
   <tr>
-    <td align="center" width="25%"><h3>3,6 MB</h3>de memoria con 15 utilidades activas<br><sub>PowerToys: 255 MB</sub></td>
+    <td align="center" width="25%"><h3>3,6 MB</h3>de memoria con 15 utilidades activas<br><sub>PowerToys: 254 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>proceso en segundo plano<br><sub>PowerToys: 4 al medirlo</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>en disco<br><sub>PowerToys: 1062 MB</sub></td>
     <td align="center" width="25%"><h3>42</h3>utilidades<br><sub>en 17 idiomas</sub></td>
@@ -77,28 +77,30 @@
 
 ## Cuánto gasta
 
-<img alt="Memoria en reposo: ToysRust con todo 3,6 MB; PowerToys Awake 14,1 MB, Always On Top 18,4 MB, programa principal 92,4 MB, Color Picker 130,2 MB" src="compare-memory.webp" width="100%">
+<img alt="Memoria en reposo con las mismas tres utilidades: ToysRust 2,6 MB; PowerToys programa principal 5,1 MB, Awake 15,7 MB, Always On Top 18,6 MB, Color Picker 100,9 MB, Quick Access 113,2 MB" src="compare-memory.webp" width="100%">
 
-ToysRust usa **3,6 MB de memoria privada con 15 utilidades activas**. En PowerToys, solo Color Picker, Always On Top y Awake ocupan 162,7 MB, cada uno en su propio proceso, y el programa principal otros 92,4 MB. En procesador no hay diferencia real: los dos están prácticamente a cero en reposo.
+Con las mismas tres utilidades activas, ToysRust usa **2,6 MB de memoria privada** y PowerToys 253,5 MB, en cinco procesos. Con 15 utilidades activas, ToysRust usa 3,6 MB. En procesador no hay diferencia real: los dos están prácticamente a cero en reposo.
 
 <img alt="Tamaño en disco: ToysRust 9 MB, PowerToys 1062 MB" src="compare-disk.webp" width="100%">
 
 <details>
 <summary><b>Todas las medidas y cómo se tomaron</b></summary>
 
-PC: AMD Ryzen 5 7600X, 32 GB de memoria, Windows 11 Pro. Diciembre de 2026.
+PC: AMD Ryzen 5 7600X, 32 GB de memoria, Windows 11 Pro. Enero de 2027.
 
 | Proceso | Memoria privada | Hilos |
 |---|---:|---:|
-| **ToysRust 0.3.1**, 15 utilidades activas | **3,6 MB** | **5** |
-| PowerToys 0.103, programa principal | 92,4 MB | 49 |
-| PowerToys.AlwaysOnTop | 18,4 MB | 3 |
-| PowerToys.Awake | 14,1 MB | 14 |
-| PowerToys.ColorPickerUI | 130,2 MB | 42 |
+| **ToysRust 0.8.2**, esas tres utilidades | **2,6 MB** | **1** |
+| PowerToys 0.103, programa principal | 5,1 MB | 11 |
+| PowerToys.AlwaysOnTop | 18,6 MB | 6 |
+| PowerToys.Awake | 15,7 MB | 17 |
+| PowerToys.ColorPickerUI | 100,9 MB | 50 |
+| PowerToys.QuickAccess | 113,2 MB | 53 |
+| ToysRust 0.3.1, 15 utilidades activas | 3,6 MB | 5 |
 
-- ToysRust: la copia instalada, en uso diario, 60 s en reposo: 0 ms de procesador. Su espacio de trabajo, que cuenta memoria compartida con otros programas, era de 28,9 MB. Con los ajustes abiertos, esa ventana ocupaba otros 56,3 MB hasta cerrarla.
-- PowerToys: 50 s en reposo, el día anterior, en el mismo PC. Cada proceso usó menos de 20 ms de procesador.
-- La comparación no es exacta: los dos programas no tenían activas las mismas utilidades, y el principal de PowerToys atiende varias.
+- Los dos solo con Always On Top, Awake y Color Picker activados, uno después del otro en el mismo PC, un minuto después de arrancar. Los cinco procesos de PowerToys ocupan 253,5 MB en total.
+- Un minuto después de abrir Color Picker una vez y cerrarlo: 2,8 MB en ToysRust y 281,6 MB en PowerToys.
+- ToysRust 0.3.1: la copia instalada, en uso diario, 60 s en reposo: 0 ms de procesador. Su espacio de trabajo, que cuenta memoria compartida con otros programas, era de 28,9 MB. Con los ajustes abiertos, esa ventana ocupaba otros 56,3 MB hasta cerrarla.
 - Disco: la carpeta de PowerToys en ese PC tenía 2929 archivos.
 
 </details>
@@ -107,7 +109,7 @@ PC: AMD Ryzen 5 7600X, 32 GB de memoria, Windows 11 Pro. Diciembre de 2026.
 
 |  | ToysRust | PowerToys |
 |---|---|---|
-| Memoria en reposo | **3,6 MB** | 255 MB |
+| Memoria en reposo | **2,6 MB** | 254 MB |
 | Procesos en segundo plano | **1** | Varios, según lo que esté activo |
 | Tamaño en disco | **9 MB** | 1062 MB |
 | Archivos de configuración | Los mismos | Los mismos |
