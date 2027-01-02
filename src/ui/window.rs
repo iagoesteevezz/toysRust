@@ -528,6 +528,8 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             }
             return LRESULT(MA_NOACTIVATE as isize);
         }
+        // Ctrl+Space is a shortcut, but Windows gives its space too.
+        WM_CHAR if wp.0 == 0x20 && sys::is_down(VK_CONTROL) && !sys::is_down(VK_MENU) => {}
         WM_CHAR => input(hwnd, |ui, v| ui.char(v, wp.0 as u16)),
         WM_IME_STARTCOMPOSITION => {
             if let Some(Some(c)) = with(|w| w.ui.caret) {

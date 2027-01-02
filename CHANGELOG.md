@@ -5,6 +5,10 @@ The "What's new" window shows this file. Newest first, each release headed `## v
 
 ## 0.9.1 - unreleased
 
+### New
+
+- **Command Palette**: the right button opens the menu of a result, and a file or folder can be seen in Peek with `Ctrl+Space`, while Peek is on (#42, by pheotry).
+
 ### Fixed
 
 - When you choose a shortcut, the keys you have changed in Keyboard Manager count as what they now are; before, a shortcut chosen with one of them never answered (#41, by Spaddassin).
