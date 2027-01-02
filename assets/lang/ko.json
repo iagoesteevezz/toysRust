@@ -1444,6 +1444,7 @@
   "The installed program looks on its own.": "설치된 프로그램이 스스로 확인합니다.",
   "How often to look for a new version": "새 버전 확인 주기",
   "Last checked: {}": "마지막 확인: {}",
+  "Update available" : "업데이트 있음",
   "Skip this version": "이 버전 건너뛰기",
   "It is not announced again; you can still install it here.": "다시 알리지 않습니다. 여기서 언제든 설치할 수 있습니다.",
   "Version skipped": "건너뛴 버전",

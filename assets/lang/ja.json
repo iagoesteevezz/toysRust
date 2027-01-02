@@ -1444,6 +1444,7 @@
   "The installed program looks on its own." : "インストール版は自動で確認します。",
   "How often to look for a new version" : "新しいバージョンを確認する頻度",
   "Last checked: {}" : "最終確認: {}",
+  "Update available" : "更新があります",
   "Skip this version" : "このバージョンをスキップ",
   "It is not announced again; you can still install it here." : "今後は通知されません。ここからインストールできます。",
   "Version skipped" : "スキップしたバージョン",

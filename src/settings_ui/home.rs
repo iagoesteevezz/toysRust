@@ -202,7 +202,11 @@ impl Settings {
         ui.label = Default::default();
         let news = res("LearnWhatsNew.Text");
         let id = id_of(5, "news");
-        let text = (ui.measure(news, HEADING) + 1.).clamp(176., (w - 54.).max(176.));
+        let version = format!("ToysRust v{}", env!("CARGO_PKG_VERSION"));
+        let update = self.new_version();
+        // No wider than its words when something has to fit beside it.
+        let least = if update.is_some() { ui.measure(&version, CAPTION) + 9. } else { 176. };
+        let text = (ui.measure(news, HEADING) + 1.).clamp(least, (w - 54.).max(least));
         let r = rect(x, y, text + 54., 48.);
         let st = ui.node(id, r, Role::Link, news, true, 0);
         if st.hover {
@@ -210,7 +214,7 @@ impl Settings {
         }
         super::logo(ui, 36., x + 24., y + 24.);
         ui.say(news, HEADING, x + 50., y + 15., text, ui.th.ink);
-        ui.say(&format!("ToysRust v{}", env!("CARGO_PKG_VERSION")), CAPTION, x + 50., y + 34., 176., ui.th.ink2);
+        ui.say(&version, CAPTION, x + 50., y + 34., 176., ui.th.ink2);
         ui.ring(st, r, 4.);
         if ui.clicked(id) {
             open_window(Window::WhatsNew, &self.data.store.root, self.data.private, self.host);
@@ -227,8 +231,20 @@ impl Settings {
         let widths = [ui.button_width(&count, Some(glyph)), ui.button_width(admin, Some('\u{E7EF}'))];
         let both = widths[0] + widths[1] + 8.;
         let (mut bx, mut by) = (x + w - both, y + 8.);
-        if both + r.w + 10. > w {
+        let label = tr("Update available", "Actualización disponible");
+        let pill = if update.is_some() { ui.button_width(label, Some('\u{E896}')) + 8. } else { 0. };
+        if both + r.w + 10. + pill > w {
             (bx, by) = (x, y + 56.);
+        }
+        if let Some(version) = update {
+            // Beside the buttons, else beside the version, else in a row of its own.
+            let (px, py) = if by == y + 8. { (bx - pill, by) } else if r.w + 8. + pill <= w { (x + r.w + 8., y + 8.) } else { (x, by) };
+            if py == by && bx == x {
+                by += ROW + 8.;
+            }
+            if update_button(ui, rect(px, py, pill - 8., ROW), label, &version) {
+                self.go(ui, Page::General(Part::Updates));
+            }
         }
         let owner = id_of(5, "conflicts");
         ui.label = (res("ShortcutConflictControl_Title.Text").to_string(), String::new());
@@ -393,4 +409,19 @@ impl Settings {
         }
         end
     }
+}
+
+/// Tinted with the accent, to be seen without weighing as much as a full button.
+fn update_button(ui: &mut Ui, r: Rect, label: &str, version: &str) -> bool {
+    let id = id_of(5, "update");
+    ui.label = (String::new(), format!("v{version}"));
+    let st = ui.node(id, r, Role::Button, label, true, 0);
+    ui.label = Default::default();
+    ui.tip(id, &format!("v{version}"));
+    let accent = ui.th.accent;
+    ui.fill(r, r.h / 2., accent.alpha(if st.press { 0.14 } else if st.hover { 0.3 } else { 0.2 }));
+    ui.icon('\u{E896}', 16., r.x + 20., r.cy(), accent);
+    ui.say(label, BODY, r.x + 33., r.cy(), r.w - 42., accent);
+    ui.ring(st, r, r.h / 2.);
+    ui.clicked(id)
 }
