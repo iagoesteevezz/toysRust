@@ -11,7 +11,7 @@
  "tour_h": "<span>关闭 PowerToys。</span> <span>打开 ToysRust。</span> <span>完成。</span>",
  "tour_p": "它读写相同的设置文件。你的区域、快捷键和重映射的按键从一开始就在，决定换回去时也仍然在。",
  "mem_h": "这块积木是 3.6&nbsp;MB。",
- "mem_1": "这就是 ToysRust 启用 15 个工具时占用的全部专用内存。那面墙是 PowerToys:255&nbsp;MB，相当于 71 块同样的积木。",
+ "mem_1": "这就是 ToysRust 启用 15 个工具时占用的全部专用内存。那面墙是 PowerToys:254&nbsp;MB，相当于 71 块同样的积木。",
  "mem_2": "磁盘占用为 9&nbsp;MB 对 1,062&nbsp;MB。处理器时间没有实质差别：空闲时两者都几乎为零。",
  "mem_note": "在同一台电脑上、不同日期测得，启用的工具并不相同。<a href='https://github.com/iagoesteevezz/toysRust/blob/main/docs/readme/README.zh-CN.md#有多轻'>全部测量结果</a>。",
  "tools_h": "全部 42 个工具",

@@ -19,7 +19,7 @@
 
 <table align="center">
   <tr>
-    <td align="center" width="25%"><h3>3.6 MB</h3>of memory with 15 utilities on<br><sub>PowerToys: 255 MB</sub></td>
+    <td align="center" width="25%"><h3>3.6 MB</h3>of memory with 15 utilities on<br><sub>PowerToys: 254 MB</sub></td>
     <td align="center" width="25%"><h3>1</h3>process in the background<br><sub>PowerToys: 4 when measured</sub></td>
     <td align="center" width="25%"><h3>9 MB</h3>on disk<br><sub>PowerToys: 1,062 MB</sub></td>
     <td align="center" width="25%"><h3>42</h3>utilities<br><sub>in 17 languages</sub></td>
@@ -77,28 +77,30 @@
 
 ## How light
 
-<img alt="Memory at rest: ToysRust with everything 3.6 MB; PowerToys Awake 14.1 MB, Always On Top 18.4 MB, main program 92.4 MB, Color Picker 130.2 MB" src="docs/readme/compare-memory.webp" width="100%">
+<img alt="Memory at rest with the same three utilities on: ToysRust 2.6 MB; PowerToys main program 5.1 MB, Awake 15.7 MB, Always On Top 18.6 MB, Color Picker 100.9 MB, Quick Access 113.2 MB" src="docs/readme/compare-memory.webp" width="100%">
 
-ToysRust uses **3.6 MB of private memory with 15 utilities on**. In PowerToys, Color Picker, Always On Top and Awake alone take 162.7 MB, each in a process of its own, and the main program 92.4 MB more. In processor time there is no real difference: both programs are practically at zero when idle.
+With the same three utilities on, ToysRust uses **2.6 MB of private memory** and PowerToys 253.5 MB, in five processes. With 15 utilities on, ToysRust uses 3.6 MB. In processor time there is no real difference: both programs are practically at zero when idle.
 
 <img alt="Size on disk: ToysRust 9 MB, PowerToys 1,062 MB" src="docs/readme/compare-disk.webp" width="100%">
 
 <details>
 <summary><b>Every measurement, and how it was taken</b></summary>
 
-PC: AMD Ryzen 5 7600X, 32 GB of memory, Windows 11 Pro. December 2026.
+PC: AMD Ryzen 5 7600X, 32 GB of memory, Windows 11 Pro. January 2027.
 
 | Process | Private memory | Threads |
 |---|---:|---:|
-| **ToysRust 0.3.1**, 15 utilities on | **3.6 MB** | **5** |
-| PowerToys 0.103, main program | 92.4 MB | 49 |
-| PowerToys.AlwaysOnTop | 18.4 MB | 3 |
-| PowerToys.Awake | 14.1 MB | 14 |
-| PowerToys.ColorPickerUI | 130.2 MB | 42 |
+| **ToysRust 0.8.2**, those three utilities | **2.6 MB** | **1** |
+| PowerToys 0.103, main program | 5.1 MB | 11 |
+| PowerToys.AlwaysOnTop | 18.6 MB | 6 |
+| PowerToys.Awake | 15.7 MB | 17 |
+| PowerToys.ColorPickerUI | 100.9 MB | 50 |
+| PowerToys.QuickAccess | 113.2 MB | 53 |
+| ToysRust 0.3.1, 15 utilities on | 3.6 MB | 5 |
 
-- ToysRust: the installed copy in daily use, idle for 60 s: 0 ms of processor time. Its working set, which counts memory shared with other programs, was 28.9 MB. With Settings open, that window took another 56.3 MB, until it was closed.
-- PowerToys: idle for 50 s, the day before, on the same PC. Each process used less than 20 ms of processor time.
-- It is not an exact comparison: the two programs did not have the same utilities on, and PowerToys' main program serves several of them.
+- Both with only Always On Top, Awake and Color Picker on, one after the other on the same PC, a minute after starting. The five PowerToys processes take 253.5 MB together.
+- A minute after opening Color Picker once and closing it: 2.8 MB in ToysRust, 281.6 MB in PowerToys.
+- ToysRust 0.3.1: the installed copy in daily use, idle for 60 s: 0 ms of processor time. Its working set, which counts memory shared with other programs, was 28.9 MB. With Settings open, that window took another 56.3 MB, until it was closed.
 - Disk: the PowerToys folder on that PC had 2,929 files.
 
 </details>
@@ -107,7 +109,7 @@ PC: AMD Ryzen 5 7600X, 32 GB of memory, Windows 11 Pro. December 2026.
 
 |  | ToysRust | PowerToys |
 |---|---|---|
-| Memory at rest | **3.6 MB** | 255 MB |
+| Memory at rest | **2.6 MB** | 254 MB |
 | Background processes | **1** | Several, depending on what is on |
 | Size on disk | **9 MB** | 1,062 MB |
 | Settings files | The same | The same |

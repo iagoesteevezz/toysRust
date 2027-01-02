@@ -19,7 +19,7 @@
 
 <table align="center">
   <tr>
-    <td align="center" width="25%"><h3>3,6 Mo</h3>de mémoire avec 15 utilitaires actifs<br><sub>PowerToys : 255 Mo</sub></td>
+    <td align="center" width="25%"><h3>3,6 Mo</h3>de mémoire avec 15 utilitaires actifs<br><sub>PowerToys : 254 Mo</sub></td>
     <td align="center" width="25%"><h3>1</h3>processus en arrière-plan<br><sub>PowerToys : 4 lors de la mesure</sub></td>
     <td align="center" width="25%"><h3>9 Mo</h3>sur le disque<br><sub>PowerToys : 1 062 Mo</sub></td>
     <td align="center" width="25%"><h3>42</h3>utilitaires<br><sub>en 17 langues</sub></td>
@@ -77,28 +77,30 @@
 
 ## Sa légèreté
 
-<img alt="Mémoire au repos : ToysRust au complet 3,6 Mo ; PowerToys Awake 14,1 Mo, Always On Top 18,4 Mo, programme principal 92,4 Mo, Color Picker 130,2 Mo" src="compare-memory.webp" width="100%">
+<img alt="Mémoire au repos avec les trois mêmes utilitaires : ToysRust 2,6 Mo ; PowerToys programme principal 5,1 Mo, Awake 15,7 Mo, Always On Top 18,6 Mo, Color Picker 100,9 Mo, Quick Access 113,2 Mo" src="compare-memory.webp" width="100%">
 
-ToysRust utilise **3,6 Mo de mémoire privée avec 15 utilitaires actifs**. Dans PowerToys, Color Picker, Always On Top et Awake occupent à eux seuls 162,7 Mo, chacun dans son processus, et le programme principal 92,4 Mo de plus. Côté processeur, pas de vraie différence : au repos, les deux sont pratiquement à zéro.
+Avec les trois mêmes utilitaires actifs, ToysRust utilise **2,6 Mo de mémoire privée** et PowerToys 253,5 Mo, en cinq processus. Avec 15 utilitaires actifs, ToysRust utilise 3,6 Mo. Côté processeur, pas de vraie différence : au repos, les deux sont pratiquement à zéro.
 
 <img alt="Taille sur le disque : ToysRust 9 Mo, PowerToys 1 062 Mo" src="compare-disk.webp" width="100%">
 
 <details>
 <summary><b>Toutes les mesures et comment elles ont été prises</b></summary>
 
-PC : AMD Ryzen 5 7600X, 32 Go de mémoire, Windows 11 Pro. Décembre 2026.
+PC : AMD Ryzen 5 7600X, 32 Go de mémoire, Windows 11 Pro. Janvier 2027.
 
 | Processus | Mémoire privée | Threads |
 |---|---:|---:|
-| **ToysRust 0.3.1**, 15 utilitaires actifs | **3,6 Mo** | **5** |
-| PowerToys 0.103, programme principal | 92,4 Mo | 49 |
-| PowerToys.AlwaysOnTop | 18,4 Mo | 3 |
-| PowerToys.Awake | 14,1 Mo | 14 |
-| PowerToys.ColorPickerUI | 130,2 Mo | 42 |
+| **ToysRust 0.8.2**, ces trois utilitaires | **2,6 Mo** | **1** |
+| PowerToys 0.103, programme principal | 5,1 Mo | 11 |
+| PowerToys.AlwaysOnTop | 18,6 Mo | 6 |
+| PowerToys.Awake | 15,7 Mo | 17 |
+| PowerToys.ColorPickerUI | 100,9 Mo | 50 |
+| PowerToys.QuickAccess | 113,2 Mo | 53 |
+| ToysRust 0.3.1, 15 utilitaires actifs | 3,6 Mo | 5 |
 
-- ToysRust : la copie installée, utilisée au quotidien, 60 s au repos : 0 ms de processeur. Sa plage de travail, qui compte la mémoire partagée avec d’autres programmes, était de 28,9 Mo. Paramètres ouverts, cette fenêtre occupait 56,3 Mo de plus jusqu’à sa fermeture.
-- PowerToys : 50 s au repos, la veille, sur le même PC. Chaque processus a utilisé moins de 20 ms de processeur.
-- La comparaison n’est pas exacte : les deux programmes n’avaient pas les mêmes utilitaires actifs, et le programme principal de PowerToys en gère plusieurs.
+- Les deux avec seulement Always On Top, Awake et Color Picker actifs, l’un après l’autre sur le même PC, une minute après le démarrage. Les cinq processus de PowerToys occupent 253,5 Mo au total.
+- Une minute après avoir ouvert puis fermé Color Picker : 2,8 Mo pour ToysRust, 281,6 Mo pour PowerToys.
+- ToysRust 0.3.1 : la copie installée, utilisée au quotidien, 60 s au repos : 0 ms de processeur. Sa plage de travail, qui compte la mémoire partagée avec d’autres programmes, était de 28,9 Mo. Paramètres ouverts, cette fenêtre occupait 56,3 Mo de plus jusqu’à sa fermeture.
 - Disque : le dossier de PowerToys sur ce PC contenait 2 929 fichiers.
 
 </details>
@@ -107,7 +109,7 @@ PC : AMD Ryzen 5 7600X, 32 Go de mémoire, Windows 11 Pro. Décembre 2026.
 
 |  | ToysRust | PowerToys |
 |---|---|---|
-| Mémoire au repos | **3,6 Mo** | 255 Mo |
+| Mémoire au repos | **2,6 Mo** | 254 Mo |
 | Processus en arrière-plan | **1** | Plusieurs, selon ce qui est actif |
 | Taille sur le disque | **9 Mo** | 1 062 Mo |
 | Fichiers de paramètres | Les mêmes | Les mêmes |

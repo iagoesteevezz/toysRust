@@ -172,6 +172,6 @@ if __name__ == "__main__":
     still("keys.webp", (1280, 800), ("accent-guide", 0.75, (700, 60)), ("keyboard-list", 0.68, (50, 180)))
     cover()
     chart("compare-memory.webp", "Memory at rest", "Private memory of each program with nothing open", [
-        ("ToysRust, all in one", 3.6, True), ("PowerToys Awake", 14.1, False), ("PowerToys Always On Top", 18.4, False), ("PowerToys main program", 92.4, False), ("PowerToys Color Picker", 130.2, False),
-    ], "MB", "ToysRust 0.3.1 with 15 utilities on, in one process. PowerToys 0.103 with these three utilities in processes of their own. Ryzen 5 7600X, 32 GB, Windows 11 Pro.")
+        ("ToysRust", 2.6, True), ("PowerToys main program", 5.1, False), ("PowerToys Awake", 15.7, False), ("PowerToys Always On Top", 18.6, False), ("PowerToys Color Picker", 100.9, False), ("PowerToys Quick Access", 113.2, False),
+    ], "MB", "Always On Top, Awake and Color Picker on in both, a minute after starting. ToysRust 0.8.2, PowerToys 0.103. Ryzen 5 7600X, 32 GB, Windows 11 Pro.")
     chart("compare-disk.webp", "Size on disk", "The installed program", [("ToysRust 0.8.0", 9, True), ("PowerToys 0.103", 1062, False)], "MB", "ToysRust: 2 files. PowerToys: 2,929 files.")
