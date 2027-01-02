@@ -390,6 +390,7 @@ impl View for Settings {
             Notice::Signal | Notice::Active(true) => {
                 self.data.reload();
                 self.host_page.backup.picked();
+                self.host_page.updates.look_again();
                 self.picked();
             }
             Notice::SystemColors => ui.th = Theme::load(self.mode.0),

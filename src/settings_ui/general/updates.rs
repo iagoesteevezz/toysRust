@@ -18,7 +18,29 @@ pub(super) fn by_store() -> &'static str {
     tr("The Microsoft Store keeps it up to date.", "Microsoft Store la mantiene al día.")
 }
 
+impl State {
+    /// The resident process may have looked again while the window was behind.
+    pub fn look_again(&mut self) {
+        self.update = None;
+    }
+}
+
 impl Settings {
+    fn update_folder(&self) -> PathBuf {
+        crate::app::log_folder().map_or_else(|| self.data.store.root.with_extension("log.d"), Path::to_path_buf)
+    }
+
+    /// The version that waits to be installed, for the button of the home page; not one the user skipped.
+    pub(in crate::settings_ui) fn new_version(&mut self) -> Option<String> {
+        if store::packaged() {
+            return None;
+        }
+        let dir = self.update_folder();
+        let state = self.host_page.updates.update.get_or_insert_with(|| update::read(&dir));
+        let found = matches!(state.status, Status::Available | Status::Ready | Status::DownloadFailed) && self.data.own["update_skipped"] != state.version.as_str();
+        found.then(|| state.version.clone())
+    }
+
     pub(super) fn updates_page(&mut self, ui: &mut Ui, c: &mut Col) {
         self.updates(ui, c);
         let words = ["day", "week", "never"];
@@ -46,7 +68,7 @@ impl Settings {
             }
             return;
         }
-        let dir = crate::app::log_folder().map_or_else(|| self.data.store.root.with_extension("log.d"), Path::to_path_buf);
+        let dir = self.update_folder();
         match self.host_page.updates.checking.as_ref().map(Receiver::try_recv) {
             Some(Ok(state)) => (self.host_page.updates.checking, self.host_page.updates.update) = (None, Some(state)),
             Some(Err(std::sync::mpsc::TryRecvError::Disconnected)) => self.host_page.updates.checking = None,
@@ -211,6 +233,47 @@ mod tests {
         click(&mut ui, &mut view, "How often to look for a new version");
         click(&mut ui, &mut view, "Every week");
         assert_eq!(view.data.own["update_check"], "week");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    fn with(status: Status, root: &Path) -> Settings {
+        let mut view = Settings::new(Data::new(root.to_path_buf(), true), HWND::default());
+        view.page = Page::Home;
+        view.host_page.updates.update = Some(update::State { status, version: "999.0".into(), checked: 1_700_000_000, ..Default::default() });
+        view
+    }
+
+    #[test]
+    fn the_home_page_says_there_is_a_new_version() {
+        let root = temp("update-button");
+        let shown = |ui: &Ui| ui.nodes.iter().any(|n| n.name == "Update available");
+        for status in [Status::UpToDate, Status::NetworkError] {
+            assert!(!shown(&start(&mut with(status, &root), (1200., 800.))));
+        }
+        for width in [1200., 1000., 620., 420.] {
+            let ui = start(&mut with(Status::Ready, &root), (width, 800.));
+            let at = ui.nodes.iter().find(|n| n.name == "Update available").unwrap().rect;
+            let over = |n: &&crate::ui::Node| matches!(n.role, Role::Button | Role::Link) && n.name != "Update available" && n.rect.x < at.right() && at.x < n.rect.right() && n.rect.y < at.bottom() && at.y < n.rect.bottom();
+            assert!(ui.nodes.iter().find(over).is_none() && at.right() <= width, "over another at {width}");
+        }
+        let mut view = with(Status::Available, &root);
+        let mut ui = start(&mut view, (1200., 800.));
+        click(&mut ui, &mut view, "Update available");
+        assert!(view.page == Page::General(Part::Updates));
+        let mut view = with(Status::Ready, &root);
+        view.data.save_own("update_skipped", json!("999.0"));
+        assert!(!shown(&start(&mut view, (1200., 800.))));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    #[ignore = "needs a desktop: opens windows off screen"]
+    fn capture_update_button() {
+        let root = temp("capture-update");
+        for (name, width) in [("update-wide", 1200.), ("update-middle", 1000.), ("update-narrow", 620.)] {
+            let root = root.clone();
+            crate::settings_ui::tests::capture::shot(name, (width, 500.), false, move || Box::new(with(Status::Ready, &root)));
+        }
         std::fs::remove_dir_all(root).unwrap();
     }
 }

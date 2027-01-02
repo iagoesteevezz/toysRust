@@ -1444,6 +1444,7 @@
   "The installed program looks on its own.": "Het geïnstalleerde programma zoekt zelf.",
   "How often to look for a new version": "Hoe vaak naar een nieuwe versie zoeken",
   "Last checked: {}": "Laatst gecontroleerd: {}",
+  "Update available" : "Update beschikbaar",
   "Skip this version": "Deze versie overslaan",
   "It is not announced again; you can still install it here.": "Deze wordt niet opnieuw gemeld; u kunt deze hier nog installeren.",
   "Version skipped": "Versie overgeslagen",

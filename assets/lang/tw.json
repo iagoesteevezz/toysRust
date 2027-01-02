@@ -1444,6 +1444,7 @@
   "The installed program looks on its own.": "已安裝的程式會自行檢查。",
   "How often to look for a new version": "檢查新版本的頻率",
   "Last checked: {}": "上次檢查：{}",
+  "Update available" : "有可用的更新",
   "Skip this version": "略過此版本",
   "It is not announced again; you can still install it here.": "不會再次通知；您仍可在這裡安裝。",
   "Version skipped": "已略過版本",

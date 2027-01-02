@@ -1444,6 +1444,7 @@
   "The installed program looks on its own." : "Установленная программа проверяет сама.",
   "How often to look for a new version" : "Как часто искать новую версию",
   "Last checked: {}" : "Последняя проверка: {}",
+  "Update available" : "Доступно обновление",
   "Skip this version" : "Пропустить эту версию",
   "It is not announced again; you can still install it here." : "О ней больше не сообщается; установить ее можно здесь.",
   "Version skipped" : "Версия пропущена",
